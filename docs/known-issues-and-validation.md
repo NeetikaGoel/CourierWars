@@ -8,6 +8,19 @@ This list separates observed repo gaps from suggested checks. It is a context sn
 - Active match polling previously returned a zero timer without ending the match, so neither client received a terminal state to open the result screen. Polling now stores a completed timeout state, assigns the Saboteur as winner, and increments the state version. The result service then returns the timeout result.
 - Added focused frontend and backend tests for polling/version handling and timeout/result progression. See [development-and-testing.md](development-and-testing.md) for exact commands and outcomes.
 
+## Found in the 2026-12-15 two-player browser playthrough
+
+Being fixed on branch `cw-gameplay-complete-v1`:
+
+- Courier movement: every move must carry the latest `knownStateVersion`, so quick key presses (or any Saboteur action) make the following moves fail with 409 `known state version is stale`. In the test, 8 key presses produced 5 requests and 1 accepted move.
+- Movement pacing is not enforced: `movementDelayMs` is computed but never applied, so slow hurdles and Speed Boost change nothing, and a clean run to the delivery point takes about 14 s against 3-7 minute timers.
+- Each Courier move and Saboteur placement reloads the full ~4 MB map from the cache server.
+- Saboteur: the whole 96 x 96 map is shown at once, clicks rarely select a valid tile, and the selected-hurdle bar covers the bottom of the map. Only 5 of the 9 backend hurdle types are offered, and the deck's costs (for example Road Block 20) differ from the backend (25).
+- Draw: "Offer Draw" sent no request in the test and the opponent has no accept/decline prompt. There is no forfeit button in the match screen.
+- Many HUD values are static placeholders (destination 820m, "Main St. & 3rd Ave", ability timers, "+10 in 00:18", "0 / 12", "1,248 players online", the A/B/D/E overview map).
+- Layout: the loading screen's Cancel button overlaps step 03, error toasts cover the ability/hurdle cards, and nav bars differ between screens.
+- Finished matches are not written to `cw_match_history` or `cw_user_stats`.
+
 ## Confirmed gaps / limitations
 
 - The new tests cover polling and timeout paths only. The main app still needs broad automated coverage for auth, matchmaking, gameplay rules, map conversion, action retries/concurrency, and result/history persistence. The Phaser POC has no project-owned test suite.

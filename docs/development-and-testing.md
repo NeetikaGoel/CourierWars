@@ -18,7 +18,7 @@ bash scripts/start-all.sh
 This loads `courier-war-game/.env` if present, checks/starts MySQL and applies the idempotent schema, starts the cache service, writes the initial map bootstrap, starts PHP at `127.0.0.1:8000`, waits for `/api/v1/health`, then starts Vite at `127.0.0.1:5173`. See [RUN_AND_CHECK.md](../RUN_AND_CHECK.md) for the step-by-step guide. The scripts assume the sibling cache server exists at `../SimpleCachingServer/Project/Backend`.
 
 - **Windows (Git Bash):** `start-all.sh` checks the tools itself and tries to start a single MySQL/MariaDB Windows service.
-- **Linux/macOS:** `start-all.sh` first runs `scripts/dependencies.sh --check`; if anything is missing it runs the interactive installer (dnf/apt-get/pacman/brew, needs sudo and a TTY), which hands off to `scripts/setup-database.sh` to start the DB service, fix the login, and apply the schema. Both scripts accept `--check` for a silent exit-code check. These Linux/macOS paths come from PR #1 and have not been re-run on this Windows machine.
+- **Linux/macOS:** `start-all.sh` first runs `scripts/dependencies.sh --check`; if anything is missing it runs the interactive installer (dnf/apt-get/pacman/brew, needs sudo and a TTY), which hands off to `scripts/setup-database.sh` to start the DB service, fix the login, and apply the schema. Both scripts accept `--check` for a silent exit-code check. If the distro's Node.js is older than 20.19 (Ubuntu/Debian ship 18), it offers the official Node.js 22 LTS build from nodejs.org (SHA-256 checked, installed to `~/.local/courier-war-node`, no sudo); the start scripts put it on `PATH`. Verified on 2026-12-15 on a fresh Ubuntu 24.04 (systemd) container: tools, MariaDB 10.11, schema, cache, API and Vite all came up. macOS has not been tested.
 - `backend/scripts/database-setup.php check|apply-schema` reports DB readiness (exit 0 ready, 2 unreachable, 3 access denied, 4 schema missing) using the same `DatabaseConfig` values as the backend.
 
 Local settings: copy `courier-war-game/.env.example` to `courier-war-game/.env` (gitignored) and set `DB_PASSWORD` and any other overrides there.
@@ -27,6 +27,7 @@ Gotchas:
 
 - The root `.gitignore` is the Visual Studio template. Its `[Dd]ebug/`, `[Rr]elease/`, `[Bb]in/` and `[Tt]est[Rr]esult*/` rules once hid source folders (`frontend/src/game/v7/debug/` went missing) and dropped files from the committed PHPUnit `vendor/`. Negations at the end of the file restore source folders. After adding a file, confirm `git status` shows it (`git check-ignore -v <path>`).
 - `SimpleCachingServer/Project/Backend/vendor/` is no longer committed. The cache server itself runs without it; run `composer install` there (or its `scripts/dependencies.sh`) before running its PHPUnit suite.
+- **Windows + Composer + deep folders:** Composer's zip extraction silently skips files whose full path passes about 260 characters, even with Windows long paths enabled. In this repo's location that dropped two PHPUnit files and PHPUnit failed with `assert(interface_exists(...))`. Fix: map a short drive letter and install from there, for example in PowerShell `subst W: "<repo root>"`, then `cd W:\SimpleCachingServer\Project\Backend; composer install`, then `subst W: /D`. The files land in the normal folder and tests run from the normal path.
 - Vite is started on `127.0.0.1:5173` by `start-all.sh`. A second player on another machine needs `cd frontend && npx vite --host 0.0.0.0`, which proxies `/api` the same way.
 
 To start pieces separately:
@@ -64,6 +65,12 @@ Verification run on 2026-10-30:
 - Direct seeded map generation and backend HTTP map preview returned a 96 x 96 map with 32 traffic signals.
 - Local Vite-to-PHP smoke check returned the frontend page, `/api/v1/health`, and the seeded map preview successfully.
 - Cache-service PHPUnit tests could not start because this PHP runtime lacks `mbstring`.
+
+Verification run on 2026-12-15 (branch `cw-gameplay-complete-v1`):
+
+- Cache-service PHPUnit (`php vendor/bin/phpunit` in `SimpleCachingServer/Project/Backend`, PHP 8.5 with `mbstring` enabled, Composer 2.11): 101 tests, 217 assertions, all passing.
+- Linux startup path on a fresh Ubuntu 24.04 container with systemd and a sudo user: `start-all.sh` installed PHP, mysqli, curl, Node.js 22 (official build), MariaDB 10.11 and frontend packages, started MariaDB, set up the login, applied the schema, then started the cache, API and Vite; the frontend, `/api/v1/health` and a guest login all worked. Three script bugs found on the way were fixed (missing `apt-get update`, interactive `tzdata` prompt, MySQL-only collation).
+- Browser playthrough with two players in Microsoft Edge (Playwright): every screen renders; gameplay problems found are listed in [known-issues-and-validation.md](known-issues-and-validation.md).
 
 These checks do not replace a two-player browser playthrough. Auth, matchmaking, movement/hurdle/ability rules against the live cache service, MySQL persistence, and visual behavior remain unverified in this environment.
 
