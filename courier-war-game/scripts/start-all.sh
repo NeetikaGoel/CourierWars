@@ -23,9 +23,12 @@ if [[ -f .env ]]; then
 fi
 
 # use the per-user Node.js that scripts/dependencies.sh installs when the system one is too old
-if [ -x "$HOME/.local/courier-war-node/bin/node" ]; then
-    export PATH="$HOME/.local/courier-war-node/bin:$PATH"
-fi
+use_local_node() {
+    if [[ -x "$HOME/.local/courier-war-node/bin/node" && ":$PATH:" != *":$HOME/.local/courier-war-node/bin:"* ]]; then
+        export PATH="$HOME/.local/courier-war-node/bin:$PATH"
+    fi
+}
+use_local_node
 
 IS_WINDOWS=0
 case "$(uname -s)" in
@@ -164,6 +167,7 @@ info "Step 1/7: Checking the local tools and configuration."
 if (( ! IS_WINDOWS )) && ! bash scripts/dependencies.sh --check; then
     info "Missing dependencies, running the dependency installer."
     bash scripts/dependencies.sh || fail "Dependencies are not satisfied; aborting start."
+    use_local_node # the installer may have just added the per-user Node.js
 fi
 for tool in bash php mysql curl node npm mktemp; do require_command "$tool"; done
 if (( IS_WINDOWS )); then require_command cygpath; fi
