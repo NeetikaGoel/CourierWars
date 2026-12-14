@@ -39,10 +39,16 @@ class CacheServerKeyFactory
         return self::keyBuild(['match', (string)$matchId, 'state']);
     }
 
-    //active match map key
+    //active match map key, holds a small pointer to the shared map below
     public static function matchMapKey(int $matchId): string
     {
         return self::keyBuild(['match', (string)$matchId, 'map']);
+    }
+
+    //shared readable map for one seed, used by matches whose map did not come from the bootstrap list
+    public static function mapSeedKey(string $mapVersion, int $mapSeed): string
+    {
+        return self::keyBuild(['map', 'seed', $mapVersion, (string)$mapSeed]);
     }
 
     //now also idempotency cache key

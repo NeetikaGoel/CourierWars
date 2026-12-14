@@ -93,13 +93,32 @@ class MapBootstrapService
         return is_array($value) ? $value : null;
     }
 
-    //this stores active match map in cache
-    public function activeMatchMapStore(int $matchId, array $mapSnapshot, int $timerTotalMs): void
+    //this links an active match to its map
+    //a full map is about 4 MB of json and much more as a php array in the cache server's memory,
+    //so a match stores only a small pointer: copying the map per match exhausted the cache server's memory after a few matches
+    //$sharedMapKey is the bootstrap item key when the map came from the bootstrap list
+    public function activeMatchMapStore(int $matchId, array $mapSnapshot, int $timerTotalMs, ?string $sharedMapKey = null): void
     {
-        $stored=$this->_cacheServerClient->cacheSet(
+        $mapSeed = (int)($mapSnapshot['mapSeed'] ?? MapGenerationConfig::PREVIEW_MAP_SEED_DEFAULT);
+        $matchTtlSeconds = CacheServerTtlConfig::activeMatchMapTtlSeconds($timerTotalMs);
+
+        if ($sharedMapKey === null) {
+            //maps generated on demand are shared by seed, so two matches on one seed still keep one copy
+            $sharedMapKey = CacheServerKeyFactory::mapSeedKey(MapGenerationConfig::MAP_VERSION, $mapSeed);
+
+            if (!$this->_cacheServerClient->cacheSet($sharedMapKey, $mapSnapshot, $matchTtlSeconds)) {
+                throw new RuntimeException('cache store failed!!');
+            }
+        }
+
+        $stored = $this->_cacheServerClient->cacheSet(
             CacheServerKeyFactory::matchMapKey($matchId),
-            $mapSnapshot,
-            CacheServerTtlConfig::activeMatchMapTtlSeconds($timerTotalMs)
+            [
+                'mapKey' => $sharedMapKey,
+                'mapSeed' => $mapSeed,
+                'mapVersion' => MapGenerationConfig::MAP_VERSION,
+            ],
+            $matchTtlSeconds
         );
 
         //here also we use cache set so adding verification
@@ -108,14 +127,44 @@ class MapBootstrapService
         }
     }
 
-    //this gets active match map from cache
+    //this gets active match map from cache by following the match's map pointer
     public function activeMatchMapGet(int $matchId): ?array
     {
-        $value = $this->_cacheServerClient->cacheGet(
+        $pointer = $this->_cacheServerClient->cacheGet(
             CacheServerKeyFactory::matchMapKey($matchId)
         );
 
-        return is_array($value) ? $value : null;
+        if (!is_array($pointer)) {
+            return null;
+        }
+
+        //a match created before pointers existed holds the full map itself
+        if (isset($pointer['tileRows'])) {
+            return $pointer;
+        }
+
+        $mapKey = $pointer['mapKey'] ?? null;
+
+        if (!is_string($mapKey) || $mapKey === '') {
+            return null;
+        }
+
+        $mapSnapshot = $this->_cacheServerClient->cacheGet($mapKey);
+
+        if (is_array($mapSnapshot)) {
+            return $mapSnapshot;
+        }
+
+        //the shared map expired or the cache lost it: a seed always generates the same map, so rebuild and store it again
+        try {
+            $mapSnapshot = $this->_mapGenerationService->previewMapGenerate((string)(int)($pointer['mapSeed'] ?? 0));
+        } catch (Throwable) {
+            return null;
+        }
+
+        $this->_cacheServerClient->cacheSet($mapKey, $mapSnapshot, CacheServerTtlConfig::bootstrapMapTtlSeconds());
+
+        return $mapSnapshot;
     }
 
     //this returns deterministic seed for bootstrap index

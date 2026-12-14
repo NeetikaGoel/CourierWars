@@ -76,9 +76,10 @@ class MatchService
         $assignedRole = $this->assignedRoleForWaitingPlayerGet($rolePreference); // chooses role for new waiting player
         $matchId = $this->matchIdCreate(); // creates cache-safe match id
         $timerTotalMs = DifficultyConfig::timerMs($difficulty); // gets difficulty timer
-        $mapSnapshot = $this->mapSnapshotAllocate($matchId); // gets bootstrap or generated map
+        $mapAllocation = $this->mapSnapshotAllocate($matchId); // gets bootstrap or generated map
+        $mapSnapshot = $mapAllocation['mapSnapshot'];
 
-        $this->_mapBootstrapService->activeMatchMapStore($matchId, $mapSnapshot, $timerTotalMs); // stores map for both players
+        $this->_mapBootstrapService->activeMatchMapStore($matchId, $mapSnapshot, $timerTotalMs, $mapAllocation['sharedMapKey']); // links the map for both players
 
         $matchState = $this->initialMatchStateCreate($authContext, $matchId, $assignedRole, $difficulty, $timerTotalMs, $mapSnapshot); // builds state
         $this->_matchStateService->matchStateStore($matchState); // stores waiting state
@@ -134,6 +135,7 @@ class MatchService
         return RoleValue::COURIER; // courier is default for courier or any
     }
 
+    //returns ['mapSnapshot' => readable map, 'sharedMapKey' => bootstrap item key or null when generated on demand]
     private function mapSnapshotAllocate(int $matchId): array
     {
         $bootstrapList = $this->_mapBootstrapService->bootstrapMapListGet(); // tries pre-generated map list
@@ -144,13 +146,19 @@ class MatchService
             $mapSnapshot = $this->_mapBootstrapService->bootstrapMapGet($mapIndex); // loads bootstrap map
 
             if (is_array($mapSnapshot)) {
-                return $mapSnapshot; // returns cached readable map
+                return [
+                    'mapSnapshot' => $mapSnapshot, // returns cached readable map
+                    'sharedMapKey' => CacheServerKeyFactory::mapBootstrapItemKey(MapGenerationConfig::MAP_VERSION, $mapIndex),
+                ];
             }
         }
 
         $seed = random_int(MapGenerationConfig::MAP_SEED_MIN, MapGenerationConfig::MAP_SEED_MAX); // creates fallback map seed
 
-        return $this->_mapGenerationService->previewMapGenerate((string)$seed); // generates readable map on demand
+        return [
+            'mapSnapshot' => $this->_mapGenerationService->previewMapGenerate((string)$seed), // generates readable map on demand
+            'sharedMapKey' => null,
+        ];
     }
 
     private function initialMatchStateCreate(AuthContext $authContext, int $matchId, string $assignedRole, string $difficulty, int $timerTotalMs, array $mapSnapshot): array
