@@ -12,7 +12,7 @@ class CwMatchHistory
     private int $_saboteurUserId; // saboteur player user id
     private string $_startedAt; // match start timestamp
     private string $_endedAt; // match end timestamp
-    private string $_winnerRole; // courier or saboteur
+    private ?string $_winnerRole; // courier or saboteur, null for a draw
     private string $_endReason; // delivered timerExpired courierLivesZero forfeit draw
     private int $_timerTotalMs; // total timer for match
     private int $_timeRemainingMs; // time remaining when match ended
@@ -44,7 +44,7 @@ class CwMatchHistory
         int $saboteurUserId,
         string $startedAt,
         string $endedAt,
-        string $winnerRole,
+        ?string $winnerRole,
         string $endReason,
         int $timerTotalMs,
         int $timeRemainingMs,
@@ -188,12 +188,12 @@ class CwMatchHistory
     }
 
     //winner role
-    public function getWinnerRole(): string
+    public function getWinnerRole(): ?string
     {
         return $this->_winnerRole;
     }
 
-    public function setWinnerRole(string $winnerRole): void
+    public function setWinnerRole(?string $winnerRole): void
     {
         $this->_winnerRole = $winnerRole;
     }

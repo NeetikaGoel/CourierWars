@@ -18,6 +18,7 @@ require_once __DIR__ . '/IdempotencyService.php';
 require_once __DIR__ . '/MapBootstrapService.php';
 require_once __DIR__ . '/MapGenerationService.php';
 require_once __DIR__ . '/MatchmakingService.php';
+require_once __DIR__ . '/MatchRulesGridService.php';
 require_once __DIR__ . '/MatchStateService.php';
 
 class MatchService
@@ -31,6 +32,8 @@ class MatchService
     private MapBootstrapService $_mapBootstrapService; // stores and loads generated maps
 
     private MapGenerationService $_mapGenerationService; // generates map on demand
+
+    private MatchRulesGridService $_matchRulesGridService; // stores the compact rules grid for new maps
 
     
 
@@ -46,6 +49,7 @@ class MatchService
         $this->_matchmakingService = $matchmakingService ?? new MatchmakingService(); // creates matchmaking service
         $this->_mapBootstrapService = $mapBootstrapService ?? new MapBootstrapService(); // creates map bootstrap service
         $this->_mapGenerationService = $mapGenerationService ?? new MapGenerationService(); // creates map generation service
+        $this->_matchRulesGridService = new MatchRulesGridService();
     }
 
     public function matchCreate(AuthContext $authContext, array $validatedBody, string $idempotencyKey): array
@@ -64,7 +68,7 @@ class MatchService
         $difficulty = (string)$validatedBody['difficulty']; // reads validated difficulty
         $rolePreference = (string)$validatedBody['rolePreference']; // reads validated role preference
 
-        $opponentMatch = $this->_matchmakingService->opponentFind($authContext, $rolePreference, $difficulty); // tries to match waiting player
+        $opponentMatch = $this->_matchmakingService->opponentFind($authContext, $rolePreference, $difficulty, fn(int $matchId): bool => $this->waitingMatchIsLive($matchId)); // tries to match a waiting player who is still there
 
         if ($opponentMatch !== null) {
             $response = $this->waitingMatchJoin($authContext, $opponentMatch, $difficulty); // activates existing waiting match
@@ -80,6 +84,7 @@ class MatchService
         $mapSnapshot = $mapAllocation['mapSnapshot'];
 
         $this->_mapBootstrapService->activeMatchMapStore($matchId, $mapSnapshot, $timerTotalMs, $mapAllocation['sharedMapKey']); // links the map for both players
+        $this->_matchRulesGridService->gridStoreIfMissing($mapSnapshot); // moves and hurdles read this small grid, not the full map
 
         $matchState = $this->initialMatchStateCreate($authContext, $matchId, $assignedRole, $difficulty, $timerTotalMs, $mapSnapshot); // builds state
         $this->_matchStateService->matchStateStore($matchState); // stores waiting state
@@ -104,13 +109,31 @@ class MatchService
 
         $matchState = $this->participantAssign($matchState, $authContext, $currentRole); // assigns caller into missing role
         $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::ACTIVE; // match becomes playable
-        $matchState[MatchStateFieldName::STARTED_AT_MS] = Clock::unixMilliseconds(); // starts timer now
+        $startedAtMs = Clock::unixMilliseconds();
+        $matchState[MatchStateFieldName::STARTED_AT_MS] = $startedAtMs; // starts timer now
+        $startTilePoint = $matchState[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION];
+        $matchState[MatchStateFieldName::COURIER]['positionLog'] = [[$startedAtMs, (int)$startTilePoint['x'], (int)$startTilePoint['y']]]; // radar history starts at the start tile
+        $matchState[MatchStateFieldName::SABOTEUR]['energyUpdatedAtMs'] = $startedAtMs; // energy refills from the start
         $matchState[MatchStateFieldName::STATE_VERSION] = MatchConfig::nextStateVersion((int)$matchState[MatchStateFieldName::STATE_VERSION]); // increments state
         $matchState['opponentRole'] = $opponentRole; // keeps role metadata visible
 
         $this->_matchStateService->matchStateStore($matchState); // stores active state
 
         return $this->matchCreateResponse($matchState, $currentRole, $opponentRole); // returns response for second player
+    }
+
+    //a waiting match is live while its player keeps polling the waiting screen
+    private function waitingMatchIsLive(int $matchId): bool
+    {
+        $matchState = $this->_matchStateService->matchStateGet($matchId);
+
+        if ($matchState === null || (int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::WAITING) {
+            return false;
+        }
+
+        $seenAtMs = (int)($matchState['waitingSeenAtMs'] ?? $matchState['createdAtMs'] ?? 0);
+
+        return Clock::unixMilliseconds() - $seenAtMs < MatchmakingConfig::WAITING_PLAYER_STALE_MS;
     }
 
     private function matchIdCreate(): int
@@ -176,17 +199,21 @@ class MatchService
             MatchStateFieldName::MAP_SEED => $mapSeed, // map seed for debugging
             MatchStateFieldName::MAP_CACHE_KEY => CacheServerKeyFactory::matchMapKey($matchId), // map cache pointer
             MatchStateFieldName::TIMER_TOTAL_MS => $timerTotalMs, // timer total from difficulty
+            'createdAtMs' => Clock::unixMilliseconds(), // when the first player started waiting
             MatchStateFieldName::STARTED_AT_MS => null, // null until second player joins
             MatchStateFieldName::TIMER_REMAINING_MS => $timerTotalMs, // full timer while waiting
-            MatchStateFieldName::COURIER => $this->courierStateCreate($assignedRole === RoleValue::COURIER ? $authContext : null, $startTilePoint), // courier block
-            MatchStateFieldName::SABOTEUR => $this->saboteurStateCreate($assignedRole === RoleValue::SABOTEUR ? $authContext : null), // saboteur block
+            MatchStateFieldName::COURIER => $this->courierStateCreate($assignedRole === RoleValue::COURIER ? $authContext : null, $startTilePoint, $difficulty), // courier block
+            MatchStateFieldName::SABOTEUR => $this->saboteurStateCreate($assignedRole === RoleValue::SABOTEUR ? $authContext : null, $difficulty), // saboteur block
             MatchStateFieldName::TRAFFIC_SIGNALS => $this->trafficSignalStateCreate($mapSnapshot), // runtime signal states
             MatchStateFieldName::ACTIVE_HURDLES => [], // no active hurdles at start
             MatchStateFieldName::DRAW_OFFER => null,
             MatchStateFieldName::COUNTERS => [
                 'hurdlesActivated' => 0, // total hurdle count
                 'abilitiesUsed' => 0, // total ability count
+                'livesLost' => 0, // lives the Courier lost
             ],
+            'events' => [], // recent events for both players' notifications
+            'eventSequence' => 0, // last event id
             'deliveryProgressPct' => 0, // courier has not moved yet
             MatchStateFieldName::WINNER_ROLE => null, // no winner yet
             MatchStateFieldName::END_REASON => null, // no end reason yet
@@ -197,7 +224,7 @@ class MatchService
         return $state; // returns initial state
     }
 
-    private function courierStateCreate(?AuthContext $authContext, array $startTilePoint): array
+    private function courierStateCreate(?AuthContext $authContext, array $startTilePoint, string $difficulty): array
     {
         return [
             MatchStateFieldName::USER_ID => $authContext?->getUserId(), // null until courier joins
@@ -208,16 +235,16 @@ class MatchService
                 'y' => (int)($startTilePoint['y'] ?? 0), // courier y starts on map start
             ],
             MatchStateFieldName::DIRECTION => DirectionValue::NONE, // no movement yet
-            MatchStateFieldName::LIVES => MatchConfig::COURIER_LIVES_START, // configured starting lives
-            MatchStateFieldName::VISITED_TILE_KEYS => [
-                ((int)($startTilePoint['x'] ?? 0)) . ',' . ((int)($startTilePoint['y'] ?? 0)), // start tile is visited
-            ],
+            MatchStateFieldName::LIVES => DifficultyConfig::courierLives($difficulty), // starting lives for this difficulty
+            'nextMoveAtMs' => 0, // the server rejects a step before this time
+            'stepCount' => 0, // tiles moved
+            'positionLog' => [], // [time, x, y] per step, kept only as far back as the radar trail needs
             'abilitiesActive' => [], // active ability effects
             'cooldowns' => [], // ability cooldown timestamps
         ];
     }
 
-    private function saboteurStateCreate(?AuthContext $authContext): array
+    private function saboteurStateCreate(?AuthContext $authContext, string $difficulty): array
     {
         return [
             MatchStateFieldName::USER_ID => $authContext?->getUserId(), // null until saboteur joins
@@ -226,8 +253,9 @@ class MatchService
             MatchStateFieldName::ENERGY_CURRENT => HurdleConfig::SABOTEUR_ENERGY_START, // starting energy
             MatchStateFieldName::ENERGY_MAX => HurdleConfig::SABOTEUR_ENERGY_MAX, // max energy
             MatchStateFieldName::ENERGY_SPENT => 0, // no energy spent yet
+            'energyUpdatedAtMs' => null, // set when the match starts, energy refills from then
             MatchStateFieldName::ACTIVE_HURDLE_COUNT => 0, // no hurdles active yet
-            MatchStateFieldName::ACTIVE_HURDLE_COUNT_MAX => HurdleConfig::ACTIVE_HURDLE_COUNT_MAX, // backend active limit
+            MatchStateFieldName::ACTIVE_HURDLE_COUNT_MAX => DifficultyConfig::activeHurdleCountMax($difficulty), // active hurdle limit for this difficulty
             MatchStateFieldName::COOLDOWNS => [], // hurdle cooldown timestamps
         ];
     }

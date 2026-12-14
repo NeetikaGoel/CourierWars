@@ -4,80 +4,70 @@ declare(strict_types=1);
 require_once __DIR__ . '/../auth/AuthContext.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
 require_once __DIR__ . '/../constants/MatchEndReasonValue.php';
-require_once __DIR__ . '/../constants/MatchRequestFieldName.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
-require_once __DIR__ . '/../utility/Clock.php';
-require_once __DIR__ . '/IdempotencyService.php';
-require_once __DIR__ . '/MatchStateService.php';
-require_once __DIR__ . '/PollingStateService.php';
+require_once __DIR__ . '/MatchActionRunner.php';
+require_once __DIR__ . '/MatchmakingService.php';
+require_once __DIR__ . '/MatchRulesEngine.php';
 
+//forfeit: the other player wins; forfeiting a match that already ended changes nothing
 class MatchLifecycleService
 {
-    private IdempotencyService $_idempotencyService;
-    private MatchStateService $_matchStateService;
-    private PollingStateService $_pollingStateService;
+    private MatchActionRunner $_matchActionRunner;
 
-    public function __construct(?IdempotencyService $idempotencyService = null, ?MatchStateService $matchStateService = null, ?PollingStateService $pollingStateService = null)
+    private MatchmakingService $_matchmakingService;
+
+    public function __construct(?MatchActionRunner $matchActionRunner = null, ?MatchmakingService $matchmakingService = null)
     {
-        $this->_idempotencyService = $idempotencyService ?? new IdempotencyService();
-        $this->_matchStateService = $matchStateService ?? new MatchStateService();
-        $this->_pollingStateService = $pollingStateService ?? new PollingStateService();
+        $this->_matchActionRunner = $matchActionRunner ?? new MatchActionRunner();
+        $this->_matchmakingService = $matchmakingService ?? new MatchmakingService();
     }
 
     public function matchForfeit(AuthContext $authContext, int $matchId, array $validatedBody, string $idempotencyKey): array
     {
-        $idempotencyPayload = [
-            'operation' => 'matchForfeit',
-            'matchId' => $matchId,
-            'body' => $validatedBody,
-        ];
+        return $this->_matchActionRunner->run($authContext, $matchId, 'matchForfeit', $validatedBody, $idempotencyKey, null,
+            function (array $matchState, string $role, int $nowMs): array {
+                $status = (int)($matchState[MatchStateFieldName::STATUS] ?? -1);
 
-        $cachedResponse = $this->_idempotencyService->cachedResponseGet($authContext, $idempotencyKey, $idempotencyPayload);
+                if (MatchConfig::matchStatusIsEnded($status)) {
+                    return $matchState;
+                }
 
-        if ($cachedResponse !== null) {
-            return $cachedResponse;
-        }
+                if ($status !== MatchStatusValue::ACTIVE) {
+                    throw new LogicException('match is not active');
+                }
 
-        $matchState = $this->_matchStateService->matchStateRequire($matchId);
-        $forfeitRole = $this->_matchStateService->participantRoleRequire($authContext, $matchState);
+                $winnerRole = $role === RoleValue::COURIER ? RoleValue::SABOTEUR : RoleValue::COURIER;
 
-        if (!MatchConfig::matchStatusIsEnded((int)($matchState[MatchStateFieldName::STATUS] ?? -1))) {
-            if ((int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::ACTIVE) {
-                throw new LogicException('match is not active');
+                return MatchRulesEngine::matchEnd($matchState, $winnerRole, MatchEndReasonValue::FORFEIT, $nowMs);
             }
+        );
+    }
 
-            $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::COMPLETED;
-            $matchState[MatchStateFieldName::WINNER_ROLE] = $this->opponentRoleGet($forfeitRole);
-            $matchState[MatchStateFieldName::END_REASON] = MatchEndReasonValue::FORFEIT;
-            $matchState[MatchStateFieldName::TIMER_REMAINING_MS] = $this->timerRemainingMsGet($matchState);
-            $matchState[MatchStateFieldName::DRAW_OFFER] = null;
+    //the waiting player stops matchmaking; once an opponent has joined only forfeit is possible
+    public function matchCancel(AuthContext $authContext, int $matchId, array $validatedBody, string $idempotencyKey): array
+    {
+        $queueRole = null;
+        $queueDifficulty = null;
 
-            $matchState = $this->_matchStateService->stateVersionIncrement($matchState);
-            $this->_matchStateService->matchStateStore($matchState);
+        $response = $this->_matchActionRunner->run($authContext, $matchId, 'matchCancel', $validatedBody, $idempotencyKey, null,
+            function (array $matchState, string $role, int $nowMs) use (&$queueRole, &$queueDifficulty): array {
+                if ((int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::WAITING) {
+                    throw new LogicException('only a waiting match can be cancelled');
+                }
+
+                $queueRole = $role;
+                $queueDifficulty = (string)($matchState[MatchStateFieldName::DIFFICULTY] ?? '');
+
+                return MatchRulesEngine::matchEnd($matchState, null, MatchEndReasonValue::CANCELLED, $nowMs);
+            }
+        );
+
+        if ($queueRole !== null && $queueDifficulty !== null) {
+            $this->_matchmakingService->waitingMatchRemove($queueRole, $queueDifficulty, $matchId);
         }
-
-        $response = $this->_pollingStateService->matchStateGet($authContext, $matchId, 0);
-        $this->_idempotencyService->responseStore($authContext, $idempotencyKey, $idempotencyPayload, $response);
 
         return $response;
-    }
-
-    private function opponentRoleGet(string $role): string
-    {
-        return $role === RoleValue::COURIER ? RoleValue::SABOTEUR : RoleValue::COURIER;
-    }
-
-    private function timerRemainingMsGet(array $matchState): int
-    {
-        $timerTotalMs = (int)($matchState[MatchStateFieldName::TIMER_TOTAL_MS] ?? 0);
-        $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null;
-
-        if (!is_int($startedAtMs) || $startedAtMs <= 0) {
-            return MatchConfig::timerRemainingClamp($timerTotalMs);
-        }
-
-        return MatchConfig::timerRemainingClamp($timerTotalMs - (Clock::unixMilliseconds() - $startedAtMs));
     }
 }

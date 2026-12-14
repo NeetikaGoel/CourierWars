@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS cw_user_stats
 
     best_saboteur_delay_ms MEDIUMINT UNSIGNED DEFAULT NULL COMMENT 'Best Saboteur delay performance in milliseconds, null if no Saboteur win exists',
 
-    total_obstacle_energy_spent SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Lifetime obstacle energy spent while playing Saboteur',
+    total_obstacle_energy_spent INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Lifetime obstacle energy spent while playing Saboteur',
 
     hurdle_red_traffic_light_count SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Lifetime Red Traffic Light activation count',
 

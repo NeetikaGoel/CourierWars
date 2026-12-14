@@ -30,7 +30,47 @@ const DATABASE_SCHEMA_TABLE_BY_FILE = [
     'create_cw_match_history.sql' => 'cw_match_history',
 ];
 
+//column changes for tables made by an older schema file: [table, column, condition on information_schema.COLUMNS, ALTER]
+//the create_*.sql files already hold the new definitions, so these only change existing databases
+const DATABASE_COLUMN_MIGRATION_LIST = [
+    [
+        'cw_match_history',
+        'winner_role',
+        "IS_NULLABLE = 'NO'",
+        "ALTER TABLE cw_match_history MODIFY winner_role ENUM('courier', 'saboteur') CHARACTER SET ascii COLLATE ascii_general_ci NULL DEFAULT NULL COMMENT 'Winner role for completed match, null for a draw'",
+    ],
+    [
+        'cw_user_stats',
+        'total_obstacle_energy_spent',
+        "DATA_TYPE = 'smallint'",
+        "ALTER TABLE cw_user_stats MODIFY total_obstacle_energy_spent INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Lifetime obstacle energy spent while playing Saboteur'",
+    ],
+];
+
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+//this returns the column migrations the database still needs, as "table.column" => ALTER statement
+function databaseColumnMigrationPendingListGet(mysqli $connection): array
+{
+    $pending = [];
+    $databaseName = DatabaseConfig::databaseName();
+
+    foreach (DATABASE_COLUMN_MIGRATION_LIST as [$tableName, $columnName, $condition, $alterSql]) {
+        $statement = $connection->prepare(
+            'SELECT COUNT(*) AS pending FROM information_schema.COLUMNS'
+            . ' WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ? AND ' . $condition
+        );
+        $statement->bind_param('sss', $databaseName, $tableName, $columnName);
+        $statement->execute();
+        $row = $statement->get_result()->fetch_assoc();
+
+        if ((int)($row['pending'] ?? 0) > 0) {
+            $pending[$tableName . '.' . $columnName] = $alterSql;
+        }
+    }
+
+    return $pending;
+}
 
 //this connects to the server without selecting a database so a missing database is reported as missing schema
 function databaseServerConnect(): mysqli
@@ -130,6 +170,23 @@ try {
     $tableMissingList = databaseTableMissingListGet($connection);
     if ($tableMissingList !== []) {
         echo 'SCHEMA_MISSING ' . databaseTarget() . ': ' . implode(', ', $tableMissingList) . PHP_EOL;
+        exit(DATABASE_SETUP_EXIT_SCHEMA_MISSING);
+    }
+
+    $migrationPendingList = databaseColumnMigrationPendingListGet($connection);
+
+    if ($mode === 'apply-schema') {
+        foreach ($migrationPendingList as $columnName => $alterSql) {
+            $connection->select_db(DatabaseConfig::databaseName());
+            $connection->query($alterSql);
+            echo 'migrated ' . $columnName . PHP_EOL;
+        }
+
+        $migrationPendingList = databaseColumnMigrationPendingListGet($connection);
+    }
+
+    if ($migrationPendingList !== []) {
+        echo 'SCHEMA_MISSING ' . databaseTarget() . ': outdated columns ' . implode(', ', array_keys($migrationPendingList)) . PHP_EOL;
         exit(DATABASE_SETUP_EXIT_SCHEMA_MISSING);
     }
 

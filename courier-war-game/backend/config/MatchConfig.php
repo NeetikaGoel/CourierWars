@@ -20,7 +20,12 @@ class MatchConfig
 
     public const STATE_VERSION_MAX = 4294967295; // highest accepted client known state version
 
-    public const COURIER_LIVES_START = 3; // courier starts with three lives
+    public const COURIER_LIVES_START = 3; // most lives a Courier can start with; each difficulty sets its own (DifficultyConfig)
+
+    //radar: the Saboteur sees the Courier's exact tile only at each ping (interval per difficulty in DifficultyConfig)
+    public const RADAR_TRAIL_PING_COUNT = 4; // earlier pings shown as a fading trail
+
+    public const MATCH_EVENT_LIST_MAX = 24; // recent events kept for both players' notifications
 
     public const DELIVERY_PROGRESS_MIN = 0; // lowest delivery progress percent
 

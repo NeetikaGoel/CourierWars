@@ -2,32 +2,102 @@
 
 ## Match loop
 
-Two authenticated players (registered or guest) are matched by role preference and difficulty. One is assigned Courier and the other Saboteur. The Courier moves across a generated city to reach delivery before the timer expires. The Saboteur predicts the route and spends energy to delay movement or block paths. Server-side services validate actions; frontend checks are for input feedback and rendering only.
+Two authenticated players (registered or guest) are matched by role preference and difficulty. One becomes the Courier, the other the Saboteur. The Courier walks a generated 96 x 96 city to the delivery point before the timer runs out. The Saboteur cannot see the Courier directly: a radar ping shows the Courier's position every few seconds, and the Saboteur spends energy on hurdles to slow, block or hurt the Courier.
 
-Implemented feature areas are visible in the current route/controller/service tree:
+A match ends when:
 
-- Courier movement and abilities (Speed Boost, Shield, Reveal Route)
-- Saboteur hurdle placement, energy recovery/spending, cooldowns, active hurdle limits, and expiry
-- Traffic-signal runtime state, match timer/lives/delivery progress, versioned state polling
-- Draw offer/response, forfeit, and result retrieval/display. Stats and history schemas/repositories are present, but match-completion writes are not wired into the current service flow.
+| End | Winner |
+| --- | --- |
+| Courier reaches the delivery tile | Courier |
+| Timer reaches zero | Saboteur |
+| Courier loses the last life | Saboteur |
+| A player forfeits | The other player |
+| Draw offer accepted | Nobody (draw) |
+| Waiting player cancels before an opponent joins | Nobody (cancelled, not counted in stats) |
 
-Exact values belong in `backend/config/` and `frontend/src/game/v7/config/`; keep backend game rules authoritative and align client display/prediction values deliberately.
+Every finished match is written once to `cw_match_history` and both players' `cw_user_stats` rows (one transaction; see `MatchHistoryService`).
+
+## Where the rules live
+
+All match rules are in one pure class, `backend/service/MatchRulesEngine.php`. It takes the match state, a compact rules grid and the current time, and returns the new state. Services (`MovementService`, `HurdleService`, `AbilityService`, `DrawService`, `MatchLifecycleService`) are thin wrappers that run it through `MatchActionRunner` (idempotency, role check, timer settle, version bump, history write, cache store, per-role view). The balance simulator uses the same engine, so simulated and real matches follow identical rules.
+
+`MatchRulesGrid` is a ~74 KB per-seed summary of the 4 MB map (tile costs, road codes, signal junctions, bridge/tunnel/shortcut tiles, zones and a distance-to-delivery field). It is built once per map and cached, so actions never reload the full map.
+
+`GET /api/v1/game/config` publishes every tunable value below (difficulty profiles, abilities, hurdles, energy, hotkeys). The frontend reads that endpoint; it should not hardcode these values.
+
+## Courier
+
+- Moves one tile per request with arrow keys. The server paces movement: the next step is allowed at `nextMoveAtMs`. Step time = `BASE_MOVE_DURATION_MS` (400 ms) x tile cost x active slow multiplier x Speed Boost multiplier. A step more than 80 ms early is rejected with 409.
+- Tile costs come from `CourierMovementConfig` (main roads are fastest; bridges, tunnels and shortcuts have their own costs).
+- Losing a life stuns the Courier for 1.5 s.
+- Abilities (`AbilityConfig`):
+
+| Ability | Key | Lasts | Cooldown | Effect |
+| --- | --- | --- | --- | --- |
+| Speed Boost | Q | 5 s | 20 s | Step time x 0.65 |
+| Shield | W | 6 s | 25 s | Pass through one Road Block, red light or barrier without losing a life |
+| Reveal Route | E | 6 s | 20 s | Shows the safest route around active hurdles, on any difficulty |
+
+## Saboteur
+
+- Energy: max 100, starts at 80, refills continuously at the difficulty's rate.
+- Hurdles cannot be placed on the start or delivery tile, on top of another hurdle, or closer to the Courier than the hurdle's minimum distance (5 tiles; Moving Barrier 3).
+- Road hurdles cover the full road width (up to 3 lanes) at the target; Traffic Jam also stretches 5 tiles along the road. Red Light covers the 3 x 3 junction around a signal. Closed Gate closes a whole bridge, tunnel or shortcut.
+- Deck (`HurdleConfig`; durations are scaled by the difficulty multiplier):
+
+| Hurdle | Key | Targets | Effect | Duration | Cooldown | Energy |
+| --- | --- | --- | --- | --- | --- | --- |
+| Road Block | 1 | Road | Impassable | 7 s | 9 s | 25 |
+| Traffic Jam | 2 | Road (5 tiles long) | Step time x 2.5 | 8 s | 8 s | 20 |
+| Red Light | 3 | Traffic signal junction | Entering costs a life | 6 s | 7 s | 15 |
+| Moving Barrier | 4 | Road, can be close (3 tiles) | Hazard: costs a life once, then removed | 8 s | 12 s | 25 |
+| Closed Gate | 5 | Bridge, tunnel or shortcut | Impassable | 9 s | 14 s | 25 |
+
+Construction Work, Broken Road, Security Checkpoint and Wrong Direction Sign still have rules in `HurdleConfig` but are switched off (`ENABLED_HURDLE_TYPES`). Simulation showed they added little beyond the five above, and the smaller deck is easier to learn. To turn one back on, add it to `ENABLED_HURDLE_TYPES` and re-run the balance simulator.
+
+## Difficulty
+
+Difficulty changes what each player knows and how strong the Saboteur is, not just the timer (`DifficultyConfig::PROFILE_BY_DIFFICULTY`):
+
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Timer | 60 s | 70 s | 80 s |
+| Courier route help | Safest route around hurdles | Shortest route (ignores hurdles) | None |
+| Radar ping | every 2.5 s | every 3 s | every 4 s |
+| Hurdle duration | x 0.8 | x 1.0 | x 1.3 |
+| Energy refill | 6 / s | 7 / s | 8 / s |
+| Hurdles active at once | 4 | 5 | 6 |
+| Courier lives | 3 | 3 | 2 |
+
+Hard gives the Courier more time because they have to find their own way against longer, more frequent hurdles.
+
+## Balance tuning
+
+`backend/scripts/balance-simulate.php` plays bot-versus-bot matches through the real engine on real generated maps. The Courier bot has human-like reaction time, route noise and turn delay that grow with difficulty; the Saboteur bot only sees radar pings and aims with error.
+
+```bash
+cd courier-war-game
+php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64M \
+  backend/scripts/balance-simulate.php 60 10 880001          # win rates at current timers
+php ... backend/scripts/balance-simulate.php 60 10 777001 measure   # no time limit; prints the fair timer
+```
+
+The `measure` mode reports `fairTimerS`, the timer at which each side wins half the matches. Results used for the current values (60 matches per difficulty, 10 maps each):
+
+| Difficulty | Fair timer (seed 777001) | Courier / Saboteur wins at 60/70/80 s (seed 880001) | Avg match | Hurdles per match |
+| --- | --- | --- | --- | --- |
+| Easy | 61.8 s | 50% / 50% | 55.8 s | 18 |
+| Medium | 68.8 s | 47% / 53% | 65.6 s | 23.5 |
+| Hard | 82.0 s | 50% / 50% | 72.8 s | 28.1 |
+
+Findings that shaped the values: at the old 300 ms pace the Courier won every match against 2-3 minute timers; Road Block alone is worth about 20 s of delay; a Moving Barrier that costs a life needed a 3-tile minimum distance and 25 energy to stay fair. Re-run the simulator after changing any value in `DifficultyConfig`, `HurdleConfig`, `AbilityConfig` or `CourierMovementConfig`. Bot results are a starting point; human play-testing should confirm them.
 
 ## Official map path
 
-The main app uses backend-generated maps. `MapGenerationService` orchestrates the PHP generators under `backend/map/generation/`, then serializes a readable snapshot through `backend/map/serializer/`. `MapBootstrapService` stores bootstrap maps and match map snapshots in the cache. `MatchMapController` serves the map assigned to a participant. `MapController` also exposes current metadata and a seeded preview endpoint for development.
+The main app uses backend-generated maps. `MapGenerationService` orchestrates the PHP generators under `backend/map/generation/`, then serializes a readable snapshot through `backend/map/serializer/`. `MapBootstrapService` stores bootstrap maps and match map snapshots in the cache. `MatchMapController` serves the map assigned to a participant (loaded once per match by the client). `MapController` also exposes current metadata and a seeded preview endpoint for development.
 
-Current map generation settings in `backend/config/MapGenerationConfig.php` describe a 96 x 96 tile map, 3 x 3 zones, 32 x 16 pixel isometric tiles, seed-based generation and validation retries. The generator composes zones, roads, parks/lakes, bridges, tunnels, shortcuts, start/delivery points, traffic signals, and hurdle candidates. Use that config and the generator implementation for current values; older markdown contains proposals that may no longer match.
+Current map generation settings in `backend/config/MapGenerationConfig.php` describe a 96 x 96 tile map, 3 x 3 zones, 32 x 16 pixel isometric tiles, seed-based generation and validation retries. The generator composes zones, roads, parks/lakes, bridges, tunnels, shortcuts, start/delivery points, traffic signals, and hurdle candidates.
 
-The frontend receives `BackendCityMapPayload`, converts it with `frontend/src/game/v7/backendPayload/BackendCityMapPayloadConverter.ts`, and renders via `game/v7/scene/MatchGameScene.ts` and `cityMap/rendering/`. `BackendMatchStatePayloadConverter.ts` maps server runtime state into the scene's rendering/runtime model.
-
-Map payload types live in `frontend/src/common/apiType/MapApiType.ts` and `frontend/src/game/v7/types/`. Keep static generated map data separate from match runtime state (Courier location/lives, active hurdles, signal state, timer, role, and state version).
-
-## Rules and controls
-
-- Courier input is arrow-key movement; mouse drag pans the map, wheel zooms, and camera controls can recenter/focus.
-- Saboteur selects a hurdle from the HUD and clicks a tile. Phaser previews hover validity, then submits an API action; server rejection is final.
-- The frontend V7 `cityMap/rules/` and `cityMap/generation/` modules remain useful for local prediction/prototype and inspection. Do not use local client state as proof that a request is valid or authoritative.
-- Hurdle tile support, role/zone/distance rules, energy costs, durations, ability effects, and match ending logic live in PHP services/config/constants. Read the relevant service before changing a rule.
+The frontend receives `BackendCityMapPayload`, converts it with `frontend/src/game/v7/backendPayload/BackendCityMapPayloadConverter.ts`, and renders via `game/v7/scene/MatchGameScene.ts` and `cityMap/rendering/`. `BackendMatchStatePayloadConverter.ts` maps server runtime state into the scene's model. The frontend V7 `cityMap/rules/` and `cityMap/generation/` modules are for prototype/debug and hover prediction only; the server decides.
 
 For older manual curated layouts and prototype controls, read [prototypes-and-history.md](prototypes-and-history.md).

@@ -22,7 +22,7 @@ The repository also contains a separate Phaser prototype (`courier-war-poc/`) an
 - The backend generates and validates official maps and owns match state/rules. The frontend V7 map generation and gameplay rules are useful for prototype/debug and hover prediction; do not make them authoritative for a match.
 - Keep API payloads aligned between PHP response builders and `frontend/src/common/apiType/`. Mutating authenticated requests use the shared API client for cookies, CSRF, and idempotency headers.
 - Check `git status` before edits and preserve existing local changes. Do not assume an older plan is more current than code.
-- The main app now has targeted polling/version and timeout regression tests, but broad auth, matchmaking, action-rule, and visual gameplay coverage remains incomplete. The cache service has its own PHPUnit suite. Record unverified behavior as unverified; do not imply it passed.
+- The main app has polling/timeout regression tests and a rules-engine test (`backend/tests/run.php`); match rules live in `MatchRulesEngine` and tunables are published by `GET /game/config`. Auth, matchmaking, persistence and visual gameplay coverage remains incomplete. The cache service has its own PHPUnit suite. Record unverified behavior as unverified; do not imply it passed.
 
 ## Verify every change
 

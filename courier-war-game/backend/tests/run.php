@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/AuthContext.php';
+require_once __DIR__ . '/../config/DifficultyConfig.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
 require_once __DIR__ . '/../constants/MatchEndReasonValue.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
+require_once __DIR__ . '/../service/MatchHistoryService.php';
 require_once __DIR__ . '/../service/MatchStateService.php';
 require_once __DIR__ . '/../service/PollingStateService.php';
 require_once __DIR__ . '/../service/ResultService.php';
@@ -46,6 +48,24 @@ final class InMemoryMatchStateService extends MatchStateService
     public function storeCount(): int
     {
         return $this->storeCount;
+    }
+}
+
+//history saving needs MySQL: tests record the call instead
+final class RecordingMatchHistoryService extends MatchHistoryService
+{
+    public int $recordCount = 0;
+
+    public function recordIfEnded(array $matchState): array
+    {
+        if (!MatchConfig::matchStatusIsEnded((int)($matchState[MatchStateFieldName::STATUS] ?? -1)) || isset($matchState['historyRecordedAtMs'])) {
+            return $matchState;
+        }
+
+        $this->recordCount++;
+        $matchState['historyRecordedAtMs'] = 1;
+
+        return $matchState;
     }
 }
 
@@ -102,6 +122,7 @@ function matchStateFixture(int $startedAtMs, int $timerTotalMs, int $status = Ma
             MatchStateFieldName::ENERGY_MAX => 100,
             MatchStateFieldName::ENERGY_SPENT => 65,
             MatchStateFieldName::ACTIVE_HURDLE_COUNT => 1,
+            'energyUpdatedAtMs' => $startedAtMs,
         ],
         MatchStateFieldName::DRAW_OFFER => null,
         'deliveryProgressPct' => 120,
@@ -116,7 +137,7 @@ function authContextFor(int $userId): AuthContext
 function poll(array $state, int $userId, int $knownVersion): array
 {
     $stateService = new InMemoryMatchStateService($state);
-    $pollingService = new PollingStateService($stateService);
+    $pollingService = new PollingStateService($stateService, null, new RecordingMatchHistoryService());
 
     return [$pollingService->matchStateGet(authContextFor($userId), 731, $knownVersion), $stateService];
 }
@@ -129,7 +150,9 @@ expectSame(false, $sameVersionPayload['hasChanges'], 'same-version poll reports 
 expectSame(RoleValue::COURIER, $sameVersionPayload['assignedRole'], 'courier participant receives courier role');
 expectSame(RoleValue::SABOTEUR, $sameVersionPayload['opponentRole'], 'courier participant sees saboteur opponent');
 expectSame(2, $sameVersionPayload['courierLivesRemaining'], 'poll projects courier lives for HUD');
-expectSame(35, $sameVersionPayload['obstacleEnergyRemaining'], 'poll projects saboteur energy for HUD');
+//energy refills from energyUpdatedAtMs: the fixture started one second ago
+$energyRecovered = 35 + (int)floor(DifficultyConfig::energyRecoveryPerSecond('medium') * 1.0);
+expectTrue($sameVersionPayload['obstacleEnergyRemaining'] >= $energyRecovered && $sameVersionPayload['obstacleEnergyRemaining'] <= $energyRecovered + 1, 'poll projects refilled saboteur energy for HUD');
 expectSame(100, $sameVersionPayload['deliveryProgressPct'], 'poll clamps delivery progress to its public range');
 expectSame('rider', $sameVersionPayload['courierName'], 'poll projects the courier display name');
 expectTrue($sameVersionPayload[MatchStateFieldName::TIMER_REMAINING_MS] <= 299000, 'active timer ticks down during polling');
@@ -151,13 +174,13 @@ expectSame(true, $expiredPayload['hasChanges'], 'timeout is visible as a state c
 expectSame(1, $expiredStateService->storeCount(), 'timeout is persisted once');
 expectSame(MatchStatusValue::COMPLETED, $expiredStateService->storedState()[MatchStateFieldName::STATUS], 'persisted match is terminal');
 
-$pollingService = new PollingStateService($expiredStateService);
+$pollingService = new PollingStateService($expiredStateService, null, new RecordingMatchHistoryService());
 $secondTimeoutPoll = $pollingService->matchStateGet(authContextFor(42), 731, 9);
 expectSame(9, $secondTimeoutPoll[MatchStateFieldName::STATE_VERSION], 'repeated polls do not increment a completed match');
 expectSame(false, $secondTimeoutPoll['hasChanges'], 'both players converge on the final version');
 expectSame(1, $expiredStateService->storeCount(), 'repeated polls do not rewrite timeout state');
 
-$resultService = new ResultService($expiredStateService);
+$resultService = new ResultService($expiredStateService, new RecordingMatchHistoryService());
 $timeoutResult = $resultService->resultGet(authContextFor(41), 731);
 expectSame(RoleValue::SABOTEUR, $timeoutResult['winnerRole'], 'completed timeout can be retrieved by the result endpoint');
 expectSame(MatchEndReasonValue::TIMER_EXPIRED, $timeoutResult['endReason'], 'result endpoint preserves timeout reason');
@@ -169,7 +192,11 @@ $waitingState[MatchStateFieldName::STARTED_AT_MS] = null;
 [$waitingPayload, $waitingStateService] = poll($waitingState, 41, 8);
 expectSame(MatchStatusValue::WAITING, $waitingPayload[MatchStateFieldName::STATUS], 'waiting match does not expire');
 expectSame(5000, $waitingPayload[MatchStateFieldName::TIMER_REMAINING_MS], 'waiting match keeps full timer');
-expectSame(0, $waitingStateService->storeCount(), 'waiting poll does not write match state');
+expectSame(1, $waitingStateService->storeCount(), 'waiting poll stores a heartbeat so matchmaking knows the player is still there');
+expectTrue(isset($waitingStateService->storedState()['waitingSeenAtMs']), 'waiting heartbeat time is stored');
+$waitingPollingService = new PollingStateService($waitingStateService, null, new RecordingMatchHistoryService());
+$waitingPollingService->matchStateGet(authContextFor(41), 731, 8);
+expectSame(1, $waitingStateService->storeCount(), 'a second waiting poll right away does not store again');
 
 // Request validation matches the frontend query parameter and rejects malformed versions.
 $validator = new MatchRequestValidator();
@@ -179,4 +206,6 @@ expectThrows(fn() => $validator->statePollValidate(['knownVersion' => '17x']), '
 expectThrows(fn() => $validator->statePollValidate(['knownVersion' => '4294967296']), 'poll rejects versions beyond the API range');
 expectThrows(fn() => poll(matchStateFixture($startedAtMs, 300000), 99, 8), 'poll rejects users outside the match');
 
-fwrite(STDOUT, 'PASS ' . $assertionCount . " backend polling assertions\n");
+require __DIR__ . '/MatchRulesEngineTest.php';
+
+fwrite(STDOUT, 'PASS ' . $assertionCount . " backend assertions (polling, timeout, rules engine)\n");

@@ -9,6 +9,8 @@ class MatchmakingConfig
 {
     public const WAITING_QUEUE_TTL_SECONDS = 900; // waiting players expire after fifteen minutes
 
+    public const WAITING_PLAYER_STALE_MS = 10000; // a waiting player who has not polled for this long has left and is skipped
+
     public const REGISTERED_TIE_PRIORITY = 0; // registered users win exact timestamp ties
 
     public const GUEST_TIE_PRIORITY = 1; // guests lose exact timestamp ties

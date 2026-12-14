@@ -16,7 +16,7 @@ USE courier_war;
 
 CREATE TABLE IF NOT EXISTS cw_match_history
 (
-    match_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Completed match id',
+    match_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY COMMENT 'Live match id, so each match is stored once',
 
     difficulty ENUM('easy', 'medium', 'hard') CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT 'medium' COMMENT 'Difficulty selected for the match',
 
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS cw_match_history
 
     ended_at DATETIME(3) NOT NULL COMMENT 'Match end timestamp',
 
-    winner_role ENUM('courier', 'saboteur') CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL COMMENT 'Winner role for completed match',
+    winner_role ENUM('courier', 'saboteur') CHARACTER SET ascii COLLATE ascii_general_ci NULL DEFAULT NULL COMMENT 'Winner role for completed match, null for a draw',
 
     end_reason ENUM('delivered', 'timerExpired', 'courierLivesZero', 'forfeit', 'draw') CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL COMMENT 'Reason why match ended',
 

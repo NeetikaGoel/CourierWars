@@ -7,8 +7,11 @@ require_once __DIR__ . '/../map/type/CityTileValue.php';
 //this file stores movt costs shared by backend map generation and later movt validation
 class CourierMovementConfig
 {
-    public const BASE_MOVE_DURATION_MS = 145;
-    public const RED_TRAFFIC_SIGNAL_STOP_MS = 4000;
+    //time to enter a tile of cost 1.0: one step takes BASE_MOVE_DURATION_MS x tile cost x slow and boost multipliers
+    //the server stores when the Courier may take the next step and rejects earlier moves
+    public const BASE_MOVE_DURATION_MS = 400;
+    public const MOVE_EARLY_TOLERANCE_MS = 80; // allowance for network and clock jitter before a move counts as too early
+    public const LIFE_LOSS_STUN_MS = 1500; // the Courier cannot move for this long after losing a life
 
     public const LOCAL_ROAD_MOVEMENT_COST = 1.25;
     public const DISTRICT_ROAD_MOVEMENT_COST = 1.0;
@@ -17,10 +20,6 @@ class CourierMovementConfig
     public const BRIDGE_MOVEMENT_COST = 0.78;
     public const TUNNEL_MOVEMENT_COST = 0.62;
     public const SHORTCUT_MOVEMENT_COST = 1.65;
-
-    public const CONSTRUCTION_WORK_MULTIPLIER = 2.5;
-    public const TRAFFIC_JAM_MULTIPLIER = 2.0;
-    public const SECURITY_CHECKPOINT_MULTIPLIER = 1.5;
 
     //this returns the default movement cost for a tile path and road class
     public static function baseMovementCostFor(string $roadClass, string $pathKind): float

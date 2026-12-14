@@ -16,6 +16,9 @@ class AuditActionValue
     public const MATCH_MAP_GET = 'match_map_get';
     public const MATCH_STATE_GET = 'match_state_get';
     public const MATCH_FORFEIT = 'match_forfeit';
+    public const MATCH_CANCEL = 'match_cancel';
+    public const GAME_CONFIG_GET = 'game_config_get';
+    public const MATCHMAKING_STATS_GET = 'matchmaking_stats_get';
     public const COURIER_MOVE = 'courier_move';
     public const COURIER_ABILITY = 'courier_ability';
     public const SABOTEUR_HURDLE = 'saboteur_hurdle';
@@ -39,6 +42,9 @@ class AuditActionValue
             self::MATCH_MAP_GET,
             self::MATCH_STATE_GET,
             self::MATCH_FORFEIT,
+            self::MATCH_CANCEL,
+            self::GAME_CONFIG_GET,
+            self::MATCHMAKING_STATS_GET,
             self::COURIER_MOVE,
             self::COURIER_ABILITY,
             self::SABOTEUR_HURDLE,

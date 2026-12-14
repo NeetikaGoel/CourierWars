@@ -51,6 +51,12 @@ class OrmManager
         return $mapper->getMappingRows($rows);
     }
 
+    //runs several repository calls as one transaction
+    public function transactionRun(callable $work): mixed
+    {
+        return $this->dbManager->transactionRun($work);
+    }
+
     //NEW FUNCTION FOR EXPLIAN QUERY THING
     public function explainQuery(string $sql, string $types, array $params): array
     {

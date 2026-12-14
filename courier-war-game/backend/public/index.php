@@ -18,6 +18,7 @@ require_once __DIR__ . '/../api/v1/SaboteurActionController.php';
 require_once __DIR__ . '/../api/v1/DrawActionController.php';
 require_once __DIR__ . '/../api/v1/ResultController.php';
 require_once __DIR__ . '/../api/v1/MatchLifecycleController.php';
+require_once __DIR__ . '/../api/v1/GameInfoController.php';
 
 //this file is backend public entry point for all API routes
 
@@ -39,6 +40,7 @@ $saboteurActionController = new SaboteurActionController(null, $responseFactory)
 $drawActionController = new DrawActionController(null, $responseFactory);
 $resultController = new ResultController(null, $responseFactory);
 $matchLifecycleController = new MatchLifecycleController(null, $responseFactory);
+$gameInfoController = new GameInfoController($responseFactory);
 
 //this route is useful for checking backend is alive
 $router->addRoute('GET', AppConfig::API_BASE_PATH . '/health', function (HttpRequest $request, array $pathParams) use ($responseFactory): HttpJsonResponse {
@@ -60,6 +62,11 @@ $router->addRoute('POST', AppConfig::API_BASE_PATH . '/auth/refresh', [$authCont
 $router->addRoute('POST', AppConfig::API_BASE_PATH . '/auth/logout', [$authController, 'logout']);
 $router->addRoute('POST', AppConfig::API_BASE_PATH . '/auth/guest/forget', [$authController, 'guestForget']);
 $router->addRoute('POST', AppConfig::API_BASE_PATH . '/matches/{matchId}/forfeit', [$matchLifecycleController, 'forfeit']);
+$router->addRoute('POST', AppConfig::API_BASE_PATH . '/matches/{matchId}/cancel', [$matchLifecycleController, 'cancel']);
+
+//game info routes: tuning config for the frontend and live queue sizes
+$router->addRoute('GET', AppConfig::API_BASE_PATH . '/game/config', [$gameInfoController, 'gameConfigGet']);
+$router->addRoute('GET', AppConfig::API_BASE_PATH . '/matchmaking/stats', [$gameInfoController, 'matchmakingStatsGet']);
 
 //profile routes
 $router->addRoute('GET', AppConfig::API_BASE_PATH . '/profile', [$profileController, 'profileGet']);

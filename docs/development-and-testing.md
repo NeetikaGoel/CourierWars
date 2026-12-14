@@ -53,7 +53,8 @@ Schema scripts to inspect/apply manually are under `courier-war-game/backend/sch
 ## Automated tests and latest verification
 
 - Frontend regression tests: `cd courier-war-game/frontend && npm test`. They cover state-version advancement, serial polling, disposal of in-flight responses, and retry after poll errors.
-- Main backend regression tests: `cd courier-war-game/backend && php tests/run.php`. They cover polling projection, participant roles, version/change reporting, timer expiry persistence, result retrieval, and `knownVersion` validation without MySQL or the cache server.
+- Main backend regression tests: `cd courier-war-game/backend && php tests/run.php`. They cover polling projection, participant roles, version/change reporting, timer expiry persistence, result retrieval, and `knownVersion` validation without MySQL or the cache server. `tests/MatchRulesEngineTest.php` (run by the same command) checks the rules engine on a small hand-made map.
+- Balance simulator: `php backend/scripts/balance-simulate.php [matchesPerDifficulty] [mapCount] [firstSeed] [measure]` from `courier-war-game/`; see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning). Enable opcache JIT for speed.
 - The standalone cache server has PHPUnit unit tests under `SimpleCachingServer/Project/Backend/tests/Unit/`, configured by its `phpunit.xml`. They cover that service but do not validate Courier War integration. Running the suite requires PHP's `mbstring` extension.
 
 Verification run on 2026-10-30:
@@ -71,6 +72,7 @@ Verification run on 2026-12-15 (branch `cw-gameplay-complete-v1`):
 - Cache-service PHPUnit (`php vendor/bin/phpunit` in `SimpleCachingServer/Project/Backend`, PHP 8.5 with `mbstring` enabled, Composer 2.11): 101 tests, 217 assertions, all passing.
 - Linux startup path on a fresh Ubuntu 24.04 container with systemd and a sudo user: `start-all.sh` installed PHP, mysqli, curl, Node.js 22 (official build), MariaDB 10.11 and frontend packages, started MariaDB, set up the login, applied the schema, then started the cache, API and Vite; the frontend, `/api/v1/health` and a guest login all worked. Three script bugs found on the way were fixed (missing `apt-get update`, interactive `tzdata` prompt, MySQL-only collation).
 - Browser playthrough with two players in Microsoft Edge (Playwright): every screen renders; gameplay problems found are listed in [known-issues-and-validation.md](known-issues-and-validation.md).
+- Backend gameplay rework: `php tests/run.php` passed 97 assertions; `php -l` passed on every changed file; all 599 `require_once __DIR__` paths match file-name case; `database-setup.php check` detected the two outdated columns and `apply-schema` migrated them. A live two-guest API smoke test passed on all three difficulties (details in [known-issues-and-validation.md](known-issues-and-validation.md)).
 
 These checks do not replace a two-player browser playthrough. Auth, matchmaking, movement/hurdle/ability rules against the live cache service, MySQL persistence, and visual behavior remain unverified in this environment.
 
