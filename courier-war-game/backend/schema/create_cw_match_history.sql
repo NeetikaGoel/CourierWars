@@ -1,6 +1,6 @@
 CREATE DATABASE IF NOT EXISTS courier_war
   CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci;
+  COLLATE utf8mb4_unicode_ci;
 
 USE courier_war;
 
@@ -104,5 +104,5 @@ CREATE TABLE IF NOT EXISTS cw_match_history
         CHECK (delivery_progress_pct<=100)
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci
+  COLLATE utf8mb4_unicode_ci
   COMMENT='Courier War completed match history table';

@@ -22,6 +22,11 @@ if [[ -f .env ]]; then
     set +a
 fi
 
+# use the per-user Node.js that scripts/dependencies.sh installs when the system one is too old
+if [ -x "$HOME/.local/courier-war-node/bin/node" ]; then
+    export PATH="$HOME/.local/courier-war-node/bin:$PATH"
+fi
+
 IS_WINDOWS=0
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=1 ;;

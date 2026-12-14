@@ -1,6 +1,6 @@
 CREATE DATABASE IF NOT EXISTS courier_war
   CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci;
+  COLLATE utf8mb4_unicode_ci;
 
 USE courier_war;
 
@@ -121,5 +121,5 @@ CREATE TABLE IF NOT EXISTS cw_user_stats
         CHECK (best_saboteur_delay_ms IS NULL OR best_saboteur_delay_ms>0)
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci
+  COLLATE utf8mb4_unicode_ci
   COMMENT='Courier War user stats table for registered and guest users';
