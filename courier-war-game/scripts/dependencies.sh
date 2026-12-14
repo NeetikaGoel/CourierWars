@@ -96,6 +96,17 @@ else
     INSTALL=()
 fi
 
+# runs the package manager; apt needs a package list refresh first on fresh machines and containers,
+# otherwise apt-get install fails with "Unable to locate package"
+APT_LISTS_UPDATED=0
+package_install() {
+    if [ "${INSTALL[1]:-}" = "apt-get" ] && [ "$APT_LISTS_UPDATED" -eq 0 ]; then
+        sudo apt-get update || return 1
+        APT_LISTS_UPDATED=1
+    fi
+    "${INSTALL[@]}" "$@"
+}
+
 # ask yes/no question, default no
 ask() {
     local answer
@@ -124,7 +135,7 @@ install_required() {
         FAILED=1
         return 1
     fi
-    if ! "${INSTALL[@]}" "$@"; then
+    if ! package_install "$@"; then
         echo "ERROR: installing $label failed."
         FAILED=1
         return 1

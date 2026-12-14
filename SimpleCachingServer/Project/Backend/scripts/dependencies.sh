@@ -85,6 +85,18 @@ else
     exit 1
 fi
 
+# runs the package manager; apt needs a package list refresh first on fresh machines and containers,
+# otherwise apt-get install fails with "Unable to locate package"
+APT_LISTS_UPDATED=0
+package_install() {
+    if [ "${INSTALL[1]:-}" = "apt-get" ] && [ "$APT_LISTS_UPDATED" -eq 0 ]; then
+        sudo apt-get update || return 1
+        APT_LISTS_UPDATED=1
+    fi
+    "${INSTALL[@]}" "$@"
+}
+
+
 # ask yes/no question, default no
 ask() {
     local answer
@@ -106,7 +118,7 @@ else
         echo "Aborted: php is required."
         exit 1
     fi
-    if ! "${INSTALL[@]}" "${PKG_PHP[@]}"; then
+    if ! package_install "${PKG_PHP[@]}"; then
         echo "ERROR: installation failed."
         exit 1
     fi
@@ -124,7 +136,7 @@ if pcntl_ok; then
 else
     echo "MISSING (optional): pcntl extension - without it SIGTERM/SIGINT kill the server instead of graceful shutdown"
     if [ ${#PKG_PCNTL[@]} -gt 0 ] && ask "Install with: ${INSTALL[*]} ${PKG_PCNTL[*]} ?"; then
-        "${INSTALL[@]}" "${PKG_PCNTL[@]}" || echo "WARNING: optional install failed, continuing."
+        package_install "${PKG_PCNTL[@]}" || echo "WARNING: optional install failed, continuing."
     fi
 fi
 
@@ -138,7 +150,7 @@ else
     if [ -n "$missing_extensions" ]; then
         echo "  php extensions missing: $missing_extensions"
         if [ ${#PKG_PHPUNIT_EXT[@]} -gt 0 ] && ask "Install with: ${INSTALL[*]} ${PKG_PHPUNIT_EXT[*]} ?"; then
-            "${INSTALL[@]}" "${PKG_PHPUNIT_EXT[@]}" || echo "WARNING: optional install failed, continuing."
+            package_install "${PKG_PHPUNIT_EXT[@]}" || echo "WARNING: optional install failed, continuing."
         elif [ ${#PKG_PHPUNIT_EXT[@]} -eq 0 ]; then
             echo "  -> enable them in php.ini ($(php --ini 2>/dev/null | awk -F': *' '/Loaded Configuration/{print $2}'))"
         fi
@@ -146,7 +158,7 @@ else
 
     if ! vendor_ok; then
         if ! composer_ok && ask "vendor/bin/phpunit is missing. Install composer with: ${INSTALL[*]} ${PKG_COMPOSER[*]} ?"; then
-            "${INSTALL[@]}" "${PKG_COMPOSER[@]}" || echo "WARNING: optional install failed, continuing."
+            package_install "${PKG_COMPOSER[@]}" || echo "WARNING: optional install failed, continuing."
         fi
         if composer_ok && [ -d vendor ]; then
             # composer install reports "Nothing to install" when its metadata matches the lock,
