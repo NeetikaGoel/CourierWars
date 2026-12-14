@@ -72,7 +72,7 @@ if command -v dnf >/dev/null 2>&1; then
     INSTALL=(sudo dnf install -y); PKG_PHP=(php-cli); PKG_PCNTL=(php-process)
     PKG_PHPUNIT_EXT=(php-xml php-mbstring); PKG_COMPOSER=(composer)
 elif command -v apt-get >/dev/null 2>&1; then
-    INSTALL=(sudo apt-get install -y); PKG_PHP=(php-cli); PKG_PCNTL=(php-cli)
+    INSTALL=(sudo DEBIAN_FRONTEND=noninteractive apt-get install -y); PKG_PHP=(php-cli); PKG_PCNTL=(php-cli)
     PKG_PHPUNIT_EXT=(php-xml php-mbstring); PKG_COMPOSER=(composer)
 elif command -v pacman >/dev/null 2>&1; then
     INSTALL=(sudo pacman -S --noconfirm); PKG_PHP=(php); PKG_PCNTL=()
@@ -86,10 +86,11 @@ else
 fi
 
 # runs the package manager; apt needs a package list refresh first on fresh machines and containers,
-# otherwise apt-get install fails with "Unable to locate package"
+# otherwise apt-get install fails with "Unable to locate package". DEBIAN_FRONTEND=noninteractive stops
+# package scripts such as tzdata from waiting for answers on the terminal.
 APT_LISTS_UPDATED=0
 package_install() {
-    if [ "${INSTALL[1]:-}" = "apt-get" ] && [ "$APT_LISTS_UPDATED" -eq 0 ]; then
+    if [ "${INSTALL[2]:-}" = "apt-get" ] && [ "$APT_LISTS_UPDATED" -eq 0 ]; then
         sudo apt-get update || return 1
         APT_LISTS_UPDATED=1
     fi
