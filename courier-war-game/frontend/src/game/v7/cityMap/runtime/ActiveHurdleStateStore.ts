@@ -22,6 +22,12 @@ export class ActiveHurdleStateStore {
   // Stores incrementing number for unique hurdle ids
   private activeHurdleIdCounter = 0;
 
+  // Replaces active hurdle lookup from backend state
+  activeHurdleByIdSet(activeHurdleById: ActiveHurdleByIdMap): void {
+    // Stores backend-authoritative active hurdles
+    this.activeHurdleById = { ...activeHurdleById };
+  }
+
   // Activates a new hurdle and returns created runtime hurdle
   activeHurdleActivate(
     activationRequest: SaboteurHurdleActivationRequest,
@@ -185,16 +191,6 @@ export class ActiveHurdleStateStore {
   }
 
   // Clears all active hurdles
-  // Replaces every active hurdle with the authoritative list from the backend
-  activeHurdleStateReplace(activeHurdleList: SaboteurHurdleActive[]): void {
-    // Rebuilds the lookup so expired or rejected local hurdles disappear
-    this.activeHurdleById = {};
-
-    for (const activeHurdle of activeHurdleList) {
-      this.activeHurdleById[activeHurdle.id] = activeHurdle;
-    }
-  }
-
   activeHurdleStateClear(): void {
     // Resets active hurdle lookup
     this.activeHurdleById = {};

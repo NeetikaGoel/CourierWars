@@ -1,25 +1,62 @@
-# CourierWars
+# Courier War project context
 
-## Mandatory: verify and validate every change
-Every change to this repo (code, config, scripts, docs, Claude config) is followed by a verification and validation step **before you report the task as done**. This applies whatever size the change is.
+Read this file first when resuming work. It is the short project map; open the linked `docs/` files only when the task needs that detail. Treat current source and configuration as the implementation truth. Older plans often describe an earlier phase.
 
-1. **Validate against the prompt.** Go back to the request and check each requirement. Confirm it's satisfied, or say plainly that it isn't and why.
-2. **Verify the project still works.** Run the checks that fit what you changed (see the table below) and fix anything you broke. Work isn't done while a check you could run still fails.
-3. **Report the evidence.** Say which checks you ran and what they returned (pass/fail and the key output). Also say which checks you skipped or couldn't run, and why. Never claim something was verified when it wasn't.
+## Project summary
+
+Courier War is a browser game for two players: the Courier navigates an isometric city and delivers a package; the Saboteur places obstacles and delays the delivery. The main application lives in `courier-war-game/`. Its frontend and PHP API are connected and include account/guest flows, profile and stats, role/difficulty matchmaking, generated maps, match polling and actions, draw/forfeit, and result screens. Gameplay state is intended to be backend authoritative; Phaser renders the map and submits player actions.
+
+The repository also contains a separate Phaser prototype (`courier-war-poc/`) and a standalone PHP in-memory cache server (`SimpleCachingServer/`). They are not the main app. See [docs/prototypes-and-history.md](docs/prototypes-and-history.md) before changing either.
+
+## Stack
+
+- Frontend: TypeScript 6, Vite 8, Phaser 4, HTML templates imported as raw strings, and page-scoped CSS. No frontend framework or router package.
+- Main backend: plain PHP 8+, custom HTTP request/router/controller/service layers, manual `require_once` loading, mysqli/MySQL persistence, and the separate cache server for sessions and live match state.
+- Database: MySQL 8+; schemas are SQL files under `courier-war-game/backend/schema/`. Local passwords/secrets go in the gitignored `courier-war-game/.env` (template `.env.example`), never in source.
+- Local orchestration: Bash scripts under `courier-war-game/scripts/`; frontend `/api` requests are proxied to PHP at `127.0.0.1:8000` by Vite.
+- The main frontend package defines `dev`, `build`, `test`, and `preview`; `npm test` uses Node's built-in test runner.
+
+## Important boundaries
+
+- Work in `courier-war-game/` for the product unless the task explicitly names the prototype or cache service.
+- The backend generates and validates official maps and owns match state/rules. The frontend V7 map generation and gameplay rules are useful for prototype/debug and hover prediction; do not make them authoritative for a match.
+- Keep API payloads aligned between PHP response builders and `frontend/src/common/apiType/`. Mutating authenticated requests use the shared API client for cookies, CSRF, and idempotency headers.
+- Check `git status` before edits and preserve existing local changes. Do not assume an older plan is more current than code.
+- The main app now has targeted polling/version and timeout regression tests, but broad auth, matchmaking, action-rule, and visual gameplay coverage remains incomplete. The cache service has its own PHPUnit suite. Record unverified behavior as unverified; do not imply it passed.
+
+## Verify every change
+
+Every change (code, config, scripts, docs, Claude config) ends with a verification step before it is reported as done. Re-check each requirement in the request, run the checks that fit, and report what ran, what passed, and what was skipped and why. Never claim an unrun check passed.
 
 | Changed | Minimum checks |
 |---|---|
-| Game backend PHP (`courier-war-game/backend/`) | `php -l` on each changed file, and confirm every `require_once` path resolves with exact case (Linux is case-sensitive). If the backend is running, `curl -s 127.0.0.1:8000/api/v1/health` and the affected endpoints. Auth/DB changes also need `bash courier-war-game/scripts/setup-database.sh --check` (exit 0) and a guest sign-in (`POST /api/v1/auth/guest`). Map-generation changes: the `cityMapGenerate` one-liner in `courier-war-game/planv1.md`. |
-| Game frontend (`courier-war-game/frontend/`) | `cd courier-war-game/frontend && npx tsc --noEmit` and `npm run build`. For UI or gameplay changes, also run the app and exercise the change. |
-| Run scripts (`*.sh`) | `bash -n <script>`, then run it or the flow it belongs to and confirm processes and ports come up. Interactive scripts: test `--check`, the no-TTY path and a declined-prompt run. |
-| New or moved files | `git status` shows them. The `.gitignore` is the Visual Studio template and can silently hide files (`git check-ignore -v <path>`). |
-| SimpleCachingServer | See `SimpleCachingServer/CLAUDE.md`. |
-| Docs / repo maps / `context/` | Every path and command mentioned exists or works as written. Statements match the current code. |
-| Claude config (`CLAUDE.md`, `.claude/settings.json`, hooks) | JSON parses (`jq .`). Hook scripts run against sample input and give the expected output. |
+| Backend PHP (`courier-war-game/backend/`) | `php -l` on each changed file; every `require_once` path must match the file's exact case (Linux is case-sensitive); `php backend/tests/run.php`. With the stack running, `curl -s 127.0.0.1:8000/api/v1/health` and the affected endpoints. |
+| Frontend (`courier-war-game/frontend/`) | `npm run build` (runs `tsc`) and `npm test`. For UI or gameplay changes, run the app and exercise the change. |
+| Scripts (`*.sh`) | `bash -n <script>`, then run the flow it belongs to. |
+| New or moved files | `git status` shows them. The root `.gitignore` is the Visual Studio template and can hide files silently: `git check-ignore -v <path>`. |
+| SimpleCachingServer | See [SimpleCachingServer/CLAUDE.md](SimpleCachingServer/CLAUDE.md). |
 
-## Repo map
-Before any task in this repo, use the repo map below to find the right area doc in `context/areas/`, and open that doc before reading code.
+## Code style and naming
 
-For anything about SimpleCachingServer, such as the cache server itself, its endpoints, TTLs, API keys or start and stop scripts, use `SimpleCachingServer/context/REPO_MAP.md` and its `SimpleCachingServer/context/areas/` docs instead. The root map only covers how the game talks to the cache server.
+- Follow nearby code. TypeScript files/classes/types use `PascalCase`; functions, variables, and config objects use `camelCase`; folders are generally lowercase or `lowerCamelCase`. Use explicit types and type-only imports where appropriate. Existing TS uses double quotes and two-space indentation.
+- PHP classes and filenames use `PascalCase`; methods and variables use `camelCase`; class constants use `UPPER_SNAKE_CASE`. Keep `declare(strict_types=1);`, typed parameters/returns, and four-space indentation in PHP files. Existing PHP uses single-quoted strings where practical.
+- Keep responsibilities in their existing layers: API wrappers/controllers validate boundaries; services hold business rules; config/constants hold tunable values; map generation, runtime state, input, and rendering remain separate.
+- There is no configured formatter or linter. Do not reformat large files without a task-specific reason.
 
-@context/REPO_MAP.md
+## Current gaps to keep in view
+
+- Main app behavior is not covered by a checked-in test suite. Core end-to-end and edge-case scenarios remain unverified; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
+- Some home/navigation sections still show a prototype-unavailable message. The repo has no production deployment guide or environment example; local startup defaults are for development only.
+- The cache service stores values in process memory. Restarting it loses sessions, waiting queues, bootstrap maps, and active match state.
+- `README.md` is only a short project label; `GameDesignDocument.md` is empty. Some implementation plans and prototype notes are historical and can conflict with the shipped code.
+
+## Context index
+
+- [docs/architecture.md](docs/architecture.md): app layout, request flow, API surface, persistence, and service boundaries.
+- [docs/gameplay-and-map.md](docs/gameplay-and-map.md): current roles/rules, map pipeline, payload, and where tuning values live.
+- [docs/development-and-testing.md](docs/development-and-testing.md): local prerequisites, start commands, config, and existing checks.
+- [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md): confirmed gaps, next TODOs, and unfinished scenarios.
+- [docs/prototypes-and-history.md](docs/prototypes-and-history.md): V7/V8 POC, standalone cache service, and which old documents are historical.
+- [SimpleCachingServer/context/REPO_MAP.md](SimpleCachingServer/context/REPO_MAP.md): cache-server internals (endpoints, TTLs, API keys, start/stop scripts). A Claude Code hook in `.claude/` loads it automatically for cache-server prompts.
+
+When the implementation changes, update the relevant context file in the same task. Keep this file concise and link to details rather than copying them here.

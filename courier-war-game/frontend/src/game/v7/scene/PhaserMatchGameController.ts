@@ -4,8 +4,9 @@ import Phaser from "phaser";
 import { phaserGameConfig } from "../config/PhaserGameConfig";
 import { debugDisplayConfig } from "../config/DebugDisplayConfig";
 import { MatchGameScene } from "./MatchGameScene";
-import type { MatchGameSceneLaunchData } from "./SceneLaunchDataType";
+import type { MatchGameSceneLaunchData, MatchGameSceneMatchApi } from "./SceneLaunchDataType";
 import type { BackendCityMapPayload } from "../types/BackendCityMapPayloadType";
+import type { BackendMatchStateResponse } from "../../../common/apiType/MatchApiType";
 
 export interface PhaserMatchGameControllerStartPayload {
   // this is the html element where Phaser canvas should mount
@@ -23,20 +24,17 @@ export interface PhaserMatchGameControllerStartPayload {
   // this stores initial backend match state
   matchState: unknown;
 
+  // this stores backend gameplay api
+  matchApi: MatchGameSceneMatchApi;
+
+  // this runs when backend accepts a state from a Phaser action
+  onStateAccepted?: (matchState: BackendMatchStateResponse) => void;
+
+  // this runs when backend rejects a Phaser action
+  onActionRejected?: (message: string) => void;
+
   // this runs when courier reaches delivery tile
   onCourierDelivered?: (matchId?: string | number) => void;
-
-  // this runs after each courier tile step in an online match
-  onCourierStep?: (step: { x: number; y: number; lives: number }) => void;
-
-  // this runs when the saboteur confirms a hurdle placement in an online match
-  onHurdleRequested?: (hurdleType: string, tilePointList: { x: number; y: number }[]) => void;
-
-  // this runs when the saboteur selects a hurdle on the keyboard
-  onHurdleSelected?: (hurdleType: string) => void;
-
-  // this runs with feedback about a tile pick or a refused placement
-  onPlacementFeedback?: (message: string, valid: boolean) => void;
 }
 
 export class PhaserMatchGameController {
@@ -74,11 +72,10 @@ export class PhaserMatchGameController {
       matchId: payload.matchId,
       matchState: payload.matchState,
       assignedRole: this.assignedRoleFromMatchStateGet(payload.matchState),
+      matchApi: payload.matchApi,
+      onStateAccepted: payload.onStateAccepted,
+      onActionRejected: payload.onActionRejected,
       onCourierDelivered: payload.onCourierDelivered,
-      onCourierStep: payload.onCourierStep,
-      onHurdleRequested: payload.onHurdleRequested,
-      onHurdleSelected: payload.onHurdleSelected,
-      onPlacementFeedback: payload.onPlacementFeedback,
     };
 
     // this creates Phaser game without auto starting a scene
@@ -94,36 +91,18 @@ export class PhaserMatchGameController {
     // this adds and starts match scene with backend map payload
     this.game.scene.add(phaserGameConfig.scene.key, MatchGameScene, true, sceneLaunchData);
 
-    // the scene instance does not exist until Phaser boots on the next frame, sceneGet looks it up lazily
-    this.matchGameScene = null;
+    // this stores scene instance so polling state can be applied later
+    this.matchGameScene = this.game.scene.getScene(phaserGameConfig.scene.key) as MatchGameScene;
   }
 
-  private sceneGet(): MatchGameScene | null {
-    if (!this.matchGameScene && this.game) {
-      this.matchGameScene = (this.game.scene.getScene(phaserGameConfig.scene.key) as MatchGameScene | null) ?? null;
-    }
-
-    return this.matchGameScene;
-  }
-
-  applyState(matchState: unknown, serverClockOffsetMs = 0): void {
+  applyState(matchState: unknown): void {
     // this forwards backend polling state to scene
-    this.sceneGet()?.matchStateApply(matchState, serverClockOffsetMs);
+    this.matchGameScene?.matchStateApply(matchState);
   }
 
-  hurdleSelect(hurdleType: string): void {
-    // this selects a hurdle from the page deck
-    this.sceneGet()?.saboteurHurdleSelect(hurdleType);
-  }
-
-  hurdleActivate(): void {
-    // this places the selected hurdle on the selected tile from the Activate Hurdle button
-    this.sceneGet()?.saboteurHurdleActivate();
-  }
-
-  courierPositionReset(tileX: number, tileY: number): void {
-    // this snaps the courier back after the backend rejected a step
-    this.sceneGet()?.courierPositionReset(tileX, tileY);
+  selectSaboteurHurdle(hurdleType: string): void {
+    // this lets page hurdle cards update Phaser selected hurdle
+    this.matchGameScene?.saboteurHurdleSelect(hurdleType);
   }
 
   stop(): void {

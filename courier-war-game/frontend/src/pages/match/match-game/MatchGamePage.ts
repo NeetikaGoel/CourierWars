@@ -1,37 +1,32 @@
 import "./MatchGamePage.css";
 import matchGamePageHtml from "./MatchGamePage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
-import { SaboteurDeckController } from "./SaboteurDeckController";
 import {
   FrontendMatchStatusValue,
   frontendMatchStatusLabelGet,
 } from "../../../constants/FrontendMatchStatusValue";
-import type { MatchSyncCourierStep, MatchSyncState } from "../../../common/apiType/MatchApiType";
+import { MatchStatePoller } from "../../../common/state/MatchStatePoller";
+import { MatchResultNavigationGuard } from "../../../common/state/MatchResultNavigationGuard";
+import { matchStateVersionAdvances } from "../../../common/state/MatchStateVersionGate";
+import type {
+  BackendDrawOfferState,
+  BackendMatchStateResponse,
+  CourierAbilityRequest,
+  CourierMoveRequest,
+  DrawOfferRequest,
+  DrawRespondRequest,
+  SaboteurHurdleRequest,
+} from "../../../common/apiType/MatchApiType";
 
-// courier steps are sent in small batches instead of one request per tile
-const COURIER_STEP_FLUSH_DELAY_MS = 150;
+export interface MatchGamePageMatchState extends BackendMatchStateResponse {}
 
-// a hidden tab polls slowly, the opponent keeps playing and the state catches up on return
-const HIDDEN_TAB_POLL_INTERVAL_MS = 5000;
-
-// a failed request is retried after this pause
-const REQUEST_RETRY_DELAY_MS = 1000;
-
-// this many polls failing in a row means the match is lost
-const POLL_FAILURE_COUNT_MAX = 5;
-
-export interface MatchGamePageMatchState {
-  matchId?: string | number;
-  status?: number;
-  stateVersion?: number;
-  timerRemainingMs?: number;
-  assignedRole?: string;
-  difficulty?: string;
-  deliveryProgressPct?: number;
-  courierLivesRemaining?: number;
-  obstacleEnergyRemaining?: number;
-  obstacleEnergySpent?: number;
-  activeHurdleCount?: number;
+export interface MatchGamePageMatchApi {
+  getMatchState: (matchId: string | number, knownVersion: number) => Promise<BackendMatchStateResponse>;
+  courierMove: (matchId: string | number, payload: CourierMoveRequest) => Promise<BackendMatchStateResponse>;
+  courierAbility: (matchId: string | number, payload: CourierAbilityRequest) => Promise<BackendMatchStateResponse>;
+  saboteurHurdle: (matchId: string | number, payload: SaboteurHurdleRequest) => Promise<BackendMatchStateResponse>;
+  offerDraw: (matchId: string | number, payload: DrawOfferRequest) => Promise<BackendMatchStateResponse>;
+  respondDraw: (matchId: string | number, payload: DrawRespondRequest) => Promise<BackendMatchStateResponse>;
 }
 
 export interface MatchGamePageGameController {
@@ -41,17 +36,14 @@ export interface MatchGamePageGameController {
     matchId: string | number;
     mapPayload: unknown;
     matchState: unknown;
+    matchApi: MatchGamePageMatchApi;
+    onStateAccepted?: (matchState: BackendMatchStateResponse) => void;
+    onActionRejected?: (message: string) => void;
     onCourierDelivered?: (matchId?: string | number) => void;
-    onCourierStep?: (step: { x: number; y: number; lives: number }) => void;
-    onHurdleRequested?: (hurdleType: string, tilePointList: { x: number; y: number }[]) => void;
-    onHurdleSelected?: (hurdleType: string) => void;
-    onPlacementFeedback?: (message: string, valid: boolean) => void;
   }) => void;
 
-  applyState: (matchState: unknown, serverClockOffsetMs?: number) => void;
-  hurdleSelect?: (hurdleType: string) => void;
-  hurdleActivate?: () => void;
-  courierPositionReset?: (tileX: number, tileY: number) => void;
+  applyState: (matchState: unknown) => void;
+  selectSaboteurHurdle?: (hurdleType: string) => void;
   stop: () => void;
 }
 
@@ -60,92 +52,127 @@ export interface MatchGamePageDependencies {
   mapPayload: unknown;
   initialMatchState: unknown;
   pollIntervalMs: number;
-  matchApi: {
-    getMatchState: (matchId: string | number, knownVersion: number) => Promise<MatchGamePageMatchState>;
-    sendCourierSteps?: (matchId: string | number, stepList: MatchSyncCourierStep[], lives: number) => Promise<MatchGamePageMatchState>;
-    placeHurdle?: (
-      matchId: string | number,
-      hurdleType: string,
-      tilePointList: { x: number; y: number }[],
-      durationMs?: number
-    ) => Promise<MatchGamePageMatchState>;
-    clockOffsetMsGet?: () => number;
-  };
+  matchApi: MatchGamePageMatchApi;
   gameController: MatchGamePageGameController;
   actions: {
     goToResult: (matchId: string | number) => void;
     goToDisconnected: (matchId: string | number) => void;
-    leaveMatch?: (matchId: string | number) => void;
   };
 }
 
 type MatchGameRole = "courier" | "saboteur";
 
 function recordGet(value: unknown): Record<string, unknown> {
-  // this keeps loose backend data safe while match state contracts are still changing
   if (!value || typeof value !== "object") {
     return {};
   }
 
-  // this lets us read optional fields without crashing
   return value as Record<string, unknown>;
 }
 
 function nestedRecordGet(record: Record<string, unknown>, key: string): Record<string, unknown> {
-  // this reads nested courier or saboteur objects safely
   return recordGet(record[key]);
 }
 
 function firstNumberGet(valueList: unknown[], fallbackValue: number): number {
-  // this returns the first valid number from possible backend field names
   for (const value of valueList) {
     if (typeof value === "number" && Number.isFinite(value)) {
       return value;
     }
   }
 
-  // this keeps the hud filled during prototype state
   return fallbackValue;
 }
 
 function firstStringGet(valueList: unknown[], fallbackValue: string): string {
-  // this returns the first valid string from possible backend field names
   for (const value of valueList) {
     if (typeof value === "string" && value.length > 0) {
       return value;
     }
   }
 
-  // this keeps the hud filled during prototype state
   return fallbackValue;
 }
 
+function errorMessageGet(errorObject: unknown, fallbackMessage: string): string {
+  return errorObject instanceof Error ? errorObject.message : fallbackMessage;
+}
+
 function timerTextGet(timerRemainingMs: number | undefined): string {
-  // this keeps hud safe before backend sends timer value
   if (timerRemainingMs === undefined) {
     return "--:--";
   }
 
-  // this converts milliseconds into mm:ss
   const totalSeconds = Math.max(0, Math.ceil(timerRemainingMs / 1000));
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
 
-  // this returns readable timer text
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function roleFromStateGet(matchState: unknown): MatchGameRole {
-  // this reads role from loose match state
   const stateRecord = recordGet(matchState);
   const assignedRole = firstStringGet([stateRecord.assignedRole], "courier").toLowerCase();
 
-  // this makes saboteur explicit and keeps courier as fallback
   return assignedRole === "saboteur" ? "saboteur" : "courier";
 }
 
+function abilityTypeFromLabelGet(label: string): string {
+  if (label === "Shield") {
+    return "shield";
+  }
+
+  if (label === "Reveal Route") {
+    return "revealRoute";
+  }
+
+  return "speedBoost";
+}
+
+function hurdleTypeFromNameGet(name: string): string {
+  if (name === "Road Block") {
+    return "roadBlock";
+  }
+
+  if (name === "Construction") {
+    return "constructionWork";
+  }
+
+  if (name === "Traffic Jam") {
+    return "trafficJam";
+  }
+
+  if (name === "Closed Gate") {
+    return "closedGate";
+  }
+
+  return "redTrafficLight";
+}
+
+function matchStateIsEnded(matchState: BackendMatchStateResponse): boolean {
+  return matchState.status === FrontendMatchStatusValue.Completed || matchState.status === FrontendMatchStatusValue.Draw;
+}
+
+function drawOfferFromStateGet(matchState: unknown): BackendDrawOfferState | null {
+  const stateRecord = recordGet(matchState);
+  const drawOffer = stateRecord.drawOffer;
+
+  if (!drawOffer || typeof drawOffer !== "object") {
+    return null;
+  }
+
+  return drawOffer as BackendDrawOfferState;
+}
+
+function drawOfferRoleGet(drawOffer: BackendDrawOfferState | null): MatchGameRole | null {
+  if (!drawOffer) {
+    return null;
+  }
+
+  return drawOffer.offeredByRole === "saboteur" ? "saboteur" : "courier";
+}
+
 function setText(root: HTMLElement, selector: string, value: string): void {
-  // this updates text only when element exists on the current role layout
   const element = root.querySelector<HTMLElement>(selector);
 
   if (element) {
@@ -154,7 +181,6 @@ function setText(root: HTMLElement, selector: string, value: string): void {
 }
 
 function setProgress(root: HTMLElement, selector: string, value: number): void {
-  // this clamps progress to css safe percentage range
   const element = root.querySelector<HTMLElement>(selector);
   const safeValue = Math.max(0, Math.min(100, Math.round(value)));
 
@@ -164,7 +190,6 @@ function setProgress(root: HTMLElement, selector: string, value: number): void {
 }
 
 function roleThemeApply(root: HTMLElement, role: MatchGameRole): void {
-  // this switches between courier and saboteur visual layouts
   const page = root.querySelector<HTMLElement>("[data-match-game-page]");
 
   if (page) {
@@ -174,16 +199,13 @@ function roleThemeApply(root: HTMLElement, role: MatchGameRole): void {
 }
 
 function renderHud(root: HTMLElement, matchId: string | number, matchState: unknown): number {
-  // this reads top level and nested backend state safely
   const stateRecord = recordGet(matchState);
   const courierRecord = nestedRecordGet(stateRecord, "courier");
   const saboteurRecord = nestedRecordGet(stateRecord, "saboteur");
 
-  // this gets current role and applies role specific page layout
   const role = roleFromStateGet(matchState);
   roleThemeApply(root, role);
 
-  // this reads values from current or future backend payload shapes
   const status = firstNumberGet([stateRecord.status], FrontendMatchStatusValue.Active);
   const stateVersion = firstNumberGet([stateRecord.stateVersion], 0);
   const timerRemainingMs = firstNumberGet([stateRecord.timerRemainingMs], 300000);
@@ -203,18 +225,27 @@ function renderHud(root: HTMLElement, matchId: string | number, matchState: unkn
     0
   );
 
-  // this updates common match text
+  const courierName = firstStringGet(
+    [stateRecord.courierName, courierRecord.name, courierRecord.username],
+    "Courier"
+  );
+
+  const saboteurName = firstStringGet(
+    [stateRecord.saboteurName, saboteurRecord.name, saboteurRecord.username],
+    "Saboteur"
+  );
+
   setText(root, "[data-match-id]", `#CW-${String(matchId).toUpperCase()}`);
   setText(root, "[data-match-difficulty]", difficulty.toUpperCase());
   setText(root, "[data-match-role]", role.toUpperCase());
   setText(root, "[data-match-status]", frontendMatchStatusLabelGet(status));
   setText(root, "[data-match-version]", String(stateVersion));
+  setText(root, "[data-match-courier-name]", courierName);
+  setText(root, "[data-match-saboteur-name]", saboteurName);
 
-  // this updates timer in both top hud and side hud
   setText(root, "[data-match-timer]", timerTextGet(timerRemainingMs));
   setText(root, "[data-match-timer-side]", timerTextGet(timerRemainingMs));
 
-  // this updates courier values
   setText(root, "[data-match-life-row]", Array.from({ length: Math.max(0, lives) }, () => "♥").join(" "));
   setText(root, "[data-match-lives-text]", `${lives} / 3`);
   setText(root, "[data-match-progress-percent]", `${Math.round(deliveryProgressPct)}%`);
@@ -222,314 +253,471 @@ function renderHud(root: HTMLElement, matchId: string | number, matchState: unkn
   setProgress(root, "[data-match-progress-fill]", deliveryProgressPct);
   setProgress(root, "[data-match-progress-fill-side]", deliveryProgressPct);
 
-  // this updates saboteur values
   setText(root, "[data-match-energy-current]", String(Math.round(energyCurrent)));
   setText(root, "[data-match-energy-max]", String(Math.round(energyMax)));
   setText(root, "[data-match-hurdle-count]", String(Math.round(activeHurdleCount)));
   setProgress(root, "[data-match-energy-fill]", energyMax > 0 ? (energyCurrent / energyMax) * 100 : 0);
 
-  // this returns current version so polling can continue from latest version
   return stateVersion;
 }
 
-export async function mountMatchGamePage(root: HTMLElement, deps: MatchGamePageDependencies): Promise<() => void> {
+export async function mountMatchGamePage(
+  root: HTMLElement,
+  deps: MatchGamePageDependencies
+): Promise<() => void> {
   root.innerHTML = matchGamePageHtml;
 
+  let disposed = false;
+  let latestMatchState: unknown = deps.initialMatchState;
   let knownVersion = renderHud(root, deps.matchId, deps.initialMatchState);
+  let intervalId = 0;
+  let drawRequestActive = false;
+  const resultNavigationGuard = new MatchResultNavigationGuard();
 
   const container = root.querySelector<HTMLElement>("[data-phaser-container]");
   const hud = root.querySelector<HTMLElement>("[data-match-hud]");
   const homeButton = root.querySelector<HTMLButtonElement>("[data-match-home-button]");
+  const drawButtonList = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-match-draw-button]")
+  );
+  const drawOfferModal = root.querySelector<HTMLElement>("[data-draw-offer-modal]");
+  const drawOfferName = root.querySelector<HTMLElement>("[data-draw-offer-name]");
+  const drawOfferAcceptButton = root.querySelector<HTMLButtonElement>("[data-draw-offer-accept]");
+  const drawOfferRejectButton = root.querySelector<HTMLButtonElement>("[data-draw-offer-reject]");
+  const drawConfirmModal = root.querySelector<HTMLElement>("[data-draw-confirm-modal]");
+  const drawConfirmCancelButton = root.querySelector<HTMLButtonElement>("[data-draw-confirm-cancel]");
+  const drawConfirmSendButton = root.querySelector<HTMLButtonElement>("[data-draw-confirm-send]");
 
-  const actionButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-match-action-button]"));
-  let noticeTimeoutId = 0;
+  const actionButtonList = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-match-action-button]")
+  );
+  const hurdleButtonList = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-match-hurdle-button]")
+  );
+  const activateHurdleButton = root.querySelector<HTMLButtonElement>("[data-match-activate-hurdle]");
+  const selectedHurdleName = root.querySelector<HTMLElement>("[data-selected-hurdle-name]");
+  const selectedHurdleSymbol = root.querySelector<HTMLElement>("[data-selected-hurdle-symbol]");
+  const selectedHurdleDescription = root.querySelector<HTMLElement>("[data-selected-hurdle-description]");
+  const hurdleDurationInput = root.querySelector<HTMLInputElement>("[data-hurdle-duration-input]");
+  const hurdleDurationValue = root.querySelector<HTMLElement>("[data-hurdle-duration-value]");
+  const hurdleEnergyCost = root.querySelector<HTMLElement>("[data-hurdle-energy-cost]");
 
-  // short lived message over the map, errors stay red and other feedback uses the info style
-  const noticeShow = (message: string, isError: boolean): void => {
-    const box = root.querySelector<HTMLElement>("[data-page-error]");
+  const drawButtonStateRender = (matchState: unknown): void => {
+    const drawOffer = drawOfferFromStateGet(matchState);
+    const currentRole = roleFromStateGet(matchState);
+    const offeredByRole = drawOfferRoleGet(drawOffer);
+    const stateRecord = recordGet(matchState);
+    const status = firstNumberGet([stateRecord.status], FrontendMatchStatusValue.Active);
+    const matchEnded =
+      status === FrontendMatchStatusValue.Completed ||
+      status === FrontendMatchStatusValue.Draw;
 
+    let buttonText = "Offer Draw";
+    let disabled = false;
+
+    if (drawRequestActive) {
+      buttonText = "Sending Draw...";
+      disabled = true;
+    } else if (matchEnded) {
+      buttonText = "Match Ended";
+      disabled = true;
+    } else if (drawOffer && offeredByRole === currentRole) {
+      buttonText = "Draw Offered";
+      disabled = true;
+    } else if (drawOffer && offeredByRole !== currentRole) {
+      buttonText = "Respond In Popup";
+      disabled = true;
+    }
+
+    drawButtonList.forEach((button) => {
+      button.textContent = buttonText;
+      button.disabled = disabled;
+    });
+  };
+
+  const actionReject = (message: string): void => {
     pageErrorShow(root, message);
-    box?.classList.toggle("match-game-error-info", !isError);
-    window.clearTimeout(noticeTimeoutId);
-    noticeTimeoutId = window.setTimeout(() => {
-      box?.classList.remove("match-game-error-info");
+  };
+
+  const drawOfferModalHide = (): void => {
+    if (drawOfferModal) {
+      drawOfferModal.hidden = true;
+    }
+  };
+
+  const drawConfirmModalHide = (): void => {
+    if (drawConfirmModal) {
+      drawConfirmModal.hidden = true;
+    }
+  };
+
+  const drawConfirmModalShow = (): void => {
+    if (drawRequestActive) {
+      return;
+    }
+
+    drawOfferModalHide();
+
+    if (drawConfirmCancelButton) {
+      drawConfirmCancelButton.disabled = false;
+    }
+
+    if (drawConfirmSendButton) {
+      drawConfirmSendButton.disabled = false;
+    }
+
+    if (drawConfirmModal) {
+      drawConfirmModal.hidden = false;
+      drawConfirmSendButton?.focus();
+    }
+  };
+
+  const drawOfferModalRender = (matchState: unknown): void => {
+    const drawOffer = drawOfferFromStateGet(matchState);
+    const currentRole = roleFromStateGet(matchState);
+    const offeredByRole = drawOfferRoleGet(drawOffer);
+
+    if (!drawOffer || offeredByRole === currentRole) {
+      drawOfferModalHide();
+      return;
+    }
+
+    if (drawOfferName) {
+      drawOfferName.textContent = firstStringGet([drawOffer.offeredByName], "Opponent");
+    }
+
+    drawConfirmModalHide();
+
+    if (drawOfferAcceptButton) {
+      drawOfferAcceptButton.disabled = drawRequestActive;
+    }
+
+    if (drawOfferRejectButton) {
+      drawOfferRejectButton.disabled = drawRequestActive;
+    }
+
+    if (drawOfferModal) {
+      const wasHidden = drawOfferModal.hidden;
+      drawOfferModal.hidden = false;
+
+      if (wasHidden) {
+        drawOfferAcceptButton?.focus();
+      }
+    }
+  };
+
+  const drawOfferRespond = async (accepted: boolean): Promise<void> => {
+    const drawOffer = drawOfferFromStateGet(latestMatchState);
+    const currentRole = roleFromStateGet(latestMatchState);
+    const offeredByRole = drawOfferRoleGet(drawOffer);
+
+    if (drawRequestActive || !drawOffer || offeredByRole === currentRole) {
+      drawOfferModalHide();
+      return;
+    }
+
+    try {
       pageErrorClear(root);
-    }, isError ? 4000 : 2500);
+      drawRequestActive = true;
+      drawButtonStateRender(latestMatchState);
+      drawOfferModalRender(latestMatchState);
+
+      const state = await deps.matchApi.respondDraw(deps.matchId, {
+        knownStateVersion: knownVersion,
+        accepted,
+      });
+
+      if (!disposed) {
+        stateAccept(state);
+      }
+    } catch (errorObject) {
+      if (!disposed) {
+        pageErrorShow(root, errorMessageGet(errorObject, "Draw response was rejected"));
+      }
+    } finally {
+      drawRequestActive = false;
+
+      if (!disposed) {
+        drawButtonStateRender(latestMatchState);
+        drawOfferModalRender(latestMatchState);
+      }
+    }
   };
 
-  const onActionButtonClick = (event: Event): void => {
-    // courier abilities have no game rules or backend action yet
+  const stateAccept = (state: BackendMatchStateResponse): boolean => {
+    const incomingVersion = firstNumberGet([state.stateVersion], 0);
+
+    // Never allow an old/out-of-order response to overwrite newer state.
+    if (incomingVersion < knownVersion) {
+      return false;
+    }
+
+    const matchStateChanged = matchStateVersionAdvances(
+      state.stateVersion,
+      knownVersion
+    );
+
+    latestMatchState = state;
+    knownVersion = renderHud(root, deps.matchId, state);
+    drawButtonStateRender(state);
+
+    // Timer-only poll responses still refresh the HUD, but must not reset
+    // Phaser's camera or redraw authoritative map state at an unchanged version.
+    if (matchStateChanged) {
+      deps.gameController.applyState(state);
+    }
+
+    if (matchStateIsEnded(state)) {
+      drawOfferModalHide();
+      drawConfirmModalHide();
+
+      resultNavigationGuard.startOnce(() => deps.actions.goToResult(deps.matchId));
+
+      return true;
+    }
+
+    drawOfferModalRender(state);
+    return true;
+  };
+
+  const onActionButtonClick = async (event: Event): Promise<void> => {
     const button = event.currentTarget as HTMLButtonElement;
-    noticeShow(`${button.dataset.matchActionLabel || "This ability"} is not available yet`, true);
+    const label = button.dataset.matchActionLabel || "Speed Boost";
+    const abilityType = abilityTypeFromLabelGet(label);
+
+    try {
+      pageErrorClear(root);
+      button.disabled = true;
+
+      const state = await deps.matchApi.courierAbility(deps.matchId, {
+        knownStateVersion: knownVersion,
+        abilityType,
+      });
+
+      stateAccept(state);
+    } catch (errorObject) {
+      actionReject(errorMessageGet(errorObject, "Ability was rejected"));
+    } finally {
+      button.disabled = false;
+    }
   };
 
-  // the saboteur deck under the map talks to the Phaser scene, the scene talks to the backend
-  const saboteurDeck = new SaboteurDeckController(root, recordGet(deps.initialMatchState).hurdleRules as never, {
-    hurdleSelected: (hurdleType) => deps.gameController.hurdleSelect?.(hurdleType),
-    activateRequested: () => deps.gameController.hurdleActivate?.(),
-  });
+  const onDrawOfferAcceptClick = (): void => {
+    void drawOfferRespond(true);
+  };
 
-  saboteurDeck.mount();
+  const onDrawOfferRejectClick = (): void => {
+    void drawOfferRespond(false);
+  };
+
+  const onHurdleButtonClick = (event: Event): void => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const hurdleName = button.dataset.hurdleName || "Selected hurdle";
+    const hurdleType = hurdleTypeFromNameGet(hurdleName);
+
+    pageErrorClear(root);
+
+    hurdleButtonList.forEach((hurdleButton) => {
+      hurdleButton.classList.toggle(
+        "match-game-hurdle-card-active",
+        hurdleButton === button
+      );
+    });
+
+    if (selectedHurdleName) {
+      selectedHurdleName.textContent = hurdleName;
+    }
+
+    if (selectedHurdleSymbol) {
+      selectedHurdleSymbol.textContent = button.dataset.hurdleSymbol || "▥";
+    }
+
+    if (selectedHurdleDescription) {
+      selectedHurdleDescription.textContent = button.dataset.hurdleDescription || "";
+    }
+
+    if (hurdleEnergyCost) {
+      hurdleEnergyCost.textContent = button.dataset.hurdleCost || "15";
+    }
+
+    if (hurdleDurationInput && hurdleDurationValue) {
+      const defaultDuration = button.dataset.hurdleDefaultDuration || "4";
+
+      hurdleDurationInput.value = defaultDuration;
+      hurdleDurationValue.textContent = defaultDuration.padStart(2, "0");
+    }
+
+    deps.gameController.selectSaboteurHurdle?.(hurdleType);
+  };
+
+  const onActivateHurdleClick = (): void => {
+    pageErrorShow(
+      root,
+      "Click a valid future tile on the map to activate the selected hurdle"
+    );
+  };
+
+  const drawOfferSend = async (): Promise<void> => {
+    if (drawRequestActive) {
+      return;
+    }
+
+    drawConfirmModalHide();
+
+    try {
+      pageErrorClear(root);
+      drawRequestActive = true;
+      drawButtonStateRender(latestMatchState);
+
+      if (drawConfirmCancelButton) {
+        drawConfirmCancelButton.disabled = true;
+      }
+
+      if (drawConfirmSendButton) {
+        drawConfirmSendButton.disabled = true;
+      }
+
+      const state = await deps.matchApi.offerDraw(deps.matchId, {
+        knownStateVersion: knownVersion,
+      });
+
+      if (!disposed) {
+        stateAccept(state);
+      }
+    } catch (errorObject) {
+      if (!disposed) {
+        pageErrorShow(root, errorMessageGet(errorObject, "Draw offer was rejected"));
+      }
+    } finally {
+      drawRequestActive = false;
+
+      if (!disposed) {
+        drawButtonStateRender(latestMatchState);
+      }
+    }
+  };
+
+  const onDrawClick = (): void => {
+    drawConfirmModalShow();
+  };
+
+  const onDrawConfirmCancelClick = (): void => {
+    drawConfirmModalHide();
+  };
+
+  const onDrawConfirmSendClick = (): void => {
+    void drawOfferSend();
+  };
+
+  const onDurationInput = (): void => {
+    if (!hurdleDurationInput || !hurdleDurationValue) {
+      return;
+    }
+
+    hurdleDurationValue.textContent = String(
+      Number(hurdleDurationInput.value)
+    ).padStart(2, "0");
+  };
 
   if (!container || !hud) {
     throw new Error("Match game container missing");
   }
 
   const onHome = (): void => {
-    // leaving an online match is a forfeit, so ask first
-    if (deps.actions.leaveMatch) {
-      if (window.confirm("Leave the match? Your opponent wins by forfeit.")) {
-        deps.actions.leaveMatch(deps.matchId);
-      }
-
-      return;
-    }
-
     deps.actions.goToDisconnected(deps.matchId);
   };
 
   homeButton?.addEventListener("click", onHome);
-  actionButtonList.forEach((button) => button.addEventListener("click", onActionButtonClick));
+  drawButtonList.forEach((button) => button.addEventListener("click", onDrawClick));
+  actionButtonList.forEach((button) =>
+    button.addEventListener("click", onActionButtonClick)
+  );
+  hurdleButtonList.forEach((button) =>
+    button.addEventListener("click", onHurdleButtonClick)
+  );
+  activateHurdleButton?.addEventListener("click", onActivateHurdleClick);
+  hurdleDurationInput?.addEventListener("input", onDurationInput);
+  drawOfferAcceptButton?.addEventListener("click", onDrawOfferAcceptClick);
+  drawOfferRejectButton?.addEventListener("click", onDrawOfferRejectClick);
+  drawConfirmCancelButton?.addEventListener("click", onDrawConfirmCancelClick);
+  drawConfirmSendButton?.addEventListener("click", onDrawConfirmSendClick);
 
-  const online = deps.matchApi.sendCourierSteps !== undefined;
-  const initialSync = recordGet(deps.initialMatchState) as Partial<MatchSyncState>;
+  drawButtonStateRender(latestMatchState);
 
-  // this holds the last full state, polls with an unchanged version only overlay the ticking fields
-  let mergedState: Record<string, unknown> = { ...recordGet(deps.initialMatchState) };
-  let appliedVersion = firstNumberGet([initialSync.stateVersion], 0);
-  let disposed = false;
-  let navigated = false;
-  let pollTimeoutId = 0;
-  let pollInFlight = false;
-  let pollFailureCount = 0;
-  let drawOfferNoticeShownFor: string | null = null;
-
-  // this queues courier steps until the backend acknowledged them
-  let pendingStepList: MatchSyncCourierStep[] = [];
-  let nextStepSeq = firstNumberGet([initialSync.courier?.moveSeq], 0) + 1;
-  let latestLives = firstNumberGet([initialSync.courier?.lives], 3);
-  let stepFlushTimeoutId = 0;
-  let stepFlushInFlight = false;
-
-  const resultGo = (): void => {
-    if (navigated || disposed) {
-      return;
-    }
-
-    navigated = true;
-    deps.actions.goToResult(deps.matchId);
-  };
-
-  const disconnectedGo = (): void => {
-    if (navigated || disposed) {
-      return;
-    }
-
-    navigated = true;
-    deps.actions.goToDisconnected(deps.matchId);
-  };
-
-  // this is the single place every backend state passes through, from polls and from action replies
-  const stateApply = (state: MatchGamePageMatchState): void => {
-    if (disposed) {
-      return;
-    }
-
-    const syncState = state as unknown as MatchSyncState;
-    const stateVersion = firstNumberGet([syncState.stateVersion], 0);
-
-    // this drops a slow poll reply that left before a newer action reply arrived
-    if (stateVersion < appliedVersion) {
-      return;
-    }
-
-    appliedVersion = stateVersion;
-    mergedState = syncState.changed ? { ...recordGet(syncState) } : { ...mergedState, ...recordGet(syncState), changed: false };
-    knownVersion = renderHud(root, deps.matchId, mergedState);
-    deps.gameController.applyState(syncState, deps.matchApi.clockOffsetMsGet?.() ?? 0);
-
-    if (syncState.hurdleRules) {
-      saboteurDeck.rulesSet(syncState.hurdleRules);
-    }
-
-    const merged = mergedState as Partial<MatchSyncState>;
-    saboteurDeck.render({
-      serverNowMs: firstNumberGet([syncState.serverNowMs], Date.now()),
-      energyCurrent: firstNumberGet([merged.obstacleEnergyRemaining], 0),
-      energyRecoveryPerSecond: merged.energyRecoveryPerSecond,
-      activeHurdleCount: merged.activeHurdleCount,
-      activeHurdleCountMax: merged.activeHurdleCountMax,
-      hurdles: merged.hurdles,
-      cooldownUntilMsByType: merged.cooldownUntilMsByType,
-    });
-
-    if (syncState.changed && syncState.drawOfferedBy && syncState.drawOfferedBy !== mergedState.assignedRole) {
-      if (drawOfferNoticeShownFor !== String(stateVersion)) {
-        drawOfferNoticeShownFor = String(stateVersion);
-        pageErrorShow(root, "Your opponent offered a draw. Press Draw to accept.");
-      }
-    }
-
-    if (syncState.status === FrontendMatchStatusValue.Completed || syncState.status === FrontendMatchStatusValue.Draw) {
-      resultGo();
-    }
-  };
-
-  const pollSchedule = (delayMs: number): void => {
-    window.clearTimeout(pollTimeoutId);
-
-    if (!disposed && !navigated) {
-      pollTimeoutId = window.setTimeout(() => void poll(), delayMs);
-    }
-  };
-
-  const pollIntervalGet = (): number => {
-    if (document.hidden) {
-      return HIDDEN_TAB_POLL_INTERVAL_MS;
-    }
-
-    return firstNumberGet([mergedState.pollIntervalMs], deps.pollIntervalMs);
-  };
-
-  // this polls one request at a time, a slow backend stretches the interval instead of stacking requests
-  const poll = async (): Promise<void> => {
-    if (disposed || navigated || pollInFlight) {
-      return;
-    }
-
-    pollInFlight = true;
-
-    try {
-      stateApply(await deps.matchApi.getMatchState(deps.matchId, knownVersion));
-      pollFailureCount = 0;
-      pollSchedule(pollIntervalGet());
-    } catch (errorObject) {
-      pollFailureCount += 1;
-
-      if (pollFailureCount >= POLL_FAILURE_COUNT_MAX) {
-        pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Match state lost");
-        disconnectedGo();
-        return;
-      }
-
-      pollSchedule(REQUEST_RETRY_DELAY_MS);
-    } finally {
-      pollInFlight = false;
-    }
-  };
-
-  const stepFlushSchedule = (delayMs: number): void => {
-    if (stepFlushTimeoutId !== 0 || disposed) {
-      return;
-    }
-
-    stepFlushTimeoutId = window.setTimeout(() => {
-      stepFlushTimeoutId = 0;
-      void stepFlush();
-    }, delayMs);
-  };
-
-  const stepFlush = async (): Promise<void> => {
-    if (!deps.matchApi.sendCourierSteps || stepFlushInFlight || pendingStepList.length === 0 || disposed) {
-      return;
-    }
-
-    stepFlushInFlight = true;
-    const sentStepList = pendingStepList.slice();
-
-    try {
-      const state = (await deps.matchApi.sendCourierSteps(deps.matchId, sentStepList, latestLives)) as unknown as MatchSyncState;
-      const acceptedSeq = state.courier?.moveSeq ?? 0;
-
-      if (state.moveRejected && state.courier) {
-        // the backend kept the courier where it was, everything after the accepted step is void
-        pendingStepList = [];
-        nextStepSeq = acceptedSeq + 1;
-        deps.gameController.courierPositionReset?.(state.courier.x, state.courier.y);
-      } else {
-        pendingStepList = pendingStepList.filter((step) => step.seq > acceptedSeq);
-      }
-
-      stateApply(state as unknown as MatchGamePageMatchState);
-
-      // a move reply already carries the newest state, so the next poll can wait a full interval
-      if (!pollInFlight) {
-        pollSchedule(pollIntervalGet());
-      }
-    } catch {
-      // steps stay queued and are sent again, each one has a seq so a repeat is harmless
-      stepFlushSchedule(REQUEST_RETRY_DELAY_MS);
-    } finally {
-      stepFlushInFlight = false;
-    }
-
-    if (pendingStepList.length > 0) {
-      stepFlushSchedule(COURIER_STEP_FLUSH_DELAY_MS);
-    }
-  };
-
-  // this starts Phaser with backend map payload
   deps.gameController.start({
     container,
     hud,
     matchId: deps.matchId,
     mapPayload: deps.mapPayload,
     matchState: deps.initialMatchState,
+    matchApi: deps.matchApi,
+    onStateAccepted: stateAccept,
+    onActionRejected: actionReject,
     onCourierDelivered: () => {
-      if (!online) {
-        resultGo();
-        return;
-      }
-
-      // the result screen opens for both players once the backend confirms the delivery
-      window.clearTimeout(stepFlushTimeoutId);
-      stepFlushTimeoutId = 0;
-      void stepFlush();
+      deps.actions.goToResult(deps.matchId);
     },
-    onCourierStep: online
-      ? (step) => {
-          latestLives = step.lives;
-          pendingStepList.push({ seq: nextStepSeq, x: step.x, y: step.y });
-          nextStepSeq += 1;
-          stepFlushSchedule(COURIER_STEP_FLUSH_DELAY_MS);
-        }
-      : undefined,
-    onHurdleRequested: deps.matchApi.placeHurdle
-      ? (hurdleType, tilePointList) => {
-          deps.matchApi
-            .placeHurdle?.(deps.matchId, hurdleType, tilePointList, saboteurDeck.durationMsGet(hurdleType))
-            .then((state) => {
-              stateApply(state);
-              noticeShow("Hurdle activated", false);
-            })
-            .catch((errorObject: unknown) => {
-              noticeShow(errorObject instanceof Error ? errorObject.message : "Hurdle was rejected", true);
-            });
-        }
-      : undefined,
-    onHurdleSelected: (hurdleType) => saboteurDeck.selectionShow(hurdleType),
-    onPlacementFeedback: (message, valid) => noticeShow(message, !valid),
   });
 
-  const onVisibilityChange = (): void => {
-    // this polls right away when the player comes back to the tab
-    if (!document.hidden) {
-      pollSchedule(0);
+  const statePoller = new MatchStatePoller(
+    () => deps.matchApi.getMatchState(deps.matchId, knownVersion),
+    (state) => {
+      if (!disposed) {
+        stateAccept(state);
+      }
+    },
+    (errorObject) => {
+      if (!disposed) {
+        pageErrorShow(
+          root,
+          errorMessageGet(errorObject, "Match state could not be refreshed")
+        );
+      }
     }
-  };
+  );
 
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  pollSchedule(0);
+  intervalId = window.setInterval(
+    () => void statePoller.poll(),
+    deps.pollIntervalMs
+  );
+  void statePoller.poll();
 
   return () => {
     disposed = true;
-    window.clearTimeout(pollTimeoutId);
-    window.clearTimeout(stepFlushTimeoutId);
-    document.removeEventListener("visibilitychange", onVisibilityChange);
+    window.clearInterval(intervalId);
+    statePoller.stop();
+
     homeButton?.removeEventListener("click", onHome);
-    actionButtonList.forEach((button) => button.removeEventListener("click", onActionButtonClick));
-    saboteurDeck.destroy();
-    window.clearTimeout(noticeTimeoutId);
+    drawButtonList.forEach((button) =>
+      button.removeEventListener("click", onDrawClick)
+    );
+    actionButtonList.forEach((button) =>
+      button.removeEventListener("click", onActionButtonClick)
+    );
+    hurdleButtonList.forEach((button) =>
+      button.removeEventListener("click", onHurdleButtonClick)
+    );
+    activateHurdleButton?.removeEventListener(
+      "click",
+      onActivateHurdleClick
+    );
+    hurdleDurationInput?.removeEventListener("input", onDurationInput);
+    drawOfferAcceptButton?.removeEventListener(
+      "click",
+      onDrawOfferAcceptClick
+    );
+    drawOfferRejectButton?.removeEventListener(
+      "click",
+      onDrawOfferRejectClick
+    );
+    drawConfirmCancelButton?.removeEventListener(
+      "click",
+      onDrawConfirmCancelClick
+    );
+    drawConfirmSendButton?.removeEventListener(
+      "click",
+      onDrawConfirmSendClick
+    );
+
     deps.gameController.stop();
   };
 }

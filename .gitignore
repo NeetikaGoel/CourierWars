@@ -457,3 +457,8 @@ SimpleCachingServer/Project/Backend/run/*.pid
 # dropped files from PHPUnit when vendor/ was tracked.
 SimpleCachingServer/Project/Backend/vendor/
 SimpleCachingServer/Project/Backend/.phpunit.cache/
+
+# Local secrets and machine-specific settings: never commit these.
+# Copy courier-war-game/.env.example to courier-war-game/.env for local values.
+courier-war-game/.env
+SimpleCachingServer/Project/Backend/config/auth.local.php

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/EnvironmentConfig.php';
+
 class CacheServerConfig
 {
     //default local cache server URL matching simple cache server
@@ -53,13 +55,13 @@ class CacheServerConfig
     //now a func for returning cache server base URL
     public static function baseUrl(): string
     {
-        return getenv('CACHE_SERVER_URL') ?: self::CACHE_SERVER_URL_DEFAULT;
+        return EnvironmentConfig::value('CACHE_SERVER_URL') ?: self::CACHE_SERVER_URL_DEFAULT;
     }
 
     //this returns cache server api key
     public static function apiKey(): string
     {
-        return getenv('CACHE_SERVER_API_KEY') ?: '';
+        return EnvironmentConfig::value('CACHE_SERVER_API_KEY') ?: '';
     }
 
     //to get the cache server auth header name
@@ -71,6 +73,6 @@ class CacheServerConfig
     //this returns cache request timeout
     public static function requestTimeoutMs(): int
     {
-        return (int)(getenv('CACHE_REQUEST_TIMEOUT_MS') ?: self::CACHE_REQUEST_TIMEOUT_MS_DEFAULT);
+        return (int)(EnvironmentConfig::value('CACHE_REQUEST_TIMEOUT_MS') ?: self::CACHE_REQUEST_TIMEOUT_MS_DEFAULT);
     }
 }

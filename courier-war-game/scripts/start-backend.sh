@@ -3,6 +3,14 @@
 # go to courier war game root
 cd "$(dirname "$0")/.." || exit 1
 
+# load local settings (passwords, keys) from the gitignored .env file when it exists
+if [ -f .env ]; then
+    set -a
+    . ./.env
+    set +a
+fi
+
+# local dev defaults, used only when .env and the environment do not set them
 # local dev cache server settings
 export CACHE_SERVER_URL="${CACHE_SERVER_URL:-http://127.0.0.1:8080}"
 export CACHE_SERVER_API_KEY="${CACHE_SERVER_API_KEY:-NORMALAPIKEY12345678901234567890}"

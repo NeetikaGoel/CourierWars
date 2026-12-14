@@ -103,7 +103,7 @@ function reasonTextGet(endReason: string): string {
   }
 
   if (endReason === "forfeit") {
-    return "Opponent left the match";
+    return "A player forfeited the match";
   }
 
   if (endReason === "cancelled") {

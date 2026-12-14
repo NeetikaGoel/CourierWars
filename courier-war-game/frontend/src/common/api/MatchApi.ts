@@ -1,121 +1,150 @@
-// this file contains the match calls both players use to stay in sync
+// this file connects frontend match gameplay to backend authoritative match apis
 
 import { apiJsonGet, apiJsonPost } from "./ApiClient";
-import type { MatchSyncCourierStep, MatchSyncState } from "../apiType/MatchApiType";
-import type { MatchResultData } from "../../pages/match/result/MatchResultPage";
+import { clientActionIdCreate } from "./ClientActionIdFactory";
+import type {
+  BackendMatchStateResponse,
+  CourierAbilityRequest,
+  CourierMoveRequest,
+  DrawOfferRequest,
+  DrawRespondRequest,
+  MatchApi,
+  MatchCreateRequest,
+  MatchCreateResponse,
+  MatchForfeitRequest,
+  MatchResultResponse,
+  SaboteurHurdleRequest,
+} from "../apiType/MatchApiType";
+import type { BackendCityMapPayload } from "../../game/v7/types/BackendCityMapPayloadType";
 
-// the player token is per tab, so two tabs of one account can play each other while testing
-const playerTokenByMatchId = new Map<string, string>();
-
-// this keeps the smallest round trip seen so far, that sample gives the most accurate clock offset
-let clockOffsetBestRoundTripMs = Number.POSITIVE_INFINITY;
-let clockOffsetMs = 0;
-
-function playerTokenGet(matchId: string | number): string {
-  const playerToken = playerTokenByMatchId.get(String(matchId));
-
-  if (!playerToken) {
-    throw new Error("This tab is not a player in that match");
-  }
-
-  return playerToken;
+function matchIdPathPartGet(matchId: string | number): string {
+  return encodeURIComponent(String(matchId));
 }
 
-// estimates backend clock minus local clock from one request
-function clockOffsetSample(requestStartedAtMs: number, state: MatchSyncState): void {
-  const requestEndedAtMs = Date.now();
-  const roundTripMs = requestEndedAtMs - requestStartedAtMs;
-
-  if (typeof state.serverNowMs !== "number" || roundTripMs > clockOffsetBestRoundTripMs * 2 + 50) {
-    return;
-  }
-
-  // a slower sample still replaces an old one slowly so drift is followed
-  const sampleOffsetMs = state.serverNowMs - (requestStartedAtMs + roundTripMs / 2);
-  const sampleWeight = roundTripMs <= clockOffsetBestRoundTripMs ? 1 : 0.2;
-
-  clockOffsetBestRoundTripMs = Math.min(clockOffsetBestRoundTripMs, roundTripMs);
-  clockOffsetMs = clockOffsetMs + (sampleOffsetMs - clockOffsetMs) * sampleWeight;
+function mutationActionIdGet(prefix: string, existingActionId?: string): string {
+  return existingActionId || clientActionIdCreate(prefix);
 }
 
-async function stateRequest(request: () => Promise<MatchSyncState>): Promise<MatchSyncState> {
-  const requestStartedAtMs = Date.now();
-  const state = await request();
-
-  clockOffsetSample(requestStartedAtMs, state);
-
-  return state;
+async function matchStateGet(matchId: string | number, knownVersion: number): Promise<BackendMatchStateResponse> {
+  return apiJsonGet<BackendMatchStateResponse>(`/matches/${matchIdPathPartGet(matchId)}/state`, {
+    query: {
+      knownVersion,
+    },
+  });
 }
 
-function matchActionPost(matchId: string | number, action: string, body: Record<string, unknown> = {}): Promise<MatchSyncState> {
-  return stateRequest(() =>
-    apiJsonPost<MatchSyncState>(`/matches/${encodeURIComponent(String(matchId))}/${action}`, {
-      ...body,
-      playerToken: playerTokenGet(matchId),
-    })
-  );
-}
+export const matchApi: MatchApi = {
+  async create(payload: MatchCreateRequest): Promise<MatchCreateResponse> {
+    const clientActionId = clientActionIdCreate("match_create");
 
-export const matchApi = {
-  async create(payload: { difficulty: string; rolePreference: string }): Promise<MatchSyncState> {
-    const state = await stateRequest(() =>
-      apiJsonPost<MatchSyncState>("/matches", {
-        difficulty: payload.difficulty,
-        rolePreference: payload.rolePreference,
-      })
-    );
-
-    if (state.playerToken) {
-      playerTokenByMatchId.set(String(state.matchId), state.playerToken);
-    }
-
-    return state;
-  },
-
-  stateGet(matchId: string | number, knownVersion: number): Promise<MatchSyncState> {
-    return stateRequest(() =>
-      apiJsonGet<MatchSyncState>(`/matches/${encodeURIComponent(String(matchId))}/state`, {
-        query: { playerToken: playerTokenGet(matchId), knownVersion },
-      })
-    );
-  },
-
-  resultGet(matchId: string | number): Promise<MatchResultData> {
-    return apiJsonGet<MatchResultData>(`/matches/${encodeURIComponent(String(matchId))}/result`, {
-      query: { playerToken: playerTokenGet(matchId) },
+    return apiJsonPost<MatchCreateResponse, MatchCreateRequest>("/matches", payload, {
+      idempotencyKey: clientActionId,
     });
   },
 
-  ready(matchId: string | number): Promise<MatchSyncState> {
-    return matchActionPost(matchId, "ready");
+  async getState(matchId: string | number, knownVersion: number): Promise<BackendMatchStateResponse> {
+    return matchStateGet(matchId, knownVersion);
   },
 
-  movesSend(matchId: string | number, stepList: MatchSyncCourierStep[], lives: number): Promise<MatchSyncState> {
-    return matchActionPost(matchId, "moves", { steps: stepList, lives });
+  async getMatchState(matchId: string | number, knownVersion: number): Promise<BackendMatchStateResponse> {
+    return matchStateGet(matchId, knownVersion);
   },
 
-  hurdlePlace(
-    matchId: string | number,
-    hurdleType: string,
-    tilePointList: { x: number; y: number }[],
-    durationMs?: number
-  ): Promise<MatchSyncState> {
-    return matchActionPost(matchId, "hurdles", { hurdleType, tiles: tilePointList, durationMs });
+  async getMatchMap(matchId: string | number): Promise<BackendCityMapPayload> {
+    return apiJsonGet<BackendCityMapPayload>(`/matches/${matchIdPathPartGet(matchId)}/map`);
   },
 
-  cancel(matchId: string | number): Promise<MatchSyncState> {
-    return matchActionPost(matchId, "cancel");
+  async getResult(matchId: string | number): Promise<MatchResultResponse> {
+    return apiJsonGet<MatchResultResponse>(`/matches/${matchIdPathPartGet(matchId)}/result`);
   },
 
-  drawOffer(matchId: string | number): Promise<MatchSyncState> {
-    return matchActionPost(matchId, "draw");
+  async courierMove(matchId: string | number, payload: CourierMoveRequest): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("courier_move", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, CourierMoveRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/courier/move`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
   },
 
-  playerTokenKnownCheck(matchId: string | number): boolean {
-    return playerTokenByMatchId.has(String(matchId));
+  async courierAbility(matchId: string | number, payload: CourierAbilityRequest): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("courier_ability", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, CourierAbilityRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/courier/ability`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
   },
 
-  clockOffsetMsGet(): number {
-    return clockOffsetMs;
+  async saboteurHurdle(matchId: string | number, payload: SaboteurHurdleRequest): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("saboteur_hurdle", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, SaboteurHurdleRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/saboteur/hurdle`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
+  },
+
+  async offerDraw(matchId: string | number, payload: DrawOfferRequest): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("draw_offer", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, DrawOfferRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/draw/offer`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
+  },
+
+  async respondDraw(matchId: string | number, payload: DrawRespondRequest): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("draw_respond", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, DrawRespondRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/draw/respond`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
+  },
+
+  async forfeit(matchId: string | number, payload: MatchForfeitRequest = {}): Promise<BackendMatchStateResponse> {
+    const clientActionId = mutationActionIdGet("match_forfeit", payload.clientActionId);
+
+    return apiJsonPost<BackendMatchStateResponse, MatchForfeitRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/forfeit`,
+      {
+        ...payload,
+        clientActionId,
+      },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
   },
 };

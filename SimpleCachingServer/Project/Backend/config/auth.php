@@ -1,18 +1,36 @@
 <?php
 declare(strict_types=1);
 
-return [
-    //32 chars needed
+//api keys for the cache server, 32 chars each
+//the values below are public local-development keys: the server only listens on 127.0.0.1
+//to use your own keys, set CACHE_NORMAL_API_KEY / CACHE_ADMIN_API_KEY in the environment,
+//or create config/auth.local.php (gitignored) returning ['normalApiKey' => '...', 'adminApiKey' => '...']
+//the game backend sends the normal key as CACHE_SERVER_API_KEY, so keep the two in step
+
+$authConfig = [
     'normalApiKey' => 'NORMALAPIKEY12345678901234567890',
     'adminApiKey' => 'ADMINAPIKEY123456789012345678901'
 ];
 
-// <!-- <?php
+$localAuthConfigPath = __DIR__ . '/auth.local.php';
 
-// declare(strict_types=1);
+if (is_file($localAuthConfigPath)) {
+    $localAuthConfig = require $localAuthConfigPath;
 
-// return [
-//     //32 chars needed
-//     'normalApiKey' => 'REPLACE_YOUR_NORMAL_API_KEY_HERE',
-//     'adminApiKey' => 'REPLACE_YOUR_ADMIN_API_KEY_HERE'
-// ]; -->
+    if (is_array($localAuthConfig)) {
+        $authConfig = array_merge($authConfig, $localAuthConfig);
+    }
+}
+
+$normalApiKeyFromEnvironment = getenv('CACHE_NORMAL_API_KEY');
+$adminApiKeyFromEnvironment = getenv('CACHE_ADMIN_API_KEY');
+
+if ($normalApiKeyFromEnvironment !== false && $normalApiKeyFromEnvironment !== '') {
+    $authConfig['normalApiKey'] = $normalApiKeyFromEnvironment;
+}
+
+if ($adminApiKeyFromEnvironment !== false && $adminApiKeyFromEnvironment !== '') {
+    $authConfig['adminApiKey'] = $adminApiKeyFromEnvironment;
+}
+
+return $authConfig;

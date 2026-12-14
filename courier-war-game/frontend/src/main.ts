@@ -8,13 +8,12 @@ import { mountMatchWaitingPage, type MatchWaitingPageToLoadingData } from "./pag
 import { mountMatchLoadingPage } from "./pages/match/match-loading/MatchLoadingPage";
 import { mountMatchGamePage } from "./pages/match/match-game/MatchGamePage";
 import { mountMatchDisconnectedPage } from "./pages/match/match-disconnected/MatchDisconnectedPage";
-import { mountMatchResultPage, type MatchResultData } from "./pages/match/result/MatchResultPage";
-import { pageErrorShow } from "./pages/shared/PageErrorBox";
-import { mapApi } from "./common/api/MapApi";
+import { mountMatchResultPage } from "./pages/match/result/MatchResultPage";
 import { authApi } from "./common/api/AuthApi";
 import { profileApi } from "./common/api/ProfileApi";
-import { matchApi } from "./common/api/MatchApi";
+import { matchApi as backendMatchApi } from "./common/api/MatchApi";
 import { PhaserMatchGameController } from "./game/v7/scene/PhaserMatchGameController";
+import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 
 const appRootElement = document.querySelector<HTMLDivElement>("#app");
 
@@ -24,14 +23,32 @@ if (appRootElement === null) {
 
 const appRoot: HTMLDivElement = appRootElement;
 
-type PrototypeRole = "courier" | "saboteur";
+type PlayableRole = "courier" | "saboteur";
 type CurrentProfile = Awaited<ReturnType<typeof profileApi.getProfile>>;
 type SessionType = "guest" | "registered";
 
+interface MatchSetupRouteData {
+  assignedRole: string;
+  opponentRole?: string;
+  rolePreference: string;
+  difficulty: string;
+  mapId: string;
+  mapName: string;
+  mapVersion: string;
+  mapGenerationVersion: string;
+  stateVersion?: number;
+}
+
+const HOME_MAP_VERSION = "v1";
+const HOME_MAP_GENERATION_VERSION = "city_map_generation_v7";
+const HOME_MAP_ID = "neo-city";
+const HOME_MAP_NAME = "Neo City";
+
 let currentCleanup: (() => void) | null = null;
 let currentProfile: CurrentProfile | null = null;
-let currentMatchAssignedRole: PrototypeRole = "courier";
+let currentMatchAssignedRole: PlayableRole = "courier";
 let currentMatchDifficulty = "medium";
+let currentMatchSetupData: MatchWaitingPageToLoadingData | null = null;
 
 async function pageMount(mountFunction: () => Promise<() => void>): Promise<void> {
   currentCleanup?.();
@@ -46,8 +63,20 @@ function currentSessionTypeGet(): SessionType {
   return currentProfile?.user.isGuest ? "guest" : "registered";
 }
 
-function oppositeRoleGet(role: PrototypeRole): PrototypeRole {
+function oppositeRoleGet(role: PlayableRole): PlayableRole {
   return role === "courier" ? "saboteur" : "courier";
+}
+
+function playableRoleFromValueGet(value: string | undefined): PlayableRole {
+  return value === "saboteur" ? "saboteur" : "courier";
+}
+
+function optionalPlayableRoleFromValueGet(value: string | undefined): PlayableRole | null {
+  if (value === "courier" || value === "saboteur") {
+    return value;
+  }
+
+  return null;
 }
 
 function textSet(selector: string, value: string): void {
@@ -83,9 +112,46 @@ function profileHeaderHydrate(): void {
   textSet("[data-current-profile-status]", currentSessionTypeGet() === "guest" ? "GUEST ONLINE" : "ONLINE");
 }
 
+function setupDataNormalize(matchId: string | number, setupData: MatchSetupRouteData): MatchWaitingPageToLoadingData {
+  const assignedRole = playableRoleFromValueGet(setupData.assignedRole);
+  const opponentRole = optionalPlayableRoleFromValueGet(setupData.opponentRole) ?? oppositeRoleGet(assignedRole);
+
+  return {
+    matchId: String(matchId),
+    assignedRole,
+    opponentRole,
+    rolePreference: setupData.rolePreference,
+    difficulty: setupData.difficulty,
+    mapId: setupData.mapId,
+    mapName: setupData.mapName,
+    mapVersion: setupData.mapVersion,
+    mapGenerationVersion: setupData.mapGenerationVersion,
+    stateVersion: setupData.stateVersion ?? 0,
+  };
+}
+
+function matchWaitingFallbackDataGet(
+  matchId: string | number,
+  assignedRole: PlayableRole,
+  opponentRole: PlayableRole
+): MatchWaitingPageToLoadingData {
+  return {
+    matchId: String(matchId),
+    assignedRole,
+    opponentRole,
+    rolePreference: currentMatchSetupData?.rolePreference ?? assignedRole,
+    difficulty: currentMatchSetupData?.difficulty ?? currentMatchDifficulty,
+    mapId: currentMatchSetupData?.mapId ?? HOME_MAP_ID,
+    mapName: currentMatchSetupData?.mapName ?? HOME_MAP_NAME,
+    mapVersion: currentMatchSetupData?.mapVersion ?? HOME_MAP_VERSION,
+    mapGenerationVersion: currentMatchSetupData?.mapGenerationVersion ?? HOME_MAP_GENERATION_VERSION,
+    stateVersion: currentMatchSetupData?.stateVersion ?? 0,
+  };
+}
+
 const trackedProfileApi = {
-  getProfile: async (): Promise<CurrentProfile> => {
-    currentProfile = await profileApi.getProfile();
+  getProfile: async (options: ApiClientRequestOptions = {}): Promise<CurrentProfile> => {
+    currentProfile = await profileApi.getProfile(options);
 
     return currentProfile;
   },
@@ -94,7 +160,7 @@ const trackedProfileApi = {
 const trackedAuthApi = {
   login: async (payload: { identifier: string; password: string }): Promise<void> => {
     await authApi.login(payload);
-    currentProfile = await profileApi.getProfile();
+    currentProfile = await trackedProfileApi.getProfile();
   },
 
   register: async (payload: {
@@ -105,12 +171,12 @@ const trackedAuthApi = {
     preferredRole: string;
   }): Promise<void> => {
     await authApi.register(payload);
-    currentProfile = await profileApi.getProfile();
+    currentProfile = await trackedProfileApi.getProfile();
   },
 
   guest: async (payload: { name?: string }): Promise<void> => {
     await authApi.guest(payload);
-    currentProfile = await profileApi.getProfile();
+    currentProfile = await trackedProfileApi.getProfile();
   },
 
   refresh: async (): Promise<void> => {
@@ -128,61 +194,35 @@ const trackedAuthApi = {
   },
 };
 
-// this connects the home page start button to backend matchmaking
-const homeMatchApi = {
+const trackedMatchApi = {
+  ...backendMatchApi,
+
   create: async (payload: {
     difficulty: string;
     rolePreference: string;
     mapVersion: string;
     mapGenerationVersion: string;
   }) => {
-    const state = await matchApi.create(payload);
+    const response = await backendMatchApi.create(payload);
 
-    currentMatchAssignedRole = state.assignedRole === "saboteur" ? "saboteur" : "courier";
-    currentMatchDifficulty = state.difficulty ?? payload.difficulty;
+    currentMatchAssignedRole = playableRoleFromValueGet(response.assignedRole);
+    currentMatchDifficulty = response.difficulty || payload.difficulty;
 
-    return {
-      matchId: String(state.matchId),
-      status: state.status,
-      assignedRole: currentMatchAssignedRole,
-    };
+    currentMatchSetupData = setupDataNormalize(response.matchId, {
+      assignedRole: response.assignedRole,
+      opponentRole: response.opponentRole,
+      rolePreference: payload.rolePreference,
+      difficulty: response.difficulty || payload.difficulty,
+      mapId: HOME_MAP_ID,
+      mapName: HOME_MAP_NAME,
+      mapVersion: response.mapVersion || payload.mapVersion,
+      mapGenerationVersion: response.mapGenerationVersion || payload.mapGenerationVersion,
+      stateVersion: response.stateVersion ?? 0,
+    });
+
+    return response;
   },
 };
-
-// this gives match pages the backend calls in the shapes they expect
-const backendMatchApi = {
-  getMatchMap: async (matchId: string | number): Promise<unknown> => {
-    // the map is generated from the match seed, the response is gzipped and cached by the browser
-    const state = await matchApi.stateGet(matchId, 0);
-
-    return mapApi.previewMapGet({ seed: state.mapSeed });
-  },
-
-  getMatchState: (matchId: string | number, knownVersion: number) => matchApi.stateGet(matchId, knownVersion),
-
-  sendCourierSteps: (matchId: string | number, stepList: { seq: number; x: number; y: number }[], lives: number) =>
-    matchApi.movesSend(matchId, stepList, lives),
-
-  placeHurdle: (matchId: string | number, hurdleType: string, tilePointList: { x: number; y: number }[], durationMs?: number) =>
-    matchApi.hurdlePlace(matchId, hurdleType, tilePointList, durationMs),
-
-  clockOffsetMsGet: () => matchApi.clockOffsetMsGet(),
-
-  getResult: (matchId: string | number): Promise<MatchResultData> => matchApi.resultGet(matchId),
-};
-
-// this leaves a match on the backend so the opponent screen ends too, failures are ignored
-async function matchLeave(matchId: string | number): Promise<void> {
-  if (!matchApi.playerTokenKnownCheck(matchId)) {
-    return;
-  }
-
-  try {
-    await matchApi.cancel(matchId);
-  } catch {
-    // the match may already be over or gone
-  }
-}
 
 async function sessionEndAndGoLanding(): Promise<void> {
   try {
@@ -195,6 +235,7 @@ async function sessionEndAndGoLanding(): Promise<void> {
     // ignore auth cleanup failure and still return to landing
   } finally {
     currentProfile = null;
+    currentMatchSetupData = null;
     goToLanding();
   }
 }
@@ -222,46 +263,25 @@ function goToAuthLoading(): void {
   );
 }
 
-function goToMatchWaiting(
-  matchId: string,
-  setupData: {
-    assignedRole: string;
-    rolePreference: string;
-    difficulty: string;
-    mapId: string;
-    mapName: string;
-    mapVersion: string;
-    mapGenerationVersion: string;
-  }
-): void {
-  currentMatchAssignedRole = setupData.assignedRole === "saboteur" ? "saboteur" : "courier";
-  currentMatchDifficulty = setupData.difficulty;
+function goToMatchWaiting(matchId: string, setupData: MatchSetupRouteData): void {
+  const waitingData = setupDataNormalize(matchId, setupData);
+
+  currentMatchSetupData = waitingData;
+  currentMatchAssignedRole = waitingData.assignedRole;
+  currentMatchDifficulty = waitingData.difficulty;
 
   void pageMount(async () => {
     const cleanup = await mountMatchWaitingPage(appRoot, {
       launchData: {
-        matchId,
-        assignedRole: setupData.assignedRole,
-        rolePreference: setupData.rolePreference,
-        difficulty: setupData.difficulty,
-        mapId: setupData.mapId,
-        mapName: setupData.mapName,
-        mapVersion: setupData.mapVersion,
-        mapGenerationVersion: setupData.mapGenerationVersion,
-        estimatedWaitSeconds: 3,
+        ...waitingData,
+        estimatedWaitSeconds: 30,
         playerName: currentPlayerNameGet(),
       },
       matchApi: {
-        getState: (waitingMatchId: string, knownVersion: number) => matchApi.stateGet(waitingMatchId, knownVersion),
-        cancelMatch: async (waitingMatchId: string) => {
-          await matchApi.cancel(waitingMatchId);
-        },
+        getState: backendMatchApi.getState,
       },
       actions: {
-        goToHome: () => {
-          void matchLeave(matchId);
-          goToHome();
-        },
+        goToHome,
         goToMatchLoading,
       },
     });
@@ -276,40 +296,35 @@ function goToMatchWaiting(
   });
 }
 
-function goToMatchLoading(loadingData: MatchWaitingPageToLoadingData | string): void {
-  const matchId = typeof loadingData === "string" ? loadingData : loadingData.matchId;
-  const opponentRole = typeof loadingData === "string" ? oppositeRoleGet(currentMatchAssignedRole) : loadingData.opponentRole;
+function goToMatchLoading(loadingData: MatchWaitingPageToLoadingData | string | number): void {
+  const matchId = typeof loadingData === "object" ? loadingData.matchId : loadingData;
 
-  if (typeof loadingData !== "string") {
+  if (typeof loadingData === "object") {
+    currentMatchSetupData = loadingData;
     currentMatchAssignedRole = loadingData.assignedRole;
     currentMatchDifficulty = loadingData.difficulty;
   }
+
+  const assignedRole = currentMatchSetupData?.assignedRole ?? currentMatchAssignedRole;
+  const opponentRole = currentMatchSetupData?.opponentRole ?? oppositeRoleGet(assignedRole);
 
   void pageMount(async () => {
     const cleanup = await mountMatchLoadingPage(appRoot, {
       matchId,
       launchData: {
-        assignedRole: currentMatchAssignedRole,
+        assignedRole,
         opponentRole,
         playerName: currentPlayerNameGet(),
         sessionType: currentSessionTypeGet(),
       },
       matchApi: backendMatchApi,
       actions: {
-        cancelSearch: () => {
-          void matchLeave(matchId);
-          goToHome();
-        },
+        cancelSearch: goToHome,
         goToMatchWaiting: (waitingMatchId) => {
-          goToMatchWaiting(String(waitingMatchId), {
-            assignedRole: currentMatchAssignedRole,
-            rolePreference: currentMatchAssignedRole,
-            difficulty: currentMatchDifficulty,
-            mapId: "neo-city",
-            mapName: "Neo City",
-            mapVersion: "v1",
-            mapGenerationVersion: "city_map_generation_v7",
-          });
+          const waitingData = matchWaitingFallbackDataGet(waitingMatchId, assignedRole, opponentRole);
+
+          currentMatchSetupData = waitingData;
+          goToMatchWaiting(String(waitingMatchId), waitingData);
         },
         goToMatchGame,
         goToDisconnected: goToMatchDisconnected,
@@ -327,11 +342,6 @@ function goToMatchLoading(loadingData: MatchWaitingPageToLoadingData | string): 
 }
 
 function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState: unknown): void {
-  // this tells the backend the map is loaded, the timer starts once both players are ready
-  void matchApi.ready(matchId).catch(() => {
-    // the backend starts the match anyway after a short wait
-  });
-
   void pageMount(async () => {
     const cleanup = await mountMatchGamePage(appRoot, {
       matchId,
@@ -343,32 +353,15 @@ function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState
       actions: {
         goToResult: goToMatchResult,
         goToDisconnected: goToMatchDisconnected,
-        leaveMatch: (leftMatchId) => {
-          void matchLeave(leftMatchId).then(() => goToMatchResult(leftMatchId));
-        },
       },
     });
 
     textSet("[data-match-player-name]", currentPlayerNameGet());
 
-    const drawButtonList = Array.from(appRoot.querySelectorAll<HTMLButtonElement>("[data-match-draw-button]"));
-
-    const onDrawClick = (): void => {
-      // the first offer waits for the opponent, an offer that answers theirs ends the match for both
-      void matchApi
-        .drawOffer(matchId)
-        .then(() => {
-          pageErrorShow(appRoot, "Draw offered. The match ends as a draw if your opponent accepts.");
-        })
-        .catch((errorObject: unknown) => {
-          pageErrorShow(appRoot, errorObject instanceof Error ? errorObject.message : "Draw offer failed");
-        });
-    };
-
-    drawButtonList.forEach((button) => button.addEventListener("click", onDrawClick));
+    const sessionCleanup = sessionButtonWire();
 
     return () => {
-      drawButtonList.forEach((button) => button.removeEventListener("click", onDrawClick));
+      sessionCleanup();
       cleanup();
     };
   });
@@ -405,10 +398,8 @@ function goToMatchDisconnected(matchId: string | number): void {
     const cleanup = await mountMatchDisconnectedPage(appRoot, {
       matchId,
       actions: {
-        retryMatch: (retryMatchId) => {
-          goToMatchLoading(String(retryMatchId));
-        },
-        goToHome: goToHome,
+        goToResult: goToMatchResult,
+        goToHome,
       },
     });
 
@@ -469,7 +460,7 @@ function goToHome(): void {
   void pageMount(async () => {
     const cleanup = await mountHomeSetupPage(appRoot, {
       profileApi: trackedProfileApi,
-      matchApi: homeMatchApi,
+      matchApi: trackedMatchApi,
       actions: {
         goToLanding,
         goToMatchWaiting,

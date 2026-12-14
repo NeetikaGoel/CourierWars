@@ -6,7 +6,6 @@ import { saboteurHurdleConfig } from "../../config/SaboteurHurdleConfig";
 
 // Imports generated city map and tile types
 import type { CityMapGenerated, CityTile } from "../../types/CityMapType";
-import type { CoordinateTilePoint } from "../../types/CoordinateType";
 
 // Imports player role values
 import { PlayerRole } from "../../types/PlayerRoleType";
@@ -16,17 +15,12 @@ import type { MatchPrototypeStateShape } from "../../types/MatchRuntimeStateType
 
 // Imports Saboteur hurdle values and result types
 import {
-  SaboteurHurdlePlacementFailureReason,
   SaboteurHurdleType,
-  type SaboteurHurdleActivationRequest,
   type SaboteurHurdlePlacementResult,
 } from "../../types/SaboteurHurdleType";
 
 // Imports placement validation rule
-import {
-  saboteurPlacementCheck,
-  saboteurPlacementTargetTileListGet,
-} from "../rules/SaboteurPlacementRules";
+import { saboteurPlacementCheck } from "../rules/SaboteurPlacementRules";
 
 // Imports active hurdle state store
 import { ActiveHurdleStateStore } from "../runtime/ActiveHurdleStateStore";
@@ -39,6 +33,9 @@ import { PointerTileInputResolver } from "./PointerTileInputResolver";
 
 // Defines optional callbacks emitted by Saboteur placement controller
 export interface SaboteurPlacementInputControllerCallback {
+  // Runs before placement is applied, backend is final authority
+  saboteurPlacementRequested?: (cityTile: CityTile, hurdleType: SaboteurHurdleType, requestedDurationMs: number) => Promise<boolean>;
+
   // Runs when selected hurdle type changes
   saboteurHurdleSelected?: (hurdleType: SaboteurHurdleType) => void;
 
@@ -47,12 +44,6 @@ export interface SaboteurPlacementInputControllerCallback {
 
   // Runs when placement activation succeeds
   saboteurPlacementActivated?: (cityTile: CityTile, hurdleType: SaboteurHurdleType) => void;
-
-  // Runs instead of local activation in an online match, the backend decides and the next state shows the hurdle
-  saboteurPlacementRequested?: (hurdleType: SaboteurHurdleType, tilePointList: CoordinateTilePoint[]) => void;
-
-  // Runs in an online match when a map click picks the target tile for the Activate button
-  saboteurTileSelected?: (cityTile: CityTile, placementResult: SaboteurHurdlePlacementResult) => void;
 }
 
 // Handles Saboteur hurdle selection and placement input
@@ -103,23 +94,22 @@ export class SaboteurPlacementInputController {
   private hurdleKeyMovingBarrier?: Phaser.Input.Keyboard.Key;
 
   // Stores key for security checkpoint
-    private hurdleKeySecurityCheckpoint?: Phaser.Input.Keyboard.Key;
+  private hurdleKeySecurityCheckpoint?: Phaser.Input.Keyboard.Key;
 
-    // Activates the selected hurdle on the selected tile in an online match
-    private hurdleKeyActivateSpace?: Phaser.Input.Keyboard.Key;
-    private hurdleKeyActivateEnter?: Phaser.Input.Keyboard.Key;
-    
-    // Stores whether pointer press started for possible placement
-    private placementPointerPressActive = false;
-  
-    // Stores pointer x coordinate when press started
-    private placementPointerStartX = 0;
-  
-    // Stores pointer y coordinate when press started
-    private placementPointerStartY = 0;
-  
-    // Stores maximum movement allowed to still count as a click
-    private readonly placementPointerClickDistanceMaxPixels = 5;
+  // Stores whether pointer press started for possible placement
+  private placementPointerPressActive = false;
+
+  // Stores pointer x coordinate when press started
+  private placementPointerStartX = 0;
+
+  // Stores pointer y coordinate when press started
+  private placementPointerStartY = 0;
+
+  // Stores maximum movement allowed to still count as a click
+  private readonly placementPointerClickDistanceMaxPixels = 5;
+
+  // Stores whether placement request is currently waiting for backend
+  private placementRequestPending = false;
 
   // Creates Saboteur placement input controller
   constructor(
@@ -143,10 +133,10 @@ export class SaboteurPlacementInputController {
     // Stores pointer tile resolver reference
     this.pointerTileInputResolver = pointerTileInputResolver;
 
-    // Stores traffic signal state store reference
+    // Stores traffic signal store reference
     this.trafficSignalStateStore = trafficSignalStateStore;
 
-    // Stores active hurdle state store reference
+    // Stores active hurdle store reference
     this.activeHurdleStateStore = activeHurdleStateStore;
 
     // Stores optional callbacks
@@ -193,10 +183,6 @@ export class SaboteurPlacementInputController {
 
     // Creates key for security checkpoint
     this.hurdleKeySecurityCheckpoint = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.NINE);
-
-    // Space and Enter place the selected hurdle, the same as the Activate Hurdle button
-    this.hurdleKeyActivateSpace = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false);
-    this.hurdleKeyActivateEnter = this.scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER, false);
   }
 
   // Sets up pointer click placement
@@ -275,7 +261,7 @@ export class SaboteurPlacementInputController {
       const cityTile = this.pointerTileInputResolver.pointerTileFromPointerGet(pointer);
 
       // Handles tile click
-      this.saboteurPlacementTileClickHandle(cityTile);
+      void this.saboteurPlacementTileClickHandle(cityTile);
     });
 
     // Clears placement press when pointer leaves canvas
@@ -342,13 +328,6 @@ export class SaboteurPlacementInputController {
     }
 
     // Selects security checkpoint
-    const activateSpacePressed = this.hurdleKeyActivateSpace && Phaser.Input.Keyboard.JustDown(this.hurdleKeyActivateSpace);
-    const activateEnterPressed = this.hurdleKeyActivateEnter && Phaser.Input.Keyboard.JustDown(this.hurdleKeyActivateEnter);
-
-    if ((activateSpacePressed || activateEnterPressed) && this.callback.saboteurPlacementRequested) {
-      this.saboteurPlacementSelectedActivate();
-    }
-
     if (this.hurdleKeySecurityCheckpoint && Phaser.Input.Keyboard.JustDown(this.hurdleKeySecurityCheckpoint)) {
       // Updates selected hurdle
       this.saboteurPlacementHurdleSelect(SaboteurHurdleType.SecurityCheckpoint);
@@ -365,15 +344,15 @@ export class SaboteurPlacementInputController {
   }
 
   // Handles Saboteur tile click
-  saboteurPlacementTileClickHandle(cityTile: CityTile | undefined): void {
-    // In an online match a click only picks the target tile, Activate Hurdle places it
-    if (this.callback.saboteurPlacementRequested) {
-      this.saboteurPlacementTileSelect(cityTile);
+  async saboteurPlacementTileClickHandle(cityTile: CityTile | undefined): Promise<void> {
+    // Stops duplicate placement request while backend is pending
+    if (this.placementRequestPending) {
+      // Ends duplicate click
       return;
     }
 
     // Tries to activate selected hurdle
-    const placementResult = this.saboteurPlacementActivationTry(cityTile);
+    const placementResult = await this.saboteurPlacementActivationTry(cityTile);
 
     // Emits rejection callback when placement fails
     if (!placementResult.valid) {
@@ -383,62 +362,14 @@ export class SaboteurPlacementInputController {
   }
 
   // Tries to activate selected hurdle on tile
-  // Picks the target tile and reports whether the selected hurdle can go there right now
-  saboteurPlacementTileSelect(cityTile: CityTile | undefined): void {
-    if (!cityTile) {
-      return;
-    }
-
-    this.saboteurPlacementRuntimeStateSync();
-    this.matchPrototypeState.tileInteraction.tilePointSelected = { x: cityTile.x, y: cityTile.y };
-
-    const placementResult = saboteurPlacementCheck({
-      cityMapGenerated: this.cityMapGenerated,
-      cityZoneList: this.cityMapGenerated.zoneList,
-      cityTile,
-      hurdleType: this.matchPrototypeState.saboteur.hurdleTypeSelected,
-      matchPrototypeState: this.matchPrototypeState,
-      currentTimeMs: this.scene.time.now,
-    });
-
-    this.callback.saboteurTileSelected?.(cityTile, placementResult);
-  }
-
-  // Places the selected hurdle on the selected tile, used by the Activate Hurdle button and Space or Enter
-  saboteurPlacementSelectedActivate(): SaboteurHurdlePlacementResult {
-    const tilePointSelected = this.matchPrototypeState.tileInteraction.tilePointSelected;
-    const cityTile = tilePointSelected
-      ? this.cityMapGenerated.tileRows[tilePointSelected.y]?.[tilePointSelected.x]
-      : undefined;
-
-    if (!cityTile) {
-      const placementResult: SaboteurHurdlePlacementResult = {
-        valid: false,
-        failureReason: SaboteurHurdlePlacementFailureReason.TileMissing,
-        message: "Click a road tile on the map first",
-      };
-
-      this.callback.saboteurPlacementRejected?.(placementResult);
-      return placementResult;
-    }
-
-    const placementResult = this.saboteurPlacementActivationTry(cityTile);
-
-    if (!placementResult.valid) {
-      this.callback.saboteurPlacementRejected?.(placementResult);
-    }
-
-    return placementResult;
-  }
-
-  saboteurPlacementActivationTry(cityTile: CityTile | undefined): SaboteurHurdlePlacementResult {
+  async saboteurPlacementActivationTry(cityTile: CityTile | undefined): Promise<SaboteurHurdlePlacementResult> {
     // Synchronizes match state from runtime stores before validation
     this.saboteurPlacementRuntimeStateSync();
 
     // Stores selected hurdle type
     const hurdleType = this.matchPrototypeState.saboteur.hurdleTypeSelected;
 
-    // Validates placement
+    // Validates placement locally before backend request
     const placementResult = saboteurPlacementCheck({
       // Stores generated city map
       cityMapGenerated: this.cityMapGenerated,
@@ -456,7 +387,7 @@ export class SaboteurPlacementInputController {
       matchPrototypeState: this.matchPrototypeState,
 
       // Stores current time
-      currentTimeMs: this.scene.time.now,
+      currentTimeMs: Date.now(),
     });
 
     // Returns failure when placement is invalid
@@ -468,108 +399,53 @@ export class SaboteurPlacementInputController {
       return placementResult;
     }
 
-    // Confirms valid placement
-    this.saboteurPlacementConfirm(cityTile!, hurdleType);
+    // Confirms placement through backend
+    const accepted = await this.saboteurPlacementConfirm(cityTile!, hurdleType);
+
+    if (!accepted) {
+      return {
+        valid: false,
+        message: "Backend rejected hurdle placement",
+      };
+    }
 
     // Returns valid placement result
     return placementResult;
   }
 
-  // Confirms and applies valid Saboteur placement
-  // Confirms and applies valid Saboteur placement
-  saboteurPlacementConfirm(cityTile: CityTile, hurdleType: SaboteurHurdleType): void {
-    // Sends the anchor tile first and then the road width tiles so both players block the same tiles
-    if (this.callback.saboteurPlacementRequested) {
-      const targetTileList =
-        hurdleType === SaboteurHurdleType.RedTrafficLight
-          ? [cityTile]
-          : saboteurPlacementTargetTileListGet(this.cityMapGenerated, cityTile, hurdleType);
-      const tilePointList = [cityTile, ...targetTileList.filter((targetTile) => targetTile !== cityTile)].map(
-        (targetTile) => ({ x: targetTile.x, y: targetTile.y })
-      );
-
-      this.matchPrototypeState.tileInteraction.tilePointSelected = { x: cityTile.x, y: cityTile.y };
-      this.callback.saboteurPlacementRequested(hurdleType, tilePointList);
-
-      return;
-    }
-
+  // Confirms and applies valid Saboteur placement through backend
+  async saboteurPlacementConfirm(cityTile: CityTile, hurdleType: SaboteurHurdleType): Promise<boolean> {
     // Stores hurdle config
     const hurdleConfig = saboteurHurdleConfig.hurdle[hurdleType];
 
     // Stores activation duration
     const durationMs = hurdleConfig.durationMsDefault;
 
-    // Stores current scene time
-    const currentTimeMs = this.scene.time.now;
+    // Marks placement request pending
+    this.placementRequestPending = true;
 
-    // Activates red traffic signal when selected
-    if (hurdleType === SaboteurHurdleType.RedTrafficLight && cityTile.trafficSignalId) {
-      this.trafficSignalStateStore.trafficSignalRedActivate(
-        cityTile.trafficSignalId,
-        currentTimeMs,
-        durationMs
-      );
+    try {
+      // Sends placement request to backend authority
+      const accepted = await this.callback.saboteurPlacementRequested?.(cityTile, hurdleType, durationMs);
 
-      this.activeHurdleStateStore.activeHurdleActivate(
-        {
-          hurdleType,
-          tilePoint: {
-            x: cityTile.x,
-            y: cityTile.y,
-          },
-          currentTimeMs,
-          requestedDurationMs: durationMs,
-        },
-        durationMs,
-        cityTile.trafficSignalId
-      );
-    }
-
-    // Activates non signal hurdles across every target tile in the road section
-    if (hurdleType !== SaboteurHurdleType.RedTrafficLight) {
-      const targetTileList = saboteurPlacementTargetTileListGet(
-        this.cityMapGenerated,
-        cityTile,
-        hurdleType
-      );
-
-      for (const targetTile of targetTileList) {
-        const activationRequest: SaboteurHurdleActivationRequest = {
-          hurdleType,
-          tilePoint: {
-            x: targetTile.x,
-            y: targetTile.y,
-          },
-          currentTimeMs,
-          requestedDurationMs: durationMs,
-        };
-
-        this.activeHurdleStateStore.activeHurdleActivate(activationRequest, durationMs);
+      if (!accepted) {
+        return false;
       }
+
+      // Stores selected tile point after backend accepted
+      this.matchPrototypeState.tileInteraction.tilePointSelected = {
+        x: cityTile.x,
+        y: cityTile.y,
+      };
+
+      // Emits activation callback
+      this.callback.saboteurPlacementActivated?.(cityTile, hurdleType);
+
+      return true;
+    } finally {
+      // Releases placement request pending flag
+      this.placementRequestPending = false;
     }
-
-    // Reduces Saboteur energy only once for one placement action
-    this.matchPrototypeState.saboteur.energyCurrent = Math.max(
-      0,
-      this.matchPrototypeState.saboteur.energyCurrent - hurdleConfig.energyCost
-    );
-
-    // Stores cooldown end time only once for one placement action
-    this.matchPrototypeState.saboteur.hurdleCooldownUntilMsByType[hurdleType] =
-      currentTimeMs + hurdleConfig.cooldownMs;
-
-    // Synchronizes match state after activation
-    this.saboteurPlacementRuntimeStateSync();
-
-    // Stores selected tile point
-    this.matchPrototypeState.tileInteraction.tilePointSelected = {
-      x: cityTile.x,
-      y: cityTile.y,
-    };
-
-    // Emits activation callback
-    this.callback.saboteurPlacementActivated?.(cityTile, hurdleType);
   }
 
   // Synchronizes match state references from runtime stores

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1); 
 
+require_once __DIR__ . '/EnvironmentConfig.php';
+
 //this is for CSRF token configuration
 class CsrfConfig
 {
@@ -33,7 +35,7 @@ class CsrfConfig
 
     public static function secureCookieEnabled(): bool // this tells if CSRF cookie should be Secure
     {
-        return getenv('CSRF_COOKIE_SECURE') !== 'false'; // this defaults to secure cookies unless disabled locally -- only sent over https
+        return EnvironmentConfig::value('CSRF_COOKIE_SECURE') !== 'false'; // this defaults to secure cookies unless disabled locally -- only sent over https
     }
 
     //to tell if csrf cookie is httponly or not, which should return false so frontend can read and send the token name in header

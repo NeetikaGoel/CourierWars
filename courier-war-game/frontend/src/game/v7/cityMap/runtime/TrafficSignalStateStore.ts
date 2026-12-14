@@ -17,6 +17,12 @@ export class TrafficSignalStateStore {
     this.trafficSignalStateInitialize(trafficSignalList);
   }
 
+  // Replaces traffic signal lookup from backend state
+  trafficSignalStateByIdSet(trafficSignalStateById: TrafficSignalRuntimeStateByIdMap): void {
+    // Stores backend-authoritative traffic signal runtime state
+    this.trafficSignalStateById = { ...trafficSignalStateById };
+  }
+
   // Initializes all traffic signals as green
   trafficSignalStateInitialize(trafficSignalList: TrafficSignalGenerated[]): void {
     // Clears previous traffic signal states
@@ -139,22 +145,6 @@ export class TrafficSignalStateStore {
   }
 
   // Clears all signal states
-  // Resets every signal to green and turns the given signals red until their local expiry time
-  trafficSignalRedReplace(redUntilMsBySignalId: Record<string, number>): void {
-    for (const trafficSignalState of Object.values(this.trafficSignalStateById)) {
-      const redUntilMs = redUntilMsBySignalId[trafficSignalState.signalId];
-
-      if (redUntilMs === undefined) {
-        this.trafficSignalGreenRestore(trafficSignalState.signalId);
-        continue;
-      }
-
-      trafficSignalState.stateName = TrafficSignalStateName.Red;
-      trafficSignalState.redUntilMs = redUntilMs;
-      trafficSignalState.activatedBySaboteur = true;
-    }
-  }
-
   trafficSignalStateClear(): void {
     // Resets state lookup to empty object
     this.trafficSignalStateById = {};

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/EnvironmentConfig.php';
+
 class JwtConfig
 {
     public const JWT_ALGORITHM = 'HS256'; // selected jwt signing algorithm
@@ -32,19 +34,19 @@ class JwtConfig
     //for returning jwt issuer
     public static function issuer(): string
     {
-        return getenv('JWT_ISSUER') ?: self::JWT_ISSUER_DEFAULT;
+        return EnvironmentConfig::value('JWT_ISSUER') ?: self::JWT_ISSUER_DEFAULT;
     }
 
     //for returning jwt audience
     public static function audience(): string
     {
-        return getenv('JWT_AUDIENCE') ?: self::JWT_AUDIENCE_DEFAULT;
+        return EnvironmentConfig::value('JWT_AUDIENCE') ?: self::JWT_AUDIENCE_DEFAULT;
     }
 
     //for returning hs256 signing secret
     public static function secret(): string
     {
-        return getenv('JWT_SECRET') ?: self::JWT_SECRET_DEFAULT; // this must be set outside source code
+        return EnvironmentConfig::value('JWT_SECRET') ?: self::JWT_SECRET_DEFAULT; // this must be set outside source code
     }
 
     //access token expiry
@@ -62,7 +64,7 @@ class JwtConfig
     //to tell if secure cookies need to be used or not 
     public static function secureCookieEnabled(): bool
     {
-        return getenv('JWT_COOKIE_SECURE') !== 'false'; // set JWT_COOKIE_SECURE=false for local http testing
+        return EnvironmentConfig::value('JWT_COOKIE_SECURE') !== 'false'; // set JWT_COOKIE_SECURE=false for local http testing
     }
 
     //to tell if auth cookies are httponly or not
