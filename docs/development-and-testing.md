@@ -9,7 +9,7 @@
 
 ## Main app startup
 
-The simplest way is the run file in the repository root: `run-windows.cmd` (double-click, or `.\run-windows.cmd`) or `bash run-linux.sh`. See [RUN.md](../RUN.md). On the first run, the runner creates `.env` (Windows opens it in Notepad; Linux asks for the password without echoing it). It then calls `start-all.sh`, and it also has `check`, `test`, `screenshots` and `stop-cache` commands. `run-windows.cmd` finds Git Bash (not WSL) and runs `run-linux.sh` with it, so both systems share one set of steps.
+The simplest way is the run file in the repository root: `run-windows.cmd` (double-click, or `.\run-windows.cmd`) or `bash run-linux.sh`. See [RUN.md](../RUN.md). On the first run, the runner creates `.env` (Windows opens it in Notepad; Linux asks for the password without echoing it). It then calls `start-all.sh`, and it also has `check`, `test`, `screenshots` and `stop-cache` commands. If port 8000 or 5173 (on 127.0.0.1) is taken, `start-all.sh` names the process and asks `Stop it and continue? [y/N]` before touching anything. Set `COURIER_FREE_PORTS=yes` or `=no` to answer without a prompt. `run-windows.cmd` finds Git Bash (not WSL) and runs `run-linux.sh` with it, so both systems share one set of steps.
 
 To run the scripts directly, run them from `courier-war-game/` (or invoke them from its `scripts/` directory):
 

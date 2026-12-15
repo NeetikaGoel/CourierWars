@@ -4,8 +4,11 @@ There is one run file per system, in the repository root:
 
 | System | Run file | Quickest way to run it |
 | --- | --- | --- |
-| Windows | [`run-windows.cmd`](run-windows.cmd) | Double-click it, or type `.\run-windows.cmd` in a terminal |
+| Windows | [`run-windows.cmd`](run-windows.cmd) | Double-click it in **File Explorer**, or type `.\run-windows.cmd` in PowerShell / Command Prompt |
+| Windows, in Git Bash | same file | `./run-windows.cmd`, or `bash run-linux.sh` (does exactly the same) |
 | Linux / macOS | [`run-linux.sh`](run-linux.sh) | `bash run-linux.sh` |
+
+**In VS Code**, double-clicking a file only opens it for editing. To run it, open the terminal with **Ctrl+`** (Terminal → New Terminal) and type `.\run-windows.cmd` (PowerShell) or `bash run-linux.sh` (Git Bash).
 
 With no extra word, both files start the whole game. Add one word to do something else:
 
@@ -42,8 +45,9 @@ With no extra word, both files start the whole game. Add one word to do somethin
    ```
 
 4. **First run only:** Notepad opens `courier-war-game\.env`. Type your MySQL password between the quotes on the line `DB_PASSWORD=''`, save, and close Notepad; the start continues by itself. This file stays on your computer and is never committed.
-5. **Wait** for `Open http://127.0.0.1:5173/` in the window. The browser opens the game. Keep the window open while you play.
-6. **Stop** with **Ctrl+C** in that window (answer `Y` if asked "Terminate batch job?").
+5. **If a port is busy**, the run tells you which program is using it and asks `Stop it and continue? [y/N]`. Type `y` and Enter to stop that program and carry on. Press Enter (or `n`) to stop the run without changing anything. This usually happens when the game is already running in another window.
+6. **Wait** for `Open http://127.0.0.1:5173/` in the window. The browser opens the game. Keep the window open while you play.
+7. **Stop** with **Ctrl+C** in that window (answer `Y` if asked "Terminate batch job?").
 
 ## Linux / macOS, step by step
 
@@ -66,8 +70,9 @@ With no extra word, both files start the whole game. Add one word to do somethin
    - The script asks for a MySQL password; the typing is hidden. Press Enter for none. It is saved in `courier-war-game/.env`, which is never committed.
    - If PHP, Node.js or MySQL/MariaDB are missing, the script lists them and offers to install them (Fedora, Ubuntu/Debian, Arch, or Homebrew on macOS). This step needs `sudo`.
    - On a new database server, the installer sets the `root` account to the password you typed.
-4. **Wait** for `Open http://127.0.0.1:5173/`. The browser usually opens by itself; if not, open that address. Keep the terminal open while you play.
-5. **Stop** with **Ctrl+C**.
+4. **If a port is busy**, it shows the program using it and asks `Stop it and continue? [y/N]`: `y` stops that program and continues, Enter or `n` stops the run and changes nothing.
+5. **Wait** for `Open http://127.0.0.1:5173/`. The browser usually opens by itself; if not, open that address. Keep the terminal open while you play.
+6. **Stop** with **Ctrl+C**.
 
 ## Play a match
 
@@ -90,7 +95,7 @@ Common cases:
 
 | What you see | Fix |
 | --- | --- |
-| "Port 8000 is already occupied" or "Port 5173 is already occupied" | The game is already running in another window. Use that window, or press Ctrl+C there first. |
+| `Port 8000 (or 5173) is needed ... Stop it and continue? [y/N]` | Another copy of the game (or another program) is using the port. Answer `y` to stop it and start fresh, or `n` and use the copy that is already running. Only the IPv4 address `127.0.0.1` is checked, so a different app on `[::1]:5173` is left alone. |
 | Database check fails, or "MySQL login failed" | Fix `DB_PASSWORD` in `courier-war-game/.env`, and make sure the MySQL service is running. On Windows: Win+R → `services.msc` → MySQL → Start. |
 | "Git Bash was not found" (Windows) | Install Git for Windows, then run the file again. |
 | Two windows never find each other in matchmaking | Both must pick the same difficulty, and the roles must fit together: Courier with Saboteur, or Any with either. |

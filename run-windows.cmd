@@ -9,7 +9,9 @@ rem   run-windows.cmd screenshots   play two bot matches and refresh docs\screen
 rem   run-windows.cmd stop-cache    stop the background cache server
 rem   run-windows.cmd help          show this list
 rem
-rem In PowerShell, type .\run-windows.cmd instead. The steps themselves live in run-linux.sh;
+rem In PowerShell, type .\run-windows.cmd instead; in Git Bash, ./run-windows.cmd (or bash run-linux.sh).
+rem In VS Code, double-clicking only opens this file: open the terminal (Ctrl+`) and type .\run-windows.cmd.
+rem The steps themselves live in run-linux.sh;
 rem this file finds Git Bash and runs that same script with it.
 setlocal EnableExtensions
 cd /d "%~dp0"
@@ -43,7 +45,7 @@ set "COURIER_RUNNER=run-windows.cmd"
 set "RUN_EXIT=%ERRORLEVEL%"
 
 :finish
-rem Keep the window open after a double-click so the output can be read.
+rem Keep the window open after a double-click so the output can be read (set COURIER_NO_PAUSE=1 to skip the pause).
 echo.
-pause
+if not defined COURIER_NO_PAUSE pause
 endlocal & exit /b %RUN_EXIT%

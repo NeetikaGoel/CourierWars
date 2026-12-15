@@ -106,7 +106,7 @@ cd ..
 | Cache check returns `401` | The `X-API-Key` does not match the local cache server key. Use the same `CACHE_SERVER_API_KEY` value for both services. |
 | API health fails / port `8000` is closed | In a separate Git Bash window, run `cd courier-war-game && bash scripts/start-backend.sh`; check the terminal for PHP errors. |
 | Frontend opens but `/api/v1/health` fails | Confirm the API health check succeeds on port `8000`; Vite proxies `/api` to that address. |
-| Port is already in use | Use the `netstat` output to identify the listener. Stop the old app instance before starting another. |
+| Port is already in use | `start-all.sh` names the program on port 8000 or 5173 and asks `Stop it and continue? [y/N]`. Answer `y` to stop it, or `n` to leave it. For other ports, use the `netstat` output to find the listener. |
 | Map bootstrap fails | Confirm the cache check succeeds, then from `courier-war-game` run `php backend/scripts/bootstrap-cache.php 1`. |
 
 The cache is in memory. Restarting it clears sessions, queued matches, maps, and active matches; run `start-all.sh` again so it bootstraps a fresh map.

@@ -72,6 +72,82 @@ port_is_open() {
     php -r '$socket = @fsockopen($argv[1], (int)$argv[2], $errno, $error, 1); if ($socket) { fclose($socket); exit(0); } exit(1);' "$1" "$2" >/dev/null 2>&1
 }
 
+# PIDs listening on 127.0.0.1:PORT or 0.0.0.0:PORT. IPv4 only, like port_is_open, so another
+# app on [::1] with the same port number is never listed or stopped.
+port_listener_pids() {
+    local port="$1"
+    if (( IS_WINDOWS )); then
+        netstat -ano -p tcp 2>/dev/null | tr -d '\r' \
+            | awk -v suffix=":$port" '$1 == "TCP" && $4 == "LISTENING" && ($2 == "127.0.0.1" suffix || $2 == "0.0.0.0" suffix) { print $5 }' \
+            | sort -u || true
+    elif command -v ss >/dev/null 2>&1; then
+        ss -ltnpH 2>/dev/null | awk -v suffix=":$port" '$4 == "127.0.0.1" suffix || $4 == "0.0.0.0" suffix || $4 == "*" suffix' \
+            | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u || true
+    elif command -v lsof >/dev/null 2>&1; then
+        lsof -nP -i4TCP:"$port" -sTCP:LISTEN -t 2>/dev/null | sort -u || true
+    fi
+}
+
+# one line naming the process, so the user knows what they agree to stop
+process_describe() {
+    local pid="$1" text=""
+    if (( IS_WINDOWS )); then
+        text="$(powershell.exe -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=$pid').CommandLine" 2>/dev/null | tr -d '\r' | head -n 1 || true)"
+        [[ -n "$text" ]] || text="$(tasklist //FI "PID eq $pid" //FO CSV //NH 2>/dev/null | tr -d '\r' | cut -d, -f1 | tr -d '"' || true)"
+    else
+        text="$(ps -p "$pid" -o args= 2>/dev/null || true)"
+    fi
+    printf '%s' "${text:0:150}"
+}
+
+process_stop() {
+    local pid="$1"
+    if (( IS_WINDOWS )); then
+        taskkill //PID "$pid" //F >/dev/null 2>&1 || true
+        return 0
+    fi
+    kill "$pid" 2>/dev/null || true
+    for attempt in {1..10}; do
+        kill -0 "$pid" 2>/dev/null || return 0
+        sleep 0.3
+    done
+    kill -9 "$pid" 2>/dev/null || true
+}
+
+# If PORT is taken, show the process and ask before stopping it. Answering anything but yes stops
+# this script without touching anything. COURIER_FREE_PORTS=yes or =no answers without asking.
+port_free_or_ask() {
+    local port="$1" label="$2" pids answer=""
+    port_is_open 127.0.0.1 "$port" || return 0
+    pids="$(port_listener_pids "$port")"
+    [[ -n "$pids" ]] || fail "Port $port ($label) is in use, but the process using it could not be identified. Close it yourself, then run again."
+    info "Port $port is needed for the $label, but this program is already using it:"
+    for pid in $pids; do
+        printf '    PID %s  %s\n' "$pid" "$(process_describe "$pid")"
+    done
+    if [[ -n "${COURIER_FREE_PORTS:-}" ]]; then
+        answer="$COURIER_FREE_PORTS"
+        printf 'Stop it and continue? [y/N] %s (from COURIER_FREE_PORTS)\n' "$answer"
+    else
+        read -r -p "Stop it and continue? [y/N] " answer || answer=""
+    fi
+    case "$answer" in
+        y|Y|yes|Yes|YES) ;;
+        *) fail "Nothing was stopped. Port $port is still in use, so the game was not started. Close that program, or run again and answer y." ;;
+    esac
+    for pid in $pids; do
+        process_stop "$pid"
+    done
+    for attempt in {1..20}; do
+        if ! port_is_open 127.0.0.1 "$port"; then
+            info "Stopped PID $(echo $pids). Port $port is free."
+            return 0
+        fi
+        sleep 0.25
+    done
+    fail "Port $port is still in use after stopping PID $(echo $pids). Close it yourself, then run again."
+}
+
 cache_http_code() {
     curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
         --max-time 2 -H "X-API-Key: $CACHE_SERVER_API_KEY" \
@@ -196,6 +272,10 @@ if [[ ! ${DB_PASSWORD+x} ]]; then
         || fail "Could not read the database password setting through DatabaseConfig.php."
 fi
 export DB_PASSWORD
+
+info "Checking that port 8000 (PHP API) and port 5173 (game website) are free."
+port_free_or_ask 8000 "PHP API"
+port_free_or_ask 5173 "game website (Vite)"
 
 info "Step 2/7: Connecting to MySQL and preparing the database."
 if ! port_is_open "$DB_HOST" "$DB_PORT"; then
