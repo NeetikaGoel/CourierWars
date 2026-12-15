@@ -1,0 +1,273 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #1f2933;
+}
+
+body.viewer-page {
+  overflow: hidden;
+  background: #cfe3ea;
+}
+
+#cityCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#cityCanvas.dragging {
+  cursor: grabbing;
+}
+
+.panel {
+  position: fixed;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(31, 41, 51, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+body.night .panel {
+  background: rgba(17, 24, 45, 0.88);
+  color: #e5ecf5;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.toolbar {
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 14px;
+}
+
+.toolbar h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toolbar h1 span {
+  font-weight: 400;
+  opacity: 0.65;
+}
+
+.toolbar .spacer {
+  flex: 1;
+}
+
+.toolbar select,
+.toolbar button {
+  font: inherit;
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(31, 41, 51, 0.25);
+  background: #ffffff;
+  color: #1f2933;
+  cursor: pointer;
+}
+
+.toolbar button:hover,
+.toolbar select:hover {
+  border-color: #2e6fd0;
+}
+
+.toolbar button.active {
+  background: #1f2933;
+  color: #ffffff;
+}
+
+body.night .toolbar button.active {
+  background: #ffd56e;
+  color: #111827;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolbar a {
+  font-size: 13px;
+  color: inherit;
+}
+
+.legend {
+  left: 12px;
+  bottom: 12px;
+  width: 250px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.legend h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.legend p {
+  margin: 8px 0 0;
+  opacity: 0.75;
+  line-height: 1.4;
+}
+
+.minimap {
+  right: 12px;
+  bottom: 12px;
+  padding: 8px;
+}
+
+.minimap canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+.stats {
+  right: 12px;
+  top: 76px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  min-width: 170px;
+}
+
+.tooltip {
+  pointer-events: none;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  display: none;
+  max-width: 260px;
+  z-index: 5;
+}
+
+.loading {
+  inset: 0;
+  margin: auto;
+  width: 300px;
+  height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+}
+
+.loading.error {
+  width: 460px;
+  height: auto;
+  padding: 16px;
+  color: #b42318;
+}
+
+/* asset gallery */
+
+body.gallery-page {
+  background: #eef3f5;
+  padding: 24px 32px 48px;
+}
+
+body.gallery-page.gallery-night {
+  background: #121a33;
+  color: #e5ecf5;
+}
+
+.gallery-header h1 {
+  margin: 0 0 4px;
+}
+
+.gallery-header p {
+  margin: 0 0 12px;
+  opacity: 0.8;
+}
+
+.gallery-header a {
+  color: inherit;
+}
+
+#gallery h2 {
+  margin: 28px 0 10px;
+  font-size: 18px;
+}
+
+#gallery h2 span {
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gallery-grid figure {
+  margin: 0;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 130px;
+}
+
+.gallery-night .gallery-grid figure {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.gallery-grid figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.gallery-grid figcaption code {
+  font-size: 10px;
+  opacity: 0.6;
+}

@@ -12,6 +12,7 @@ This page lists every document in the repository, what it is for, and the order 
 | **Review the code and architecture** | [architecture.md](docs/architecture.md) → [gameplay-and-map.md](docs/gameplay-and-map.md) (rules engine, map) → [development-and-testing.md](docs/development-and-testing.md) → [known-issues-and-validation.md](docs/known-issues-and-validation.md) |
 | **Change the balance** | [gameplay-and-map.md: Balance tuning](docs/gameplay-and-map.md#balance-tuning) → the config files listed below → re-run the simulator |
 | **Work on the cache server** | [its README](SimpleCachingServer/Project/Backend/README.md) → [SimpleCachingServer/CLAUDE.md](SimpleCachingServer/CLAUDE.md) → [repo map](SimpleCachingServer/context/REPO_MAP.md) → [cache-server notes](docs/notes/README.md#simplecachingserver) |
+| **See the new isometric city map (preview)** | [courier-war-city-map/README.md](courier-war-city-map/README.md), then open `courier-war-city-map/index.html` |
 | **See how the project evolved** | [prototypes-and-history.md](docs/prototypes-and-history.md) → [learning notes](docs/notes/README.md) |
 
 ## Reference documents (current)
@@ -46,6 +47,15 @@ These describe the project as it is now. They are updated whenever the code chan
 | [context/REPO_MAP.md](SimpleCachingServer/context/REPO_MAP.md) | Which area document to open for each kind of task |
 | [context/areas/](SimpleCachingServer/context/areas/) | One short page per area: runtime, routing, controllers, cache core, HTTP, auth, utilities, tests, docs index |
 | [simple_caching_server_requirements.txt](SimpleCachingServer/simple_caching_server_requirements.txt) | The original requirements |
+
+## City map preview (courier-war-city-map)
+
+A standalone isometric city with hand-made SVG assets, built from the backend map generator's output. Not used by the game yet.
+
+| Document | What is in it |
+| --- | --- |
+| [README.md](courier-war-city-map/README.md) | Screenshots, how to open it, controls, what is real vs decoration, how to change assets, merge plan |
+| [index.html](courier-war-city-map/index.html), [assets.html](courier-war-city-map/assets.html) | The map viewer and the asset gallery (open directly in a browser) |
 
 ## Prototype (courier-war-poc)
 

@@ -4,6 +4,7 @@
 
 - `courier-war-game/` is the integrated application: Vite/TypeScript frontend, PHP API, SQL schema, and client for the cache service. Use this for product features unless the request names another folder.
 - `courier-war-poc/courier-war-poc/` is a standalone Phaser/Vite experiment with multiple generations (`src/game/v1` through `v8`). It has no backend integration or test runner. V7 contains the broad random-map/gameplay prototype; V8 is a deterministic hand-authored 96 x 96 map experiment reusing V7 renderer systems. The V8 README describes the intent.
+- `courier-war-city-map/` is a standalone isometric city preview: plain browser scripts and generated SVG assets that draw the backend generator's maps (exported by `tools/export-maps.php`) as a detailed city with districts, traffic and a night mode. The game does not use it yet; its README lists the merge plan.
 - `SimpleCachingServer/Project/Backend/` is a separate PHP socket server exposing an authenticated JSON cache API. `courier-war-game/scripts/start-cache-server.sh` starts it from the sibling path. The Courier War backend talks to it through `backend/cache/CacheServerClient.php`.
 
 ## Prototype notes

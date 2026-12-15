@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Courier War city map</title>
+  <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body class="viewer-page">
+  <canvas id="cityCanvas" aria-label="Isometric city map"></canvas>
+
+  <header class="panel toolbar" id="toolbar">
+    <h1>Courier War <span>city map preview</span></h1>
+    <label class="toggle">Map
+      <select id="mapSelect" title="Each map is the game's own generator output for one seed"></select>
+    </label>
+    <button type="button" id="nightButton" title="Day or night (N)">Night</button>
+    <label class="toggle"><input type="checkbox" id="trafficToggle" checked> Traffic</label>
+    <label class="toggle"><input type="checkbox" id="featuresToggle" checked> Game routes</label>
+    <label class="toggle"><input type="checkbox" id="gridToggle"> Grid</label>
+    <span class="spacer"></span>
+    <button type="button" id="zoomOutButton" title="Zoom out (-)">−</button>
+    <button type="button" id="zoomInButton" title="Zoom in (+)">+</button>
+    <button type="button" id="fitButton" title="Show the whole city (F)">Whole city</button>
+    <button type="button" id="startButton" title="Go to the courier start (S)">Start</button>
+    <button type="button" id="deliveryButton" title="Go to the delivery point (D)">Delivery</button>
+    <a href="assets.html" target="_blank" rel="noopener">Assets</a>
+  </header>
+
+  <aside class="panel stats" id="stats"></aside>
+
+  <aside class="panel legend" id="legend">
+    <h2>Legend</h2>
+    <ul>
+      <li><span class="swatch" style="background:#7f8da0"></span>Downtown</li>
+      <li><span class="swatch" style="background:#b79f86"></span>Midtown</li>
+      <li><span class="swatch" style="background:#c9a98c"></span>Residential</li>
+      <li><span class="swatch" style="background:#9a8f84"></span>Industrial</li>
+      <li><span class="swatch" style="background:#43474f"></span>Avenue / road</li>
+      <li><span class="swatch" style="background:#6fa847"></span>Park</li>
+      <li><span class="swatch" style="background:#3b8cc4"></span>Lake / bridge</li>
+      <li><span class="swatch" style="background:rgba(255,150,20,0.8)"></span>Tunnel</li>
+      <li><span class="swatch" style="background:rgba(20,170,210,0.8)"></span>Shortcut</li>
+      <li><span class="swatch" style="background:#2ecc71"></span>Start / <span class="swatch" style="background:#e74c3c"></span>Delivery</li>
+    </ul>
+    <p>Drag to move, scroll to zoom, hover a tile for details. Keys: arrows / WASD, + and −, F, N.</p>
+  </aside>
+
+  <aside class="panel minimap" id="minimapPanel"><canvas id="minimap" title="Click to jump"></canvas></aside>
+  <div class="panel tooltip" id="tooltip"></div>
+  <div class="panel loading" id="loading">Loading city assets…</div>
+
+  <script src="maps/city-maps.js"></script>
+  <script src="assets/asset-manifest.js"></script>
+  <script src="js/CityMapModel.js"></script>
+  <script src="js/CityDecorator.js"></script>
+  <script src="js/GroundPainter.js"></script>
+  <script src="js/TrafficSimulation.js"></script>
+  <script src="js/CityRenderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

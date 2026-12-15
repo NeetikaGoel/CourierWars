@@ -122,6 +122,7 @@ CourierWars/
 │   └── notes/                working notes written while building the project
 ├── courier-war-game/         the game: frontend/, backend/, scripts/
 ├── SimpleCachingServer/      the in-memory cache server and its tests
+├── courier-war-city-map/     isometric city map preview with its own SVG assets (not in the game yet)
 └── courier-war-poc/          earlier standalone Phaser prototype (V1–V8)
 ```
 
@@ -151,6 +152,7 @@ Start with **[GUIDE.md](GUIDE.md)**. It lists every document, says what each one
 | [docs/development-and-testing.md](docs/development-and-testing.md) | Setup details, tests and verification records |
 | [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md) | What is fixed, what is still open, what is not yet verified |
 | [docs/notes/](docs/notes/README.md) | Working notes and plans written while building |
+| [courier-war-city-map/](courier-war-city-map/README.md) | Preview of a detailed isometric city map with its own assets (open `index.html`) |
 
 ## Status and known limits
 

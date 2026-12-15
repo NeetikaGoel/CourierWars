@@ -6,7 +6,7 @@ Read this file first when resuming work. It is the short project map; open the l
 
 Courier War is a browser game for two players: the Courier navigates an isometric city and delivers a package; the Saboteur places obstacles and delays the delivery. The main application lives in `courier-war-game/`. Its frontend and PHP API are connected and include account/guest flows, profile and stats, role/difficulty matchmaking, generated maps, match polling and actions, draw/forfeit, and result screens. Gameplay state is intended to be backend authoritative; Phaser renders the map and submits player actions.
 
-The repository also contains a separate Phaser prototype (`courier-war-poc/`) and a standalone PHP in-memory cache server (`SimpleCachingServer/`). They are not the main app. See [docs/prototypes-and-history.md](docs/prototypes-and-history.md) before changing either.
+The repository also contains a separate Phaser prototype (`courier-war-poc/`), a standalone PHP in-memory cache server (`SimpleCachingServer/`) and an isometric city map preview with its own SVG assets (`courier-war-city-map/`, see its README). They are not the main app. See [docs/prototypes-and-history.md](docs/prototypes-and-history.md) before changing any of them.
 
 ## Stack
 

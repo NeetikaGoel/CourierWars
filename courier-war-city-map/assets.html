@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Courier War city map: asset gallery</title>
+  <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body class="gallery-page">
+  <header class="gallery-header">
+    <h1>City map assets</h1>
+    <p>Every sprite is an SVG drawn by <code>tools/build-assets.mjs</code> on a 64 × 32 isometric tile, in a day and a night version.
+      <a href="index.html">Back to the map</a></p>
+    <label class="toggle"><input type="checkbox" id="galleryNight"> Night versions</label>
+  </header>
+  <main id="gallery"></main>
+  <script src="assets/asset-manifest.js"></script>
+  <script>
+    (function () {
+      const gallery = document.getElementById("gallery");
+      const nightToggle = document.getElementById("galleryNight");
+      const categoryTitles = { buildings: "Buildings", nature: "Trees and plants", props: "Street props", vehicles: "Vehicles", markers: "Game markers" };
+
+      function galleryRender() {
+        const night = nightToggle.checked;
+        gallery.innerHTML = "";
+        document.body.classList.toggle("gallery-night", night);
+        for (const category of Object.keys(categoryTitles)) {
+          const assets = window.CityAssetManifest.assets.filter((asset) => asset.category === category);
+          const section = document.createElement("section");
+          section.innerHTML = `<h2>${categoryTitles[category]} <span>${assets.length}</span></h2>`;
+          const grid = document.createElement("div");
+          grid.className = "gallery-grid";
+          for (const asset of assets) {
+            const card = document.createElement("figure");
+            const image = document.createElement("img");
+            image.src = "assets/" + (night ? asset.nightFile : asset.file);
+            image.alt = asset.label;
+            image.width = asset.width * 1.5;
+            image.height = asset.height * 1.5;
+            card.appendChild(image);
+            const caption = document.createElement("figcaption");
+            caption.innerHTML = `${asset.label}<br><code>${asset.name}</code>`;
+            card.appendChild(caption);
+            grid.appendChild(card);
+          }
+          section.appendChild(grid);
+          gallery.appendChild(section);
+        }
+      }
+
+      nightToggle.addEventListener("change", galleryRender);
+      galleryRender();
+    })();
+  </script>
+</body>
+</html>
