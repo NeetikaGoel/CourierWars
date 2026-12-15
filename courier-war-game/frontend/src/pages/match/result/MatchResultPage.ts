@@ -2,38 +2,12 @@ import "./MatchResultPage.css";
 import matchResultPageHtml from "./MatchResultPage.html?raw";
 import { pageErrorShow } from "../../shared/PageErrorBox";
 import { pageLoadingSet } from "../../shared/PageLoadingSpinner";
+import { htmlEscape } from "../../shared/InfoPanel";
+import { clockTextFromMs, difficultyLabel } from "../../../common/format/GameTextFormatter";
+import type { MatchResultResponse } from "../../../common/apiType/MatchApiType";
+import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
 
-export interface MatchResultData {
-  matchId?: string | number;
-  winnerRole?: "courier" | "saboteur" | "draw";
-  endReason?: string;
-  difficulty?: string;
-  matchTimeMs?: number;
-  timeRemainingMs?: number;
-  courierLivesRemaining?: number;
-  deliveryProgressPct?: number;
-  obstacleEnergySpent?: number;
-  obstacleEnergyRemaining?: number;
-  obstacleEnergyMax?: number;
-  hurdlesActivated?: number;
-  successfulDelays?: number;
-  mostUsedHurdle?: string;
-  longestActiveHurdleMs?: number;
-  predictionAccuracyPct?: number;
-  abilitiesUsed?: number;
-  distanceTravelledKm?: number;
-  routesChanged?: number;
-  courierName?: string;
-  saboteurName?: string;
-  hurdleCounts?: {
-    redTrafficLight?: number;
-    roadBlock?: number;
-    construction?: number;
-    trafficJam?: number;
-    closedGate?: number;
-    wrongDirectionSign?: number;
-  };
-}
+export type MatchResultData = MatchResultResponse;
 
 export interface MatchResultPageDependencies {
   matchId: string | number;
@@ -47,6 +21,8 @@ export interface MatchResultPageDependencies {
   };
   sessionType?: "guest" | "registered";
   currentPlayerName?: string;
+  // hurdle labels and the deck come from GET /game/config
+  gameConfigLoad?: () => Promise<GameConfigResponse>;
 }
 
 function textSet(root: HTMLElement, selector: string, value: string): void {
@@ -57,28 +33,12 @@ function textSet(root: HTMLElement, selector: string, value: string): void {
   }
 }
 
-function numberGet(value: unknown, fallbackValue: number): number {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value;
-  }
-
-  return fallbackValue;
-}
-
 function stringGet(value: unknown, fallbackValue: string): string {
   if (typeof value === "string" && value.length > 0) {
     return value;
   }
 
   return fallbackValue;
-}
-
-function timeTextGet(milliseconds: number): string {
-  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
 function reasonTextGet(endReason: string): string {
@@ -125,83 +85,122 @@ function themeApply(root: HTMLElement, winnerRole: string): void {
   page.classList.toggle("match-result-page-saboteur-win", winnerRole === "saboteur");
 }
 
-function resultRender(root: HTMLElement, matchId: string | number, result: MatchResultData): void {
-  const winnerRole = stringGet(result.winnerRole, "courier");
-  const endReason = stringGet(result.endReason, "delivered");
-  const matchTimeMs = numberGet(result.matchTimeMs, 300000);
-  const timeRemainingMs = numberGet(result.timeRemainingMs, 12000);
-  const lives = numberGet(result.courierLivesRemaining, 3);
-  const deliveryProgress = numberGet(result.deliveryProgressPct, winnerRole === "saboteur" ? 78 : 100);
-  const energySpent = numberGet(result.obstacleEnergySpent, 120);
-  const energyRemaining = numberGet(result.obstacleEnergyRemaining, 80);
-  const energyMax = numberGet(result.obstacleEnergyMax, energySpent + energyRemaining);
-  const hurdlesActivated = numberGet(result.hurdlesActivated, 9);
-  const successfulDelays = numberGet(result.successfulDelays, 6);
-  const predictionAccuracy = numberGet(result.predictionAccuracyPct, 68);
-  const abilitiesUsed = numberGet(result.abilitiesUsed, 3);
-  const distanceTravelled = numberGet(result.distanceTravelledKm, 4.23);
-  const routesChanged = numberGet(result.routesChanged, 5);
-  const longestHurdleMs = numberGet(result.longestActiveHurdleMs, 18000);
-  const mostUsedHurdle = stringGet(result.mostUsedHurdle, "Traffic Light");
-  const courierName = stringGet(result.courierName, "Courier Player");
-  const saboteurName = stringGet(result.saboteurName, "Saboteur Player");
-  const reasonText = reasonTextGet(endReason);
+function initialsGet(label: string): string {
+  return label
+    .split(/\s+/)
+    .map((word) => word.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
 
+// the small label is from the viewer's side: the winner reads "Victory", the other player "Defeat"
+function outcomeLabelGet(winnerRole: string, viewerRole: string): string {
+  if (viewerRole !== "courier" && viewerRole !== "saboteur") {
+    return "Match Over";
+  }
+
+  return winnerRole === viewerRole ? "Victory" : "Defeat";
+}
+
+function outcomeRender(root: HTMLElement, winnerRole: string, viewerRole: string, reasonText: string): void {
   themeApply(root, winnerRole);
-
-  textSet(root, "[data-result-match-id]", `CW-${String(result.matchId ?? matchId).toUpperCase()}`);
-  textSet(root, "[data-result-match-time]", timeTextGet(matchTimeMs));
-  textSet(root, "[data-result-courier-name]", courierName);
-  textSet(root, "[data-result-saboteur-name]", saboteurName);
-  textSet(root, "[data-result-courier-player-line]", `${courierName} - Player 1`);
-  textSet(root, "[data-result-saboteur-player-line]", `${saboteurName} - Player 2`);
+  textSet(root, "[data-result-outcome-reason]", reasonText);
 
   if (winnerRole === "draw") {
     textSet(root, "[data-result-outcome-label]", "Draw");
     textSet(root, "[data-result-outcome-title]", "Match Drawn");
-    textSet(root, "[data-result-outcome-reason]", reasonText);
     textSet(root, "[data-result-courier-headline]", "Courier Draws");
     textSet(root, "[data-result-saboteur-headline]", "Saboteur Draws");
     textSet(root, "[data-result-courier-ribbon]", "Draw");
     textSet(root, "[data-result-saboteur-ribbon]", "Draw");
   } else if (winnerRole === "saboteur") {
-    textSet(root, "[data-result-outcome-label]", "Victory");
+    textSet(root, "[data-result-outcome-label]", outcomeLabelGet(winnerRole, viewerRole));
     textSet(root, "[data-result-outcome-title]", "Saboteur Wins");
-    textSet(root, "[data-result-outcome-reason]", reasonText);
     textSet(root, "[data-result-courier-headline]", "Courier Loses");
     textSet(root, "[data-result-saboteur-headline]", "Saboteur Wins");
     textSet(root, "[data-result-courier-ribbon]", "Runner-Up");
     textSet(root, "[data-result-saboteur-ribbon]", "Winner");
   } else {
-    textSet(root, "[data-result-outcome-label]", "Victory");
+    textSet(root, "[data-result-outcome-label]", outcomeLabelGet(winnerRole, viewerRole));
     textSet(root, "[data-result-outcome-title]", "Courier Wins");
-    textSet(root, "[data-result-outcome-reason]", reasonText);
     textSet(root, "[data-result-courier-headline]", "Courier Wins");
     textSet(root, "[data-result-saboteur-headline]", "Saboteur Loses");
     textSet(root, "[data-result-courier-ribbon]", "Winner");
     textSet(root, "[data-result-saboteur-ribbon]", "Runner-Up");
   }
+}
 
-  textSet(root, "[data-result-time-remaining]", timeTextGet(timeRemainingMs));
-  textSet(root, "[data-result-delivery-progress]", `${Math.round(deliveryProgress)}%`);
-  textSet(root, "[data-result-lives]", String(Math.max(0, Math.min(3, Math.round(lives)))));
-  textSet(root, "[data-result-abilities-used]", String(Math.round(abilitiesUsed)));
-  textSet(root, "[data-result-distance]", `${distanceTravelled.toFixed(2)} km`);
-  textSet(root, "[data-result-routes-changed]", String(Math.round(routesChanged)));
+// every value shown here comes from GET /matches/{id}/result; missing values show "-" rather than a made-up number
+function resultRender(root: HTMLElement, matchId: string | number, result: MatchResultResponse, gameConfig: GameConfigResponse | null): void {
+  const winnerRole = stringGet(result.winnerRole, "draw");
+  const courierName = stringGet(result.courierName, "Courier");
+  const saboteurName = stringGet(result.saboteurName, "Saboteur");
+  const numberText = (value: unknown): string => (typeof value === "number" && Number.isFinite(value) ? String(Math.round(value)) : "-");
+  const hurdleCounts = result.hurdleCounts && !Array.isArray(result.hurdleCounts) ? result.hurdleCounts : {};
+  const hurdleLabelByType = new Map((gameConfig?.saboteur.hurdles ?? []).map((hurdle) => [hurdle.type, hurdle.label]));
+  const deckTypeList = (gameConfig?.saboteur.hurdles ?? [])
+    .filter((hurdle) => !gameConfig?.saboteur.disabledHurdleTypes.includes(hurdle.type))
+    .map((hurdle) => hurdle.type);
 
-  textSet(root, "[data-result-hurdles-activated]", String(Math.round(hurdlesActivated)));
-  textSet(root, "[data-result-energy-used]", `${Math.round(energySpent)} / ${Math.round(energyMax)}`);
-  textSet(root, "[data-result-successful-delays]", String(Math.round(successfulDelays)));
-  textSet(root, "[data-result-most-used-hurdle]", mostUsedHurdle);
-  textSet(root, "[data-result-longest-hurdle]", timeTextGet(longestHurdleMs));
-  textSet(root, "[data-result-prediction]", `${Math.round(predictionAccuracy)}%`);
+  // older matches may have used hurdles that are no longer in the deck; they are still listed
+  Object.keys(hurdleCounts).forEach((type) => {
+    if (!deckTypeList.includes(type)) {
+      deckTypeList.push(type);
+    }
+  });
 
-  textSet(root, "[data-result-traffic-light-count]", String(result.hurdleCounts?.redTrafficLight ?? 3));
-  textSet(root, "[data-result-road-block-count]", String(result.hurdleCounts?.roadBlock ?? 2));
-  textSet(root, "[data-result-construction-count]", String(result.hurdleCounts?.construction ?? 2));
-  textSet(root, "[data-result-traffic-jam-count]", String(result.hurdleCounts?.trafficJam ?? 1));
-  textSet(root, "[data-result-closed-gate-count]", String(result.hurdleCounts?.closedGate ?? 1));
-  textSet(root, "[data-result-wrong-direction-count]", String(result.hurdleCounts?.wrongDirectionSign ?? 0));
+  outcomeRender(root, winnerRole, stringGet(result.assignedRole, ""), reasonTextGet(stringGet(result.endReason, "")));
+
+  textSet(root, "[data-result-match-id]", `CW-${String(result.matchId ?? matchId).toUpperCase()}`);
+  textSet(root, "[data-result-match-time]", clockTextFromMs(result.matchTimeMs));
+  textSet(root, "[data-result-courier-name]", courierName);
+  textSet(root, "[data-result-saboteur-name]", saboteurName);
+  textSet(root, "[data-result-courier-player-line]", `${courierName} - Courier`);
+  textSet(root, "[data-result-saboteur-player-line]", `${saboteurName} - Saboteur`);
+
+  textSet(root, "[data-result-time-remaining]", clockTextFromMs(result.timeRemainingMs, "-"));
+  textSet(root, "[data-result-delivery-progress]", typeof result.deliveryProgressPct === "number" ? `${Math.round(result.deliveryProgressPct)}%` : "-");
+  textSet(
+    root,
+    "[data-result-lives]",
+    typeof result.courierLivesRemaining === "number"
+      ? `${result.courierLivesRemaining}${typeof result.courierLivesStart === "number" ? ` / ${result.courierLivesStart}` : ""}`
+      : "-"
+  );
+  textSet(root, "[data-result-lives-lost]", numberText(result.livesLost));
+  textSet(root, "[data-result-abilities-used]", numberText(result.abilitiesUsed));
+  textSet(root, "[data-result-steps]", numberText(result.courierStepCount));
+
+  textSet(root, "[data-result-hurdles-activated]", numberText(result.hurdlesActivated));
+  textSet(root, "[data-result-energy-used]", numberText(result.obstacleEnergySpent));
+  textSet(
+    root,
+    "[data-result-energy-left]",
+    typeof result.obstacleEnergyRemaining === "number"
+      ? `${result.obstacleEnergyRemaining}${typeof result.obstacleEnergyMax === "number" ? ` / ${result.obstacleEnergyMax}` : ""}`
+      : "-"
+  );
+
+  const mostUsed = Object.entries(hurdleCounts)
+    .filter(([, count]) => typeof count === "number" && count > 0)
+    .sort((first, second) => (second[1] as number) - (first[1] as number))[0];
+  textSet(root, "[data-result-most-used-hurdle]", mostUsed ? hurdleLabelByType.get(mostUsed[0]) ?? mostUsed[0] : "None");
+  textSet(root, "[data-result-difficulty]", difficultyLabel(result.difficulty) || "-");
+  textSet(root, "[data-result-history-saved]", result.historySaved === undefined ? "-" : result.historySaved ? "Yes" : "Not yet");
+
+  const hurdleList = root.querySelector<HTMLElement>("[data-result-hurdle-list]");
+
+  if (hurdleList) {
+    hurdleList.innerHTML =
+      deckTypeList
+        .map((type) => {
+          const label = hurdleLabelByType.get(type) ?? type;
+          const count = typeof hurdleCounts[type] === "number" ? hurdleCounts[type] : 0;
+          return `<div class="match-result-hurdle-row"><span>${htmlEscape(initialsGet(label))}</span><p>${htmlEscape(label)}</p><strong>${htmlEscape(count)}</strong></div>`;
+        })
+        .join("") || '<div class="match-result-hurdle-row"><span>-</span><p>No hurdles placed</p><strong>0</strong></div>';
+  }
 }
 
 export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultPageDependencies): Promise<() => void> {
@@ -220,15 +219,24 @@ export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultP
 
   try {
     pageLoadingSet(root, true, "Loading result...");
-    resultRender(root, deps.matchId, await deps.matchApi.getResult(deps.matchId));
+    const [result, gameConfig] = await Promise.all([
+      deps.matchApi.getResult(deps.matchId),
+      deps.gameConfigLoad ? deps.gameConfigLoad().catch(() => null) : Promise.resolve(null),
+    ]);
+    resultRender(root, deps.matchId, result, gameConfig);
   } catch (errorObject) {
     pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Result loading failed");
 
-    resultRender(root, deps.matchId, {
-      matchId: deps.matchId,
-      winnerRole: "courier",
-      endReason: "delivered",
-    });
+    // no invented outcome: the page says the result is unavailable
+    themeApply(root, "draw");
+    textSet(root, "[data-result-match-id]", `CW-${String(deps.matchId).toUpperCase()}`);
+    textSet(root, "[data-result-outcome-label]", "Result");
+    textSet(root, "[data-result-outcome-title]", "Result Unavailable");
+    textSet(root, "[data-result-outcome-reason]", "The match result could not be loaded. Your stats page shows saved matches.");
+    textSet(root, "[data-result-courier-headline]", "Courier");
+    textSet(root, "[data-result-saboteur-headline]", "Saboteur");
+    textSet(root, "[data-result-courier-ribbon]", "-");
+    textSet(root, "[data-result-saboteur-ribbon]", "-");
   } finally {
     pageLoadingSet(root, false);
   }

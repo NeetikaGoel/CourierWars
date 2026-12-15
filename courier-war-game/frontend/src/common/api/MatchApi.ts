@@ -133,6 +133,18 @@ export const matchApi: MatchApi = {
     );
   },
 
+  async cancel(matchId: string | number): Promise<BackendMatchStateResponse> {
+    const clientActionId = clientActionIdCreate("match_cancel");
+
+    return apiJsonPost<BackendMatchStateResponse, MatchForfeitRequest>(
+      `/matches/${matchIdPathPartGet(matchId)}/cancel`,
+      { clientActionId },
+      {
+        idempotencyKey: clientActionId,
+      }
+    );
+  },
+
   async forfeit(matchId: string | number, payload: MatchForfeitRequest = {}): Promise<BackendMatchStateResponse> {
     const clientActionId = mutationActionIdGet("match_forfeit", payload.clientActionId);
 

@@ -92,7 +92,7 @@
 }
 
 .match-waiting-nav {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 
 .match-waiting-page .home-setup-brand-text {

@@ -3,117 +3,82 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/AuthContext.php';
+require_once __DIR__ . '/../config/DifficultyConfig.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
 require_once __DIR__ . '/../constants/MatchEndReasonValue.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
-require_once __DIR__ . '/../constants/MatchStatusValue.php';
-require_once __DIR__ . '/../constants/RoleValue.php';
+require_once __DIR__ . '/../utility/Clock.php';
+require_once __DIR__ . '/MatchHistoryService.php';
+require_once __DIR__ . '/MatchRulesEngine.php';
 require_once __DIR__ . '/MatchStateService.php';
+require_once __DIR__ . '/PollingStateService.php';
 
-
-//returns result payload for completed matches and finalizes timer-expired active matches at read time for now
-
+//result of an ended match; ends a timed-out match and retries the history save if an earlier save failed
 class ResultService
 {
-    private MatchStateService $_matchStateService; // reads and stores match state
+    private MatchStateService $_matchStateService;
 
-    public function __construct(?MatchStateService $matchStateService = null)
+    private PollingStateService $_pollingStateService;
+
+    public function __construct(?MatchStateService $matchStateService = null, ?MatchHistoryService $matchHistoryService = null)
     {
-        $this->_matchStateService = $matchStateService ?? new MatchStateService(); // creates state helper
+        $this->_matchStateService = $matchStateService ?? new MatchStateService();
+        $this->_pollingStateService = new PollingStateService($this->_matchStateService, null, $matchHistoryService);
     }
 
     public function resultGet(AuthContext $authContext, int $matchId): array
     {
-        $matchState = $this->_matchStateService->matchStateRequire($matchId); // loads match state
-        $assignedRole = $this->_matchStateService->participantRoleRequire($authContext, $matchState); // verifies participant
+        $matchState = $this->_matchStateService->matchStateRequire($matchId);
+        $assignedRole = $this->_matchStateService->participantRoleRequire($authContext, $matchState);
+        $nowMs = Clock::unixMilliseconds();
 
-        $matchState = $this->timerExpiredFinalizeIfNeeded($matchState); // finalizes active timeout when needed
+        $matchState = $this->_pollingStateService->endedStateSettle($matchState, $nowMs);
 
-        if (!$this->matchIsEnded($matchState)) {
-            throw new RuntimeException('match result is not ready'); // result is available only after end
+        if (!MatchConfig::matchStatusIsEnded((int)($matchState[MatchStateFieldName::STATUS] ?? -1))) {
+            throw new RuntimeException('match result is not ready');
         }
 
-        $this->_matchStateService->matchStateStore($matchState); // stores timeout finalization if it happened
-
-        return $this->resultPayloadCreate($matchState, $assignedRole); // returns result data
+        return $this->resultPayloadCreate($matchState, $assignedRole, $nowMs);
     }
 
-    private function timerExpiredFinalizeIfNeeded(array $matchState): array
+    private function resultPayloadCreate(array $matchState, string $assignedRole, int $nowMs): array
     {
-        if ((int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::ACTIVE) {
-            return $matchState; // only active matches can expire here
-        }
-
-        $timerRemainingMs = $this->timerRemainingMsGet($matchState); // computes current remaining time
-
-        if ($timerRemainingMs > 0) {
-            $matchState[MatchStateFieldName::TIMER_REMAINING_MS] = $timerRemainingMs; // keeps current timer
-            return $matchState; // match still active
-        }
-
-        $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::COMPLETED; // ends match
-        $matchState[MatchStateFieldName::WINNER_ROLE] = RoleValue::SABOTEUR; // saboteur wins by timeout
-        $matchState[MatchStateFieldName::END_REASON] = MatchEndReasonValue::TIMER_EXPIRED; // stores end reason
-        $matchState[MatchStateFieldName::TIMER_REMAINING_MS] = 0; // timer cannot go below zero
-        $matchState = $this->_matchStateService->stateVersionIncrement($matchState); // bumps version for polling
-
-        return $matchState; // returns finalized state
-    }
-
-    private function resultPayloadCreate(array $matchState, string $assignedRole): array
-    {
-        $courier = $matchState[MatchStateFieldName::COURIER] ?? []; // reads courier block
-        $saboteur = $matchState[MatchStateFieldName::SABOTEUR] ?? []; // reads saboteur block
-        $counters = $matchState[MatchStateFieldName::COUNTERS] ?? []; // reads match counters
-        $timerRemainingMs = $this->timerRemainingMsGet($matchState); // computes latest timer
-        $winnerRole = $matchState[MatchStateFieldName::WINNER_ROLE] ?? null; // reads winner
+        $courier = $matchState[MatchStateFieldName::COURIER] ?? [];
+        $saboteur = $matchState[MatchStateFieldName::SABOTEUR] ?? [];
+        $counters = $matchState[MatchStateFieldName::COUNTERS] ?? [];
+        $timerTotalMs = (int)$matchState[MatchStateFieldName::TIMER_TOTAL_MS];
+        $timerRemainingMs = MatchRulesEngine::timerRemainingMs($matchState, $nowMs);
+        $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null;
+        $endedAtMs = $matchState['endedAtMs'] ?? null;
+        $matchTimeMs = (is_int($startedAtMs) && is_int($endedAtMs)) ? max(0, $endedAtMs - $startedAtMs) : max(0, $timerTotalMs - $timerRemainingMs);
 
         return [
-            'matchId' => (int)$matchState[MatchStateFieldName::MATCH_ID], // match id
-            'assignedRole' => $assignedRole, // role of requesting user
-            'winnerRole' => $winnerRole ?? 'draw', // frontend-friendly winner
-            'endReason' => $matchState[MatchStateFieldName::END_REASON] ?? MatchEndReasonValue::DRAW, // end reason
-            'difficulty' => (string)($matchState[MatchStateFieldName::DIFFICULTY] ?? 'medium'), // difficulty
-            'mapVersion' => (string)($matchState[MatchStateFieldName::MAP_VERSION] ?? 'v1'), // map version
-            'mapGenerationVersion' => (string)($matchState[MatchStateFieldName::MAP_GENERATION_VERSION] ?? 'city_map_generation_v7'), // generator version
-            'mapSeed' => (int)($matchState[MatchStateFieldName::MAP_SEED] ?? 0), // map seed for debug
-            'matchTimeMs' => max(0, (int)$matchState[MatchStateFieldName::TIMER_TOTAL_MS] - $timerRemainingMs), // elapsed match time
-            'timerTotalMs' => (int)$matchState[MatchStateFieldName::TIMER_TOTAL_MS], // total timer
-            'timeRemainingMs' => $timerRemainingMs, // remaining time
-            'courierLivesRemaining' => (int)($courier[MatchStateFieldName::LIVES] ?? 0), // courier lives
-            'deliveryProgressPct' => MatchConfig::deliveryProgressClamp((int)($matchState['deliveryProgressPct'] ?? 0)), // delivery progress
-            'obstacleEnergySpent' => (int)($saboteur[MatchStateFieldName::ENERGY_SPENT] ?? 0), // energy spent
-            'obstacleEnergyRemaining' => (int)($saboteur[MatchStateFieldName::ENERGY_CURRENT] ?? 0), // energy remaining
-            'obstacleEnergyMax' => (int)($saboteur[MatchStateFieldName::ENERGY_MAX] ?? 0), // energy max
-            'hurdlesActivated' => (int)($counters['hurdlesActivated'] ?? 0), // total hurdles
-            'abilitiesUsed' => (int)($counters['abilitiesUsed'] ?? 0), // total abilities
-            'hurdleCounts' => $counters['hurdleCounts'] ?? [], // per-hurdle counts
-            'abilityCounts' => $counters['abilityCounts'] ?? [], // per-ability counts
-            'courierName' => $courier[MatchStateFieldName::NAME] ?? $courier[MatchStateFieldName::USERNAME] ?? 'Courier', // courier display
-            'saboteurName' => $saboteur[MatchStateFieldName::NAME] ?? $saboteur[MatchStateFieldName::USERNAME] ?? 'Saboteur', // saboteur display
+            'matchId' => (int)$matchState[MatchStateFieldName::MATCH_ID],
+            'assignedRole' => $assignedRole,
+            'winnerRole' => $matchState[MatchStateFieldName::WINNER_ROLE] ?? 'draw',
+            'endReason' => $matchState[MatchStateFieldName::END_REASON] ?? MatchEndReasonValue::DRAW,
+            'difficulty' => (string)($matchState[MatchStateFieldName::DIFFICULTY] ?? 'medium'),
+            'mapVersion' => (string)($matchState[MatchStateFieldName::MAP_VERSION] ?? 'v1'),
+            'mapGenerationVersion' => (string)($matchState[MatchStateFieldName::MAP_GENERATION_VERSION] ?? 'city_map_generation_v7'),
+            'mapSeed' => (int)($matchState[MatchStateFieldName::MAP_SEED] ?? 0),
+            'matchTimeMs' => $matchTimeMs,
+            'timerTotalMs' => $timerTotalMs,
+            'timeRemainingMs' => $timerRemainingMs,
+            'courierLivesRemaining' => (int)($courier[MatchStateFieldName::LIVES] ?? 0),
+            'courierLivesStart' => DifficultyConfig::courierLives((string)($matchState[MatchStateFieldName::DIFFICULTY] ?? '')),
+            'courierStepCount' => (int)($courier['stepCount'] ?? 0),
+            'livesLost' => (int)($counters['livesLost'] ?? 0),
+            'deliveryProgressPct' => MatchConfig::deliveryProgressClamp((int)($matchState['deliveryProgressPct'] ?? 0)),
+            'obstacleEnergySpent' => (int)($saboteur[MatchStateFieldName::ENERGY_SPENT] ?? 0),
+            'obstacleEnergyRemaining' => (int)floor((float)($saboteur[MatchStateFieldName::ENERGY_CURRENT] ?? 0)),
+            'obstacleEnergyMax' => (int)($saboteur[MatchStateFieldName::ENERGY_MAX] ?? 0),
+            'hurdlesActivated' => (int)($counters['hurdlesActivated'] ?? 0),
+            'abilitiesUsed' => (int)($counters['abilitiesUsed'] ?? 0),
+            'hurdleCounts' => $counters['hurdleCounts'] ?? [],
+            'abilityCounts' => $counters['abilityCounts'] ?? [],
+            'courierName' => $courier[MatchStateFieldName::NAME] ?? $courier[MatchStateFieldName::USERNAME] ?? 'Courier',
+            'saboteurName' => $saboteur[MatchStateFieldName::NAME] ?? $saboteur[MatchStateFieldName::USERNAME] ?? 'Saboteur',
+            'historySaved' => isset($matchState['historyRecordedAtMs']),
         ];
-    }
-
-    private function matchIsEnded(array $matchState): bool
-    {
-        return MatchConfig::matchStatusIsEnded((int)($matchState[MatchStateFieldName::STATUS] ?? -1)); // checks completed or draw
-    }
-
-    private function timerRemainingMsGet(array $matchState): int
-    {
-        if (MatchConfig::matchStatusIsEnded((int)($matchState[MatchStateFieldName::STATUS] ?? -1))) {
-            return MatchConfig::timerRemainingClamp((int)($matchState[MatchStateFieldName::TIMER_REMAINING_MS] ?? 0)); // ended matches use stored value
-        }
-
-        $timerTotalMs = (int)($matchState[MatchStateFieldName::TIMER_TOTAL_MS] ?? 0); // reads total timer
-        $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null; // reads start time
-
-        if (!is_int($startedAtMs) || $startedAtMs <= 0) {
-            return MatchConfig::timerRemainingClamp($timerTotalMs); // waiting match has full timer
-        }
-
-        $elapsedMs = (int)floor(microtime(true) * 1000) - $startedAtMs; // computes elapsed time
-
-        return MatchConfig::timerRemainingClamp($timerTotalMs - $elapsedMs); // clamps remaining time
     }
 }

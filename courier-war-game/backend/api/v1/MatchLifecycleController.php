@@ -46,6 +46,19 @@ class MatchLifecycleController
 
     public function forfeit(HttpRequest $request, array $pathParams): HttpJsonResponse
     {
+        return $this->lifecycleActionRun($request, $pathParams, AuditActionValue::MATCH_FORFEIT, RateLimitBucketValue::MATCH_FORFEIT,
+            fn(AuthContext $authContext, int $matchId, array $validatedBody, string $idempotencyKey): array => $this->_matchLifecycleService->matchForfeit($authContext, $matchId, $validatedBody, $idempotencyKey));
+    }
+
+    //the waiting player leaves the queue before an opponent joins
+    public function cancel(HttpRequest $request, array $pathParams): HttpJsonResponse
+    {
+        return $this->lifecycleActionRun($request, $pathParams, AuditActionValue::MATCH_CANCEL, RateLimitBucketValue::MATCH_FORFEIT,
+            fn(AuthContext $authContext, int $matchId, array $validatedBody, string $idempotencyKey): array => $this->_matchLifecycleService->matchCancel($authContext, $matchId, $validatedBody, $idempotencyKey));
+    }
+
+    private function lifecycleActionRun(HttpRequest $request, array $pathParams, string $auditAction, string $rateLimitBucket, callable $serviceCall): HttpJsonResponse
+    {
         $authContext = null;
         $matchId = null;
 
@@ -53,19 +66,19 @@ class MatchLifecycleController
             $authContext = $this->_authRequestAuthenticator->authContextFromRequest($request);
 
             if ($authContext === null) {
-                $this->_auditLogService->failure(null, AuditActionValue::MATCH_FORFEIT, $request->getRequestId(), ApiErrorCode::UNAUTHORIZED);
+                $this->_auditLogService->failure(null, $auditAction, $request->getRequestId(), ApiErrorCode::UNAUTHORIZED);
                 return $this->_responseFactory->unauthorized('auth token is invalid', $request->getRequestId());
             }
 
             $boundaryError = $this->privateJsonMutationBoundaryCheck($request);
 
             if ($boundaryError !== null) {
-                $this->_auditLogService->failure($authContext, AuditActionValue::MATCH_FORFEIT, $request->getRequestId(), ApiErrorCode::BAD_REQUEST);
+                $this->_auditLogService->failure($authContext, $auditAction, $request->getRequestId(), ApiErrorCode::BAD_REQUEST);
                 return $boundaryError;
             }
 
             if (!$this->_authRequestAuthenticator->csrfTokenValidForContext($authContext, $request)) {
-                $this->_auditLogService->failure($authContext, AuditActionValue::MATCH_FORFEIT, $request->getRequestId(), ApiErrorCode::INVALID_CSRF_TOKEN);
+                $this->_auditLogService->failure($authContext, $auditAction, $request->getRequestId(), ApiErrorCode::INVALID_CSRF_TOKEN);
                 return $this->_responseFactory->forbidden('csrf token is invalid', $request->getRequestId());
             }
 
@@ -73,16 +86,16 @@ class MatchLifecycleController
             $this->matchParticipantAuthorize($authContext, $matchId);
 
             $validatedBody = $this->_matchForfeitRequestValidator->forfeitValidate($request->getJsonBody() ?? []);
-            $this->_rateLimitService->rateLimitRequire($authContext, RateLimitBucketValue::MATCH_FORFEIT);
+            $this->_rateLimitService->rateLimitRequire($authContext, $rateLimitBucket);
 
-            $result = $this->_matchLifecycleService->matchForfeit(
+            $result = $serviceCall(
                 $authContext,
                 $matchId,
                 $validatedBody,
                 (string)$request->getHeader(HttpRequestValue::IDEMPOTENCY_HEADER_NAME)
             );
 
-            $this->_auditLogService->success($authContext, AuditActionValue::MATCH_FORFEIT, $request->getRequestId(), ['matchId' => $matchId]);
+            $this->_auditLogService->success($authContext, $auditAction, $request->getRequestId(), ['matchId' => $matchId]);
 
             return $this->_responseFactory->success($result, $request->getRequestId());
         } catch (RateLimitExceededException $exception) {
@@ -98,7 +111,7 @@ class MatchLifecycleController
         } catch (RuntimeException $exception) {
             return $this->_responseFactory->conflict($exception->getMessage(), $request->getRequestId());
         } catch (Throwable) {
-            $this->_auditLogService->failure($authContext, AuditActionValue::MATCH_FORFEIT, $request->getRequestId(), ApiErrorCode::INTERNAL_ERROR, ['matchId' => $matchId]);
+            $this->_auditLogService->failure($authContext, $auditAction, $request->getRequestId(), ApiErrorCode::INTERNAL_ERROR, ['matchId' => $matchId]);
             return $this->_responseFactory->internalError($request->getRequestId());
         }
     }

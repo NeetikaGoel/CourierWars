@@ -35,27 +35,27 @@
           <span class="match-game-meter">
             <i data-match-progress-fill></i>
           </span>
-          <em data-match-progress-copy>Getting closer. Keep it up.</em>
+          <em data-match-progress-copy>Reach the delivery point before time runs out.</em>
         </span>
 
-        <b data-match-progress-percent>68%</b>
+        <b data-match-progress-percent>0%</b>
       </section>
 
       <section class="match-game-top-card match-game-saboteur-only match-game-energy-card">
         <span class="match-game-top-icon" aria-hidden="true">ϟ</span>
         <span>
           <small>Energy</small>
-          <strong><span data-match-energy-current>72</span> / <span data-match-energy-max>100</span></strong>
+          <strong><span data-match-energy-current>0</span> / <span data-match-energy-max>0</span></strong>
           <span class="match-game-meter match-game-meter-red">
             <i data-match-energy-fill></i>
           </span>
         </span>
-        <em>+10 in 00:18</em>
+        <em data-match-energy-rate>+0 / sec</em>
       </section>
 
       <section class="match-game-top-card match-game-saboteur-only match-game-hurdle-count-card">
-        <small>Hurdles Activated</small>
-        <strong><span data-match-hurdle-count>3</span> / 12</strong>
+        <small>Active Hurdles</small>
+        <strong><span data-match-hurdle-count>0</span> / <span data-match-hurdle-max>0</span></strong>
       </section>
 
       <section class="home-setup-player-card match-game-player-card">
@@ -87,184 +87,143 @@
           <h2>Current Objective</h2>
           <div class="match-game-objective-row">
             <span class="match-game-pin" aria-hidden="true">⌖</span>
-            <p><strong>Deliver Package To Destination</strong><small>Central Plaza, around 820m away</small></p>
+            <p><strong>Deliver Package To Destination</strong><small data-match-objective-detail>Follow the yellow arrow to the flag.</small></p>
           </div>
         </section>
 
         <section class="match-game-panel match-game-courier-only match-game-danger-panel">
-          <h2>Active Obstacle</h2>
-          <div class="match-game-obstacle-row">
-            <span aria-hidden="true">▥</span>
-            <p><strong>Red Traffic Light</strong><small>Main St. & 3rd Ave</small><em>00:03</em></p>
+          <h2>Nearby Hurdles</h2>
+          <div class="match-game-live-list" data-match-courier-hurdle-list>
+            <p class="match-game-muted">No hurdles on the map yet.</p>
           </div>
-          <p class="match-game-muted">Stop until green to pass safely.</p>
         </section>
 
         <section class="match-game-panel match-game-courier-only">
           <h2>Route Assist</h2>
-          <p class="match-game-muted">Heavy traffic ahead. Consider using alternate routes via Riverside Dr.</p>
-          <div class="match-game-route-mini" aria-hidden="true"><i></i><b></b></div>
+          <div class="match-game-list-row"><strong>Mode</strong><span data-match-route-mode>No route</span></div>
+          <p class="match-game-muted" data-match-route-copy>Find your own way to the flag.</p>
+          <div class="match-game-list-row"><strong>Next Radar Ping</strong><span data-match-courier-ping>--</span></div>
+          <span class="match-game-meter"><i data-match-courier-ping-fill></i></span>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only match-game-danger-panel">
           <h2>Active Hurdles</h2>
-          <div class="match-game-list-row"><strong>Red Traffic Light</strong><span>3s</span></div>
-          <div class="match-game-list-row"><strong>Road Block</strong><span>12s</span></div>
-          <div class="match-game-list-row"><strong>Construction</strong><span>18s</span></div>
+          <div class="match-game-live-list" data-match-saboteur-hurdle-list>
+            <p class="match-game-muted">No hurdles placed yet.</p>
+          </div>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only">
-          <h2>Traffic Signal Status</h2>
+          <h2>Courier Radar</h2>
           <div class="match-game-obstacle-row">
-            <span aria-hidden="true">▥</span>
-            <p><strong>Active Red Light</strong><small>Next signal: 45m</small></p>
+            <span aria-hidden="true">◎</span>
+            <p><strong data-match-radar-title>Waiting for first ping</strong><small data-match-radar-detail>The Courier's position updates at each ping.</small></p>
           </div>
-          <span class="match-game-meter match-game-meter-red"><i style="width: 52%"></i></span>
+          <span class="match-game-meter match-game-meter-red"><i data-match-radar-fill></i></span>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only">
           <h2>Tips</h2>
-          <p class="match-game-muted">Place hurdles on busy intersections and key routes to maximize delay. Manage your energy wisely.</p>
+          <p class="match-game-muted" data-match-saboteur-tip>Pick a hurdle with 1-5, then click a road ahead of the Courier. Esc clears the selection.</p>
         </section>
       </aside>
 
       <section class="match-game-map-panel">
         <div id="phaser-game-container" data-phaser-container></div>
 
+        <div class="match-game-countdown" data-match-countdown hidden>
+          <small>Match starts in</small>
+          <strong data-match-countdown-value>5</strong>
+          <span data-match-countdown-hint>Get ready</span>
+        </div>
+
         <div class="match-game-map-chip match-game-courier-only">
           <strong>Courier</strong>
-          <span>Route active</span>
+          <span data-match-map-chip-courier>Arrow keys move · C recentres</span>
         </div>
 
         <div class="match-game-map-chip match-game-saboteur-only">
           <strong>Saboteur</strong>
-          <span>Placement grid active</span>
+          <span data-match-map-chip-saboteur>Pick a hurdle · drag to pan · C recentres</span>
         </div>
       </section>
 
       <aside class="match-game-side match-game-right-side">
         <section class="match-game-panel match-game-courier-only">
           <h2>Status Overview</h2>
-          <div class="match-game-list-row"><strong>Lives</strong><span data-match-lives-text>3 / 3</span></div>
-          <div class="match-game-list-row"><strong>Destination</strong><span>820m</span></div>
-          <div class="match-game-list-row"><strong>Progress</strong><span data-match-progress-side>68%</span></div>
+          <div class="match-game-list-row"><strong>Lives</strong><span data-match-lives-text>-</span></div>
+          <div class="match-game-list-row"><strong>Walk Time Left</strong><span data-match-destination-text>-</span></div>
+          <div class="match-game-list-row"><strong>Progress</strong><span data-match-progress-side>0%</span></div>
           <span class="match-game-meter"><i data-match-progress-fill-side></i></span>
-          <div class="match-game-list-row"><strong>Est. Time Left</strong><span data-match-timer-side>--:--</span></div>
+          <div class="match-game-list-row"><strong>Time Left</strong><span data-match-timer-side>--:--</span></div>
         </section>
 
         <section class="match-game-panel match-game-courier-only">
           <h2>Active Effects</h2>
-          <div class="match-game-effect-row"><span>»</span><p><strong>Speed Boost</strong><small>Increased movement speed</small></p><em>12s</em></div>
-          <div class="match-game-effect-row"><span>▣</span><p><strong>Shield</strong><small>Block one obstacle</small></p><em>18s</em></div>
-          <div class="match-game-effect-row"><span>◎</span><p><strong>Reveal Route</strong><small>Show safest path ahead</small></p><em>22s</em></div>
+          <div class="match-game-live-list" data-match-effect-list>
+            <p class="match-game-muted">No active effects.</p>
+          </div>
         </section>
 
         <section class="match-game-panel match-game-courier-only">
           <h2>Obstacle Legend</h2>
-          <div class="match-game-list-row"><strong>Red Traffic Light</strong><span>Stop</span></div>
-          <div class="match-game-list-row"><strong>Construction</strong><span>Slow</span></div>
-          <div class="match-game-list-row"><strong>Traffic Jam</strong><span>Delay</span></div>
-          <div class="match-game-list-row"><strong>Closed Gate</strong><span>Block</span></div>
+          <div data-match-obstacle-legend></div>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only">
           <h2>Tile Legend</h2>
-          <div class="match-game-list-row"><strong>Valid Tile</strong><span class="match-game-green">✓</span></div>
-          <div class="match-game-list-row"><strong>Invalid Tile</strong><span class="match-game-red">×</span></div>
-          <div class="match-game-list-row"><strong>Selected Tile</strong><span class="match-game-yellow">◇</span></div>
-          <div class="match-game-list-row"><strong>Courier Route</strong><span class="match-game-blue">↝</span></div>
-          <div class="match-game-list-row"><strong>Courier Position</strong><span class="match-game-blue">⌖</span></div>
+          <div class="match-game-list-row"><strong>Valid Placement</strong><span class="match-game-green">■</span></div>
+          <div class="match-game-list-row"><strong>Invalid Placement</strong><span class="match-game-red">■</span></div>
+          <div class="match-game-list-row"><strong>Last Radar Ping</strong><span class="match-game-red">◎</span></div>
+          <div class="match-game-list-row"><strong>Ping Trail</strong><span class="match-game-red">•••</span></div>
+          <div class="match-game-list-row"><strong>Delivery Point</strong><span class="match-game-yellow">⚑</span></div>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only">
           <h2>Overview Map</h2>
-          <div class="match-game-overview-map" aria-hidden="true">
-            <span>A</span><span>B</span><span>D</span><span>E</span>
+          <div class="match-game-overview-map match-game-minimap">
+            <canvas data-match-minimap aria-label="Overview map: roads, delivery point, hurdles and the last radar ping"></canvas>
           </div>
         </section>
       </aside>
     </main>
 
     <footer class="match-game-bottom">
-      <section class="match-game-courier-only match-game-ability-dock">
-        <button class="match-game-ability-card" type="button" data-match-action-button data-match-action-label="Speed Boost">
-          <span><img src="/assets/match-game/courier.png" alt="" /></span>
-          <strong>Speed Boost</strong>
-          <p>Increase movement speed for a short time.</p>
-          <em>12s</em>
-        </button>
-
-        <button class="match-game-ability-card" type="button" data-match-action-button data-match-action-label="Shield">
-          <span>▣</span>
-          <strong>Shield</strong>
-          <p>Block the next obstacle or traffic delay.</p>
-          <em>18s</em>
-        </button>
-
-        <button class="match-game-ability-card" type="button" data-match-action-button data-match-action-label="Reveal Route">
-          <span>◎</span>
-          <strong>Reveal Route</strong>
-          <p>Reveal the safest route ahead for a moment.</p>
-          <em>22s</em>
-        </button>
-
-        <button class="match-game-draw-button" type="button" data-match-draw-button>
-          Offer Draw
-        </button>
+      <section class="match-game-courier-only match-game-ability-dock" data-match-ability-dock>
+        <div class="match-game-match-actions">
+          <button class="match-game-draw-button" type="button" data-match-draw-button>Offer Draw</button>
+          <button class="match-game-forfeit-button" type="button" data-match-forfeit-button>Forfeit</button>
+        </div>
       </section>
 
       <section class="match-game-saboteur-only match-game-saboteur-deck">
         <article class="match-game-selected-hurdle">
-          <span class="match-game-selected-hurdle-icon" data-selected-hurdle-symbol aria-hidden="true">▥</span>
-      
+          <span class="match-game-selected-hurdle-icon" data-selected-hurdle-symbol aria-hidden="true">?</span>
+
           <div>
             <small>Selected Hurdle</small>
-            <strong data-selected-hurdle-name>Red Traffic Light</strong>
-            <p data-selected-hurdle-description>Block the intersection with a red signal to stop the Courier.</p>
+            <strong data-selected-hurdle-name>None</strong>
+            <p data-selected-hurdle-description>Press 1-5 or click a card, then click a road on the map.</p>
           </div>
-      
-          <div class="match-game-duration-control">
-            <small>Duration</small>
-            <strong><span data-hurdle-duration-value>04</span> sec</strong>
-            <label>
-              <span>Duration</span>
-              <input type="range" min="2" max="10" step="1" value="4" data-hurdle-duration-input />
-            </label>
+
+          <div class="match-game-hurdle-stats">
+            <small>Effect · Duration</small>
+            <strong data-selected-hurdle-effect>-</strong>
+            <p data-selected-hurdle-footprint></p>
           </div>
-      
+
           <div>
             <small>Energy Cost</small>
-            <strong>ϟ <span data-hurdle-energy-cost>15</span></strong>
+            <strong>ϟ <span data-hurdle-energy-cost>-</span></strong>
           </div>
-      
-          <button type="button" data-match-activate-hurdle>Activate Hurdle</button>
+
+          <div class="match-game-match-actions match-game-match-actions-row">
+            <button class="match-game-draw-button" type="button" data-match-draw-button>Offer Draw</button>
+            <button class="match-game-forfeit-button" type="button" data-match-forfeit-button>Forfeit</button>
+          </div>
         </article>
-      
-        <div class="match-game-hurdle-dock">
-          <button type="button" class="match-game-hurdle-card match-game-hurdle-card-active" data-match-hurdle-button data-hurdle-name="Red Traffic Light" data-hurdle-symbol="▥" data-hurdle-cost="15" data-hurdle-default-duration="4" data-hurdle-description="Block the intersection with a red signal to stop the Courier.">
-            <span aria-hidden="true">▥</span><strong>Red Traffic Light</strong><em>ϟ 15</em>
-          </button>
-      
-          <button type="button" class="match-game-hurdle-card" data-match-hurdle-button data-hurdle-name="Road Block" data-hurdle-symbol="▤" data-hurdle-cost="20" data-hurdle-default-duration="5" data-hurdle-description="Block one future road tile and force the Courier to reroute.">
-            <span aria-hidden="true">▤</span><strong>Road Block</strong><em>ϟ 20</em>
-          </button>
-      
-          <button type="button" class="match-game-hurdle-card" data-match-hurdle-button data-hurdle-name="Construction" data-hurdle-symbol="△" data-hurdle-cost="20" data-hurdle-default-duration="8" data-hurdle-description="Slow Courier movement through a future road section.">
-            <span aria-hidden="true">△</span><strong>Construction</strong><em>ϟ 20</em>
-          </button>
-      
-          <button type="button" class="match-game-hurdle-card" data-match-hurdle-button data-hurdle-name="Traffic Jam" data-hurdle-symbol="▨" data-hurdle-cost="25" data-hurdle-default-duration="6" data-hurdle-description="Create a slow movement zone on an upcoming route.">
-            <span aria-hidden="true">▨</span><strong>Traffic Jam</strong><em>ϟ 25</em>
-          </button>
-      
-          <button type="button" class="match-game-hurdle-card" data-match-hurdle-button data-hurdle-name="Closed Gate" data-hurdle-symbol="⊞" data-hurdle-cost="30" data-hurdle-default-duration="5" data-hurdle-description="Close a shortcut, tunnel, or bridge entrance temporarily.">
-            <span aria-hidden="true">⊞</span><strong>Closed Gate</strong><em>ϟ 30</em>
-          </button>
-        </div>
-      
-        <button class="match-game-draw-button match-game-draw-button-small" type="button" data-match-draw-button>
-          Offer Draw
-        </button>
+
+        <div class="match-game-hurdle-dock" data-match-hurdle-dock></div>
       </section>
     </footer>
 
@@ -273,6 +232,7 @@
         <small>Draw Offer</small>
         <h2><span data-draw-offer-name>Opponent</span> offered a draw</h2>
         <p>If you accept, the match ends immediately and both players go to the result screen as a draw.</p>
+        <p class="match-game-draw-modal-expiry" data-draw-offer-expiry></p>
 
         <div class="match-game-draw-modal-actions">
           <button class="match-game-draw-modal-reject" type="button" data-draw-offer-reject>Reject</button>

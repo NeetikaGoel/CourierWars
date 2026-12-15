@@ -33,9 +33,9 @@ courier-war-game/
 1. Vite serves the browser app and proxies `/api/*` to `http://127.0.0.1:8000`.
 2. `backend/public/index.php` loads controllers and registers `/api/v1` routes in the custom router.
 3. Controllers check HTTP/JSON boundaries, authentication/authorization, CSRF for mutations, idempotency, and rate limits as applicable.
-4. Services enforce business rules. The MySQL schema/repositories define users, user stats, and completed-match history; registration creates initial stats and profile reads them. Match-completion persistence is not currently wired through the match/result services (see [known gaps](known-issues-and-validation.md)). `SimpleCachingServer` holds expiring auth session metadata, matchmaking queues, map snapshots, active match state, rate-limit and idempotency records.
+4. Services enforce business rules. Match rules live in the pure `MatchRulesEngine` (see [gameplay-and-map.md](gameplay-and-map.md)); action services run it through `MatchActionRunner` against a compact cached `MatchRulesGrid`, never the 4 MB map. When a match ends, `MatchHistoryService` writes one `cw_match_history` row (keyed by the live match id) and updates both players' `cw_user_stats` in a single transaction; database classes load lazily, so polling never opens a DB connection. `SimpleCachingServer` holds expiring auth session metadata, matchmaking queues, map snapshots, active match state, rate-limit and idempotency records.
 5. Frontend `ApiClient.ts` sends credentialed requests, refreshes auth when appropriate, and unwraps the common response envelope. API wrappers/types are in `common/api` and `common/apiType`.
-6. The frontend polls match state (configured at 500 ms by the current main flow) using a `stateVersion`. Every response can refresh the HUD timer, but only a newer version is applied to Phaser; unchanged polls therefore do not reset the user's camera. Older/out-of-order state updates are ignored. Player actions are posted to the API and accepted state is applied to Phaser. Polling finalizes an expired active timer as a versioned completion so both players can reach the result screen.
+6. The frontend polls match state (configured at 500 ms by the current main flow) using a `stateVersion`. Each response is a per-role view (about 4-7 KB): it carries `serverNowMs` for clock offset, the Courier's `nextMoveAtMs` and route help, and for the Saboteur only the latest radar ping and trail instead of the live position. A waiting player's polls also act as a heartbeat; queue entries not seen for 10 s are skipped by matchmaking. Every response can refresh the HUD timer, but only a newer version is applied to Phaser; unchanged polls therefore do not reset the user's camera. Older/out-of-order state updates are ignored. Player actions are posted to the API and accepted state is applied to Phaser. Polling finalizes an expired active timer as a versioned completion so both players can reach the result screen.
 
 Do not update only one side of an API contract. Check the controller, validator, service/response shape, API type, wrapper, and consuming page/scene together.
 
@@ -47,15 +47,17 @@ Routes are registered in `backend/public/index.php`. The current route groups ar
 - `POST /api/v1/auth/{register,login,guest,refresh,logout}` and `POST /api/v1/auth/guest/forget`
 - `GET /api/v1/profile`
 - `GET /api/v1/maps/{current,preview}`
-- `POST /api/v1/matches`; `GET /api/v1/matches/{matchId}/{map,state,result}`
-- Match mutations: courier `move`/`ability`, saboteur `hurdle`, draw `offer`/`respond`, and match `forfeit`
+- `GET /api/v1/game/config` (public: difficulty profiles, abilities, hurdle deck, hotkeys) and `GET /api/v1/matchmaking/stats` (players waiting per role and difficulty)
+- `POST /api/v1/matches`; `GET /api/v1/matches/{matchId}/{map,state,result}` (the map payload includes `rulesGrid`, the compact grid the Saboteur's hover preview uses)
+- Match mutations: courier `move`/`ability`, saboteur `hurdle`, draw `offer`/`respond`, match `forfeit`, and `cancel` (waiting matches only)
 
 Most private mutations require the authenticated session cookie, CSRF token, JSON body, and an idempotency key. The shared frontend API client adds these headers; controllers and `HttpRequestBoundary` validate them.
 
 ## Persistence and operations boundary
 
-- SQL schemas are `create_cw_users.sql`, `create_cw_user_stats.sql`, and `create_cw_match_history.sql`. There is no migration framework in the main app; prepare the database separately before using account/profile features. Match completion currently does not write through the match-history repository.
+- SQL schemas are `create_cw_users.sql`, `create_cw_user_stats.sql`, and `create_cw_match_history.sql`. There is no migration framework; `backend/scripts/database-setup.php` creates missing tables and applies the small column migrations it knows about (`check` reports outdated columns, `apply-schema` fixes them). Finished matches are written through `CwMatchHistoryRepository` and the user-stats repository.
 - Configure DB/cache/JWT through environment variables or the gitignored `courier-war-game/.env` file (template: `.env.example`). `backend/config/EnvironmentConfig.php` reads the environment first, then `.env`; the config classes call it. No password is stored in source. Local shell scripts set development defaults for cache/JWT; never treat those defaults as production configuration.
+- `MatchRulesGridService` keeps a local file copy of each rules grid in the system temp folder (`courier-war-rules-grid/`), in front of the cache server copy. Grids are derived only from the map seed, so the copy cannot disagree; it expires with the cache TTL and is safe to delete.
 - `HttpJsonResponse` gzips responses of 2 KB or more when the browser accepts gzip (the map JSON shrinks from about 4.4 MB to about 84 KB). `GET /maps/preview?seed=` responses are marked `Cache-Control: immutable` because a seed always produces the same map.
 - `POST /auth/guest/forget` revokes the guest session and also deletes the guest's `cw_users` row (stats follow through `ON DELETE CASCADE`), unless the guest appears in `cw_match_history`, whose foreign keys are `ON DELETE RESTRICT`.
 - The cache service is a separate sibling project started by the main scripts. It is a long-running, process-local in-memory cache, not a durable database.

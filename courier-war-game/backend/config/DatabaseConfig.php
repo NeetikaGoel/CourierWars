@@ -6,7 +6,7 @@ require_once __DIR__ . '/EnvironmentConfig.php';
 class DatabaseConfig
 {
     public const DATABASE_CHARSET = 'utf8mb4';
-    public const DATABASE_COLLATION = 'utf8mb4_0900_ai_ci';
+    public const DATABASE_COLLATION = 'utf8mb4_unicode_ci';
     public const DATABASE_NAME_DEFAULT = 'courier_war';
     public const DATABASE_PORT_DEFAULT = 3306; // default MySQL port
     public const DATABASE_TIMEOUT_SECONDS_DEFAULT = 5; // default DB connection timeout

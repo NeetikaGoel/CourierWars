@@ -53,7 +53,13 @@ export interface CourierMovementInputControllerCallback {
 
   // Runs when Courier tries to move into blocked tile
   courierMovementBlocked?: (cityTile: CityTile | undefined) => void;
+
+  // Local time when the server will accept the next step; Infinity while movement is locked
+  courierMoveAllowedAtGet?: () => number;
 }
+
+// a tap made while the Courier is still mid-step is remembered this long
+const COURIER_INPUT_BUFFER_MS = 260;
 
 // Handles held arrow key Courier movement
 export class CourierMovementInputController {
@@ -74,6 +80,10 @@ export class CourierMovementInputController {
 
   // Stores whether Courier is currently waiting for backend movement response
   private courierMovementActive = false;
+
+  // Stores the last tapped direction so a quick tap during a step is not lost
+  private bufferedDirection: DirectionNameValue = DirectionName.None;
+  private bufferedAtMs = 0;
 
   // Creates Courier movement input controller
   constructor(
@@ -113,26 +123,38 @@ export class CourierMovementInputController {
 
   // Updates Courier movement input
   courierMovementUpdate(): void {
-    // Stores held direction from keyboard
-    const directionNameHeld = this.courierMovementHeldDirectionGet();
+    const nowMs = Date.now();
+    const directionJustPressed = this.courierMovementJustPressedDirectionGet();
+
+    if (directionJustPressed !== DirectionName.None) {
+      this.bufferedDirection = directionJustPressed;
+      this.bufferedAtMs = nowMs;
+    }
 
     // Stops when Courier is already waiting for backend
     if (this.courierMovementActive) {
-      // Ends update until current request completes
       return;
     }
 
-    // Starts movement when held movement is enabled
-    if (courierMovementConfig.input.heldArrowMovementEnabled) {
-      // Tries to request movement from held direction
-      void this.courierMovementStartTry(directionNameHeld);
+    // the server paces steps; sending early would only be rejected
+    const allowedAtMs = this.callback.courierMoveAllowedAtGet?.() ?? 0;
 
-      // Ends held movement update
+    if (nowMs < allowedAtMs) {
       return;
     }
 
-    // Starts movement from just pressed direction when held movement is disabled
-    void this.courierMovementStartTry(this.courierMovementJustPressedDirectionGet());
+    const directionHeld = courierMovementConfig.input.heldArrowMovementEnabled
+      ? this.courierMovementHeldDirectionGet()
+      : DirectionName.None;
+    const bufferFresh = nowMs - this.bufferedAtMs <= COURIER_INPUT_BUFFER_MS;
+    const direction = bufferFresh && this.bufferedDirection !== DirectionName.None ? this.bufferedDirection : directionHeld;
+
+    if (direction === DirectionName.None) {
+      return;
+    }
+
+    this.bufferedDirection = DirectionName.None;
+    void this.courierMovementStartTry(direction);
   }
 
   // Gets currently held arrow direction

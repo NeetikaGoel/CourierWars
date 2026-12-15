@@ -13,6 +13,12 @@ cd "$(dirname "$0")/.." || exit 1
 
 PHP_MIN_MAJOR=8
 NODE_MIN_VERSION="20.19.0" # Vite 7+/8 minimum
+NODE_OFFICIAL_MAJOR="22" # LTS line downloaded from nodejs.org when the system Node.js is too old
+# per-user Node.js install used when the distro package is too old (Ubuntu/Debian ship Node 18); no sudo needed
+NODE_LOCAL_DIR="$HOME/.local/courier-war-node"
+if [ -x "$NODE_LOCAL_DIR/bin/node" ]; then
+    export PATH="$NODE_LOCAL_DIR/bin:$PATH"
+fi
 FRONTEND_DIR="frontend"
 
 # ---------- checks ----------
@@ -84,7 +90,7 @@ if command -v dnf >/dev/null 2>&1; then
     INSTALL=(sudo dnf install -y)
     PKG_PHP=(php-cli); PKG_MYSQLI=(php-mysqlnd); PKG_CURL=(curl); PKG_NODE=(nodejs npm); PKG_DB=(mariadb-server)
 elif command -v apt-get >/dev/null 2>&1; then
-    INSTALL=(sudo apt-get install -y)
+    INSTALL=(sudo DEBIAN_FRONTEND=noninteractive apt-get install -y)
     PKG_PHP=(php-cli); PKG_MYSQLI=(php-mysql); PKG_CURL=(curl); PKG_NODE=(nodejs npm); PKG_DB=(mariadb-server)
 elif command -v pacman >/dev/null 2>&1; then
     INSTALL=(sudo pacman -S --noconfirm)
@@ -95,6 +101,18 @@ elif command -v brew >/dev/null 2>&1; then
 else
     INSTALL=()
 fi
+
+# runs the package manager; apt needs a package list refresh first on fresh machines and containers,
+# otherwise apt-get install fails with "Unable to locate package". DEBIAN_FRONTEND=noninteractive stops
+# package scripts such as tzdata from waiting for answers on the terminal.
+APT_LISTS_UPDATED=0
+package_install() {
+    if [ "${INSTALL[2]:-}" = "apt-get" ] && [ "$APT_LISTS_UPDATED" -eq 0 ]; then
+        sudo apt-get update || return 1
+        APT_LISTS_UPDATED=1
+    fi
+    "${INSTALL[@]}" "$@"
+}
 
 # ask yes/no question, default no
 ask() {
@@ -124,7 +142,7 @@ install_required() {
         FAILED=1
         return 1
     fi
-    if ! "${INSTALL[@]}" "$@"; then
+    if ! package_install "$@"; then
         echo "ERROR: installing $label failed."
         FAILED=1
         return 1
@@ -162,9 +180,46 @@ fi
 
 install_required "curl" curl_ok "Install curl manually." "${PKG_CURL[@]}"
 
+# downloads the official Node.js LTS build from nodejs.org, checks its SHA-256 and unpacks it into NODE_LOCAL_DIR
+node_official_install() {
+    local os arch base tmp file
+    case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) return 1 ;; esac
+    case "$(uname -m)" in x86_64|amd64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) return 1 ;; esac
+    base="https://nodejs.org/dist/latest-v${NODE_OFFICIAL_MAJOR}.x"
+    tmp="$(mktemp -d)" || return 1
+    if ! curl -fsSL "$base/SHASUMS256.txt" -o "$tmp/SHASUMS256.txt"; then rm -rf "$tmp"; return 1; fi
+    file="$(grep -oE "node-v[0-9.]+-${os}-${arch}\.tar\.gz" "$tmp/SHASUMS256.txt" | head -n1)"
+    if [ -z "$file" ] || ! curl -fSL "$base/$file" -o "$tmp/$file"; then rm -rf "$tmp"; return 1; fi
+    if command -v sha256sum >/dev/null 2>&1; then
+        (cd "$tmp" && grep " $file\$" SHASUMS256.txt | sha256sum -c - >/dev/null) || { echo "ERROR: Node.js checksum mismatch."; rm -rf "$tmp"; return 1; }
+    else
+        (cd "$tmp" && grep " $file\$" SHASUMS256.txt | shasum -a 256 -c - >/dev/null) || { echo "ERROR: Node.js checksum mismatch."; rm -rf "$tmp"; return 1; }
+    fi
+    rm -rf "$NODE_LOCAL_DIR" && mkdir -p "$NODE_LOCAL_DIR" && tar -xzf "$tmp/$file" -C "$NODE_LOCAL_DIR" --strip-components=1
+    local status=$?
+    rm -rf "$tmp"
+    [ "$status" -eq 0 ] || return 1
+    export PATH="$NODE_LOCAL_DIR/bin:$PATH"
+}
+
+FAILED_BEFORE_NODE=$FAILED
 install_required "node ${NODE_MIN_VERSION}+" node_ok \
-    "Install Node.js ${NODE_MIN_VERSION}+ manually (e.g. from nodejs.org or nvm); distro packages may be older." \
+    "The system package is too old; the official Node.js build is offered next." \
     "${PKG_NODE[@]}"
+if ! node_ok; then
+    if curl_ok && ask "Install Node.js ${NODE_OFFICIAL_MAJOR} LTS from nodejs.org into $NODE_LOCAL_DIR (checksum verified, no sudo)?"; then
+        if node_official_install && node_ok; then
+            echo "OK: node $(node -v) installed in $NODE_LOCAL_DIR (the start scripts add it to PATH)"
+            FAILED=$FAILED_BEFORE_NODE
+        else
+            echo "ERROR: Node.js download/install failed. Install Node.js ${NODE_MIN_VERSION}+ manually (nodejs.org or nvm)."
+            FAILED=1
+        fi
+    else
+        echo "  -> Install Node.js ${NODE_MIN_VERSION}+ manually (nodejs.org or nvm)."
+        FAILED=1
+    fi
+fi
 install_required "npm" npm_ok "Install npm manually (usually ships with Node.js)." "${PKG_NODE[@]}"
 
 # frontend packages: installed with npm, not the system package manager

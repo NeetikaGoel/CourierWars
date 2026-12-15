@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "test": "node --experimental-strip-types --test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.0",
     "typescript": "~6.0.2",
     "vite": "^8.0.12"
   },

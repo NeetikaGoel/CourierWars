@@ -7,6 +7,7 @@ require_once __DIR__ . '/../cache/CacheServerClient.php';
 require_once __DIR__ . '/../cache/CacheServerKeyFactory.php';
 require_once __DIR__ . '/../cache/CacheServerTtlConfig.php';
 require_once __DIR__ . '/../config/MatchmakingConfig.php';
+require_once __DIR__ . '/../constants/DifficultyValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
 require_once __DIR__ . '/../utility/Clock.php';
 require_once __DIR__ . '/../utility/HashFactory.php';
@@ -20,7 +21,8 @@ class MatchmakingService
         $this->_cacheServerClient = $cacheServerClient ?? new CacheServerClient(); // creates cache client
     }
 
-    public function opponentFind(AuthContext $authContext, string $rolePreference, string $difficulty): ?array
+    //$waitingMatchIsLive(int $matchId): bool lets the caller drop players who left the waiting screen
+    public function opponentFind(AuthContext $authContext, string $rolePreference, string $difficulty, ?callable $waitingMatchIsLive = null): ?array
     {
         foreach (MatchmakingConfig::queueRoleListForPreference($rolePreference) as $currentRole) {
             $opponentRole = MatchmakingConfig::oppositeRoleFor($currentRole); // finds role needed for current player
@@ -30,6 +32,13 @@ class MatchmakingService
             }
 
             $queue = $this->queueGet($opponentRole, $difficulty); // reads opposite-role queue
+            $queueBefore = count($queue);
+            $queue = $waitingMatchIsLive === null ? $queue : array_values(array_filter($queue, fn($item): bool => is_array($item) && $waitingMatchIsLive((int)($item['matchId'] ?? 0))));
+
+            if (count($queue) !== $queueBefore) {
+                $this->queueStore($opponentRole, $difficulty, $queue); // forgets players who left
+            }
+
             $opponent = $this->firstDifferentPlayerGet($queue, $authContext); // avoids matching same user/session
 
             if ($opponent === null) {
@@ -79,6 +88,31 @@ class MatchmakingService
         });
 
         $this->queueStore($assignedRole, $difficulty, $queue); // writes updated queue
+    }
+
+    //removes a cancelled waiting match from its queue
+    public function waitingMatchRemove(string $role, string $difficulty, int $matchId): void
+    {
+        $queue = $this->queueGet($role, $difficulty);
+        $filtered = $this->queueWithoutMatch($queue, $matchId);
+
+        if (count($filtered) !== count($queue)) {
+            $this->queueStore($role, $difficulty, $filtered);
+        }
+    }
+
+    //how many players wait in each queue, as [role][difficulty] => count
+    public function waitingCountsGet(): array
+    {
+        $counts = [];
+
+        foreach ([RoleValue::COURIER, RoleValue::SABOTEUR] as $role) {
+            foreach (DifficultyValue::all() as $difficulty) {
+                $counts[$role][$difficulty] = count($this->queueGet($role, $difficulty));
+            }
+        }
+
+        return $counts;
     }
 
     private function queueGet(string $role, string $difficulty): array

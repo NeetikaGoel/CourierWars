@@ -2,6 +2,11 @@ import "./MatchWaitingPage.css";
 import matchWaitingPageHtml from "./MatchWaitingPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatusValue";
+import type { GameConfigResponse, MatchmakingStatsResponse } from "../../../common/apiType/GameInfoApiType";
+import type { ProfileRecentMatch, ProfileStatsResponse } from "../../../common/apiType/ProfileApiType";
+import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
+import { comingSoonShow, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
+import { howToPlayHtml, profileStatsHtml } from "../../shared/GameGuideContent";
 
 export interface MatchWaitingPageMatchState {
   matchId?: string | number;
@@ -16,7 +21,16 @@ export interface MatchWaitingPageMatchState {
 
 export interface MatchWaitingPageMatchApi {
   getState?: (matchId: string, knownVersion: number) => Promise<MatchWaitingPageMatchState>;
-  cancelMatch?: (matchId: string) => Promise<void>;
+  cancelMatch?: (matchId: string) => Promise<unknown>;
+}
+
+export interface MatchWaitingPageGameInfoApi {
+  gameConfigGet: () => Promise<GameConfigResponse>;
+  matchmakingStatsGet: () => Promise<MatchmakingStatsResponse>;
+}
+
+export interface MatchWaitingPageProfileApi {
+  getProfile: () => Promise<{ stats?: ProfileStatsResponse | null; recentMatches?: ProfileRecentMatch[] }>;
 }
 
 export interface MatchWaitingPageToLoadingData {
@@ -53,6 +67,8 @@ export interface MatchWaitingPageLaunchData {
 export interface MatchWaitingPageDependencies {
   launchData: MatchWaitingPageLaunchData;
   matchApi?: MatchWaitingPageMatchApi;
+  gameInfoApi?: MatchWaitingPageGameInfoApi;
+  profileApi?: MatchWaitingPageProfileApi;
   actions: MatchWaitingPageActions;
 }
 
@@ -62,6 +78,11 @@ const MATCH_WAITING_SIMULATED_SECONDS = 10;
 const MATCH_WAITING_PROGRESS_INTERVAL_MS = 100;
 const MATCH_WAITING_POLL_INTERVAL_MS = 1000;
 const MATCH_WAITING_FOUND_PAUSE_MS = 900;
+// the bar sweeps once per cycle; matchmaking has no real eta
+const MATCH_WAITING_SWEEP_MS = 8000;
+const MATCH_WAITING_QUEUE_REFRESH_MS = 4000;
+// a poll older than this marks the connection as unstable
+const MATCH_WAITING_CONNECTION_STALE_MS = 3500;
 
 const MATCH_WAITING_TIPS = [
   "Use abilities wisely. Timing and strategy are the keys to victory.",
@@ -114,13 +135,6 @@ function roleCopy(role: MatchWaitingRole, isSelf: boolean): string {
     : "Predicts your route and places hurdles to stop the delivery.";
 }
 
-function formatClock(seconds: number): string {
-  const safeSeconds = Math.max(0, Math.ceil(seconds));
-  const minutes = Math.floor(safeSeconds / 60);
-  const remainingSeconds = safeSeconds % 60;
-
-  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
-}
 
 function setText(root: HTMLElement, selector: string, value: string): void {
   const element = root.querySelector<HTMLElement>(selector);
@@ -183,30 +197,94 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   const rolePreference = deps.launchData.rolePreference ?? deps.launchData.assignedRole ?? "any";
   const estimatedWaitSeconds = deps.launchData.estimatedWaitSeconds ?? MATCH_WAITING_SIMULATED_SECONDS;
   const startedAtMs = Date.now();
+  let lastPollOkAtMs = 0;
+  let gameConfig: GameConfigResponse | null = null;
 
   let selfRole = roleFromLaunchData(deps.launchData.assignedRole, deps.launchData.rolePreference);
   let opponentRole = oppositeRole(selfRole);
 
   const difficulty = deps.launchData.difficulty ?? "medium";
-  const mapId = deps.launchData.mapId ?? "neo-city";
-  const mapName = deps.launchData.mapName ?? "Neo City";
-  const mapVersion = deps.launchData.mapVersion ?? "v1";
-  const mapGenerationVersion = deps.launchData.mapGenerationVersion ?? "city_map_generation_v7";
+  const mapId = deps.launchData.mapId ?? "";
+  const mapName = deps.launchData.mapName ?? "";
+  const mapVersion = deps.launchData.mapVersion ?? "";
+  const mapGenerationVersion = deps.launchData.mapGenerationVersion ?? "";
 
   const homeButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-button]");
   const homeNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-nav]");
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-waiting-cancel-button]");
   const inactiveNavButtons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>("[data-waiting-stats-nav], [data-waiting-features-nav], [data-waiting-settings-nav]")
+    root.querySelectorAll<HTMLButtonElement>("[data-waiting-features-nav], [data-waiting-settings-nav]")
   );
+  const statsNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-stats-nav]");
+  const howToPlayNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-how-to-play-nav]");
 
   setText(root, "[data-waiting-profile-name]", deps.launchData.playerName ?? "Player");
   setRoleCard(root, selfRole, true);
   setRoleCard(root, opponentRole, false);
-  setText(root, "[data-waiting-estimated-time]", formatClock(estimatedWaitSeconds));
+  setText(root, "[data-waiting-estimated-time]", clockTextFromMs(0));
 
-  const showPrototypeMessage = (): void => {
-    pageErrorShow(root, "This section is not available in the prototype yet");
+  const showPrototypeMessage = (event: Event): void => {
+    const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    comingSoonShow(button?.textContent?.trim() || "This section");
+  };
+
+  const onStats = async (): Promise<void> => {
+    if (!deps.profileApi) {
+      return;
+    }
+
+    try {
+      infoPanelOpen("Stats", profileStatsHtml(await deps.profileApi.getProfile(), gameConfig));
+    } catch {
+      infoNoticeShow("Stats are unavailable right now", "warning");
+    }
+  };
+
+  const onHowToPlay = (): void => {
+    if (!gameConfig) {
+      infoNoticeShow("Game rules are still loading", "warning");
+      return;
+    }
+
+    infoPanelOpen("How To Play", howToPlayHtml(gameConfig), "Every number here comes from the live game rules.");
+  };
+
+  const onStatsClick = (): void => {
+    void onStats();
+  };
+
+  const difficultyInfoRender = (): void => {
+    const profile = gameConfig?.difficulties.find((entry) => entry.id === difficulty);
+
+    setText(root, "[data-waiting-matches-found]", profile ? `${difficultyLabel(difficulty)} · ${clockTextFromMs(profile.timerMs)}` : difficultyLabel(difficulty));
+
+    if (!profile) {
+      return;
+    }
+
+    if (selfRole === "courier") {
+      setText(root, "[data-waiting-edge-label]", "Route Help");
+      setText(root, "[data-waiting-average-time]", routeHelpShortLabel(profile.routeHelp));
+    } else {
+      setText(root, "[data-waiting-edge-label]", "Radar Ping");
+      setText(root, "[data-waiting-average-time]", `every ${secondsTextFromMs(profile.radarPingIntervalMs)}`);
+    }
+  };
+
+  const queueStatsRefresh = async (): Promise<void> => {
+    if (!deps.gameInfoApi || disposed) {
+      return;
+    }
+
+    try {
+      const stats = await deps.gameInfoApi.matchmakingStatsGet();
+
+      if (!disposed) {
+        setText(root, "[data-waiting-players-online]", String(stats.waitingTotal));
+      }
+    } catch {
+      // optional status line
+    }
   };
 
   const goToMatchLoadingSoon = (): void => {
@@ -218,7 +296,6 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
 
     setText(root, "[data-waiting-heading]", "Opponent Ready");
     setText(root, "[data-waiting-message]", "Opponent found. Locking roles and preparing map data...");
-    setText(root, "[data-waiting-estimated-time]", "00:00");
     setProgress(root, 100);
 
     const timeoutId = window.setTimeout(() => {
@@ -249,11 +326,17 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     const elapsedMs = Date.now() - startedAtMs;
     const elapsedSeconds = elapsedMs / 1000;
     const rawProgress = (elapsedSeconds / estimatedWaitSeconds) * 100;
-    const progress = deps.matchApi?.getState ? Math.min(rawProgress, 96) : Math.min(rawProgress, 100);
-    const remainingSeconds = Math.max(0, estimatedWaitSeconds - elapsedSeconds);
+    const progress = deps.matchApi?.getState
+      ? ((elapsedMs % MATCH_WAITING_SWEEP_MS) / MATCH_WAITING_SWEEP_MS) * 100
+      : Math.min(rawProgress, 100);
 
     setProgress(root, progress);
-    setText(root, "[data-waiting-estimated-time]", formatClock(remainingSeconds));
+    setText(root, "[data-waiting-estimated-time]", clockTextFromMs(elapsedMs));
+
+    if (deps.matchApi?.getState) {
+      const isStable = lastPollOkAtMs > 0 && Date.now() - lastPollOkAtMs < MATCH_WAITING_CONNECTION_STALE_MS;
+      setText(root, "[data-waiting-connection]", lastPollOkAtMs === 0 ? "Connecting" : isStable ? "Stable" : "Reconnecting");
+    }
 
     // this simulates matchmaking until real backend matchmaking exists
     if (!deps.matchApi?.getState && progress >= 100 && !simulatedOpponentReady) {
@@ -280,6 +363,8 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
       }
 
       knownVersion = state.stateVersion ?? knownVersion;
+      lastPollOkAtMs = Date.now();
+      pageErrorClear(root);
 
       if (state.assignedRole) {
         selfRole = roleFromValue(state.assignedRole);
@@ -287,6 +372,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
 
         setRoleCard(root, selfRole, true);
         setRoleCard(root, opponentRole, false);
+        difficultyInfoRender();
       }
 
       if (shouldLeaveWaiting(state)) {
@@ -307,17 +393,30 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
         await deps.matchApi.cancelMatch(matchId);
       }
 
+      disposed = true;
       deps.actions.goToHome();
     } catch (errorObject) {
-      pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Unable to cancel matchmaking");
+      // the opponent may have joined a moment ago; if so, go into the match instead
+      await pollMatchState();
+
+      if (!didNavigateToLoading) {
+        pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Unable to cancel matchmaking");
+      }
     } finally {
       cancelButton?.removeAttribute("disabled");
     }
   };
 
-  homeButton?.addEventListener("click", deps.actions.goToHome);
-  homeNavButton?.addEventListener("click", deps.actions.goToHome);
+  // leaving through the logo or nav also cancels, so the player does not stay in the queue
+  const onLeave = (): void => {
+    void onCancel();
+  };
+
+  homeButton?.addEventListener("click", onLeave);
+  homeNavButton?.addEventListener("click", onLeave);
   cancelButton?.addEventListener("click", onCancel);
+  statsNavButton?.addEventListener("click", onStatsClick);
+  howToPlayNavButton?.addEventListener("click", onHowToPlay);
 
   inactiveNavButtons.forEach((button) => {
     button.addEventListener("click", showPrototypeMessage);
@@ -326,8 +425,23 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   const progressIntervalId = window.setInterval(updateProgress, MATCH_WAITING_PROGRESS_INTERVAL_MS);
   const pollIntervalId = window.setInterval(() => void pollMatchState(), MATCH_WAITING_POLL_INTERVAL_MS);
   const tipIntervalId = window.setInterval(updateTip, 2600);
+  const queueIntervalId = window.setInterval(() => void queueStatsRefresh(), MATCH_WAITING_QUEUE_REFRESH_MS);
 
-  intervalList.push(progressIntervalId, pollIntervalId, tipIntervalId);
+  intervalList.push(progressIntervalId, pollIntervalId, tipIntervalId, queueIntervalId);
+
+  difficultyInfoRender();
+  void queueStatsRefresh();
+  deps.gameInfoApi
+    ?.gameConfigGet()
+    .then((config) => {
+      if (!disposed) {
+        gameConfig = config;
+        difficultyInfoRender();
+      }
+    })
+    .catch(() => {
+      // difficulty line keeps its label only
+    });
 
   void pollMatchState();
   updateProgress();
@@ -338,9 +452,11 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     timeoutList.forEach((timeoutId) => window.clearTimeout(timeoutId));
     intervalList.forEach((intervalId) => window.clearInterval(intervalId));
 
-    homeButton?.removeEventListener("click", deps.actions.goToHome);
-    homeNavButton?.removeEventListener("click", deps.actions.goToHome);
+    homeButton?.removeEventListener("click", onLeave);
+    homeNavButton?.removeEventListener("click", onLeave);
     cancelButton?.removeEventListener("click", onCancel);
+    statsNavButton?.removeEventListener("click", onStatsClick);
+    howToPlayNavButton?.removeEventListener("click", onHowToPlay);
 
     inactiveNavButtons.forEach((button) => {
       button.removeEventListener("click", showPrototypeMessage);

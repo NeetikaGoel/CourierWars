@@ -3,121 +3,226 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/AuthContext.php';
+require_once __DIR__ . '/../config/MapGenerationConfig.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
-require_once __DIR__ . '/../constants/MatchEndReasonValue.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
+require_once __DIR__ . '/../utility/Clock.php';
+require_once __DIR__ . '/MatchHistoryService.php';
+require_once __DIR__ . '/MatchRulesEngine.php';
+require_once __DIR__ . '/MatchRulesGridService.php';
 require_once __DIR__ . '/MatchStateService.php';
 
+//returns the match state as each player may see it
+//the Courier gets route help; the Saboteur gets radar pings instead of the Courier's live position
 class PollingStateService
 {
-    private MatchStateService $_matchStateService; // loads state and checks participant access
+    private const WAITING_HEARTBEAT_STORE_MS = 2000; // a waiting poll stores its time at most this often
 
-    public function __construct(?MatchStateService $matchStateService = null)
-    {
-        $this->_matchStateService = $matchStateService ?? new MatchStateService(); // creates state dependency
+    private MatchStateService $_matchStateService;
+
+    private ?MatchRulesGridService $_matchRulesGridService;
+
+    private MatchHistoryService $_matchHistoryService;
+
+    public function __construct(
+        ?MatchStateService $matchStateService = null,
+        ?MatchRulesGridService $matchRulesGridService = null,
+        ?MatchHistoryService $matchHistoryService = null
+    ) {
+        $this->_matchStateService = $matchStateService ?? new MatchStateService();
+        $this->_matchRulesGridService = $matchRulesGridService;
+        $this->_matchHistoryService = $matchHistoryService ?? new MatchHistoryService();
     }
 
     public function matchStateGet(AuthContext $authContext, int $matchId, int $knownVersion): array
     {
-        $matchState = $this->_matchStateService->matchStateRequire($matchId); // reads match state from cache
-        $assignedRole = $this->_matchStateService->participantRoleRequire($authContext, $matchState); // gets caller role
+        $matchState = $this->_matchStateService->matchStateRequire($matchId);
+        $assignedRole = $this->_matchStateService->participantRoleRequire($authContext, $matchState);
+        $nowMs = Clock::unixMilliseconds();
 
-        $matchState = $this->timerExpiryFinalizeIfNeeded($matchState); // ends active matches when their timer expires
-        $matchState[MatchStateFieldName::TIMER_REMAINING_MS] = $this->timerRemainingMsGet($matchState); // updates timer every poll
+        $matchState = $this->endedStateSettle($matchState, $nowMs);
+        $matchState = $this->waitingHeartbeatStore($matchState, $nowMs);
 
-        $serverVersion = (int)($matchState[MatchStateFieldName::STATE_VERSION] ?? 0); // reads authoritative version after timeout finalization
-        $hasChanges = $knownVersion !== $serverVersion; // tells frontend if version changed
+        $serverVersion = (int)($matchState[MatchStateFieldName::STATE_VERSION] ?? 0);
 
-        return $this->frontendStateCreate($matchState, $assignedRole, $hasChanges); // returns projected state
+        return $this->viewForRole($matchState, $assignedRole, $knownVersion !== $serverVersion, $nowMs);
     }
 
-    private function timerExpiryFinalizeIfNeeded(array $matchState): array
+    //ends a match whose timer ran out and saves finished matches to history, storing the state when either changed
+    public function endedStateSettle(array $matchState, int $nowMs): array
     {
-        if ((int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::ACTIVE) {
-            return $matchState; // only an active match can expire
+        $changed = false;
+        $statusBefore = (int)($matchState[MatchStateFieldName::STATUS] ?? -1);
+        $matchState = MatchRulesEngine::timerExpireIfNeeded($matchState, $nowMs);
+
+        if ((int)$matchState[MatchStateFieldName::STATUS] !== $statusBefore) {
+            $matchState = $this->_matchStateService->stateVersionIncrement($matchState); // both players see the end
+            $changed = true;
         }
 
-        if ($this->timerRemainingMsGet($matchState) > 0) {
-            return $matchState; // the match timer has not expired
+        if (MatchConfig::matchStatusIsEnded((int)$matchState[MatchStateFieldName::STATUS]) && !isset($matchState['historyRecordedAtMs'])) {
+            $matchState = $this->_matchHistoryService->recordIfEnded($matchState);
+            $changed = $changed || isset($matchState['historyRecordedAtMs']);
         }
 
-        $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::COMPLETED; // ends the match
-        $matchState[MatchStateFieldName::WINNER_ROLE] = RoleValue::SABOTEUR; // saboteur wins by timeout
-        $matchState[MatchStateFieldName::END_REASON] = MatchEndReasonValue::TIMER_EXPIRED; // records timeout reason
-        $matchState[MatchStateFieldName::TIMER_REMAINING_MS] = 0; // clamps timer at zero
-        $matchState = $this->_matchStateService->stateVersionIncrement($matchState); // publishes a new terminal state version
-        $this->_matchStateService->matchStateStore($matchState); // persists the terminal state for both players
+        if ($changed) {
+            $this->_matchStateService->matchStateStore($matchState);
+        }
 
-        return $matchState; // returns finalized state for this poll
+        return $matchState;
     }
 
-    private function frontendStateCreate(array $matchState, string $assignedRole, bool $hasChanges): array
+    //the waiting screen polls every second: remember it so matchmaking can skip players who left
+    private function waitingHeartbeatStore(array $matchState, int $nowMs): array
     {
-        $courier = $matchState[MatchStateFieldName::COURIER] ?? []; // reads courier block
-        $saboteur = $matchState[MatchStateFieldName::SABOTEUR] ?? []; // reads saboteur block
+        if ((int)($matchState[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::WAITING) {
+            return $matchState;
+        }
 
-        $matchState['assignedRole'] = $assignedRole; // tells frontend current player role
-        $matchState['opponentRole'] = $this->opponentRoleGet($assignedRole); // tells frontend the matched opponent role
-        $matchState['hasChanges'] = $hasChanges; // exposes version comparison result
+        if ($nowMs - (int)($matchState['waitingSeenAtMs'] ?? 0) < self::WAITING_HEARTBEAT_STORE_MS) {
+            return $matchState;
+        }
 
-        $matchState['courierLivesRemaining'] = (int)($courier[MatchStateFieldName::LIVES] ?? 0); // hud-friendly lives
-        $matchState['obstacleEnergyRemaining'] = (int)($saboteur[MatchStateFieldName::ENERGY_CURRENT] ?? 0); // hud-friendly energy
-        $matchState['obstacleEnergySpent'] = (int)($saboteur[MatchStateFieldName::ENERGY_SPENT] ?? 0); // result/hud stat
-        $matchState['energyMax'] = (int)($saboteur[MatchStateFieldName::ENERGY_MAX] ?? 0); // energy bar max
-        $matchState['activeHurdleCount'] = (int)($saboteur[MatchStateFieldName::ACTIVE_HURDLE_COUNT] ?? 0); // hurdle count
-        $matchState['deliveryProgressPct'] = MatchConfig::deliveryProgressClamp((int)($matchState['deliveryProgressPct'] ?? 0)); // safe progress
+        $matchState['waitingSeenAtMs'] = $nowMs;
+        $this->_matchStateService->matchStateStore($matchState);
 
-        $matchState['courierName'] = $courier[MatchStateFieldName::NAME] ?? $courier[MatchStateFieldName::USERNAME] ?? 'Courier'; // easy display name
-        $matchState['saboteurName'] = $saboteur[MatchStateFieldName::NAME] ?? $saboteur[MatchStateFieldName::USERNAME] ?? 'Saboteur'; // easy display name
-        $matchState[MatchStateFieldName::DRAW_OFFER] = $this->activeDrawOfferGet($matchState[MatchStateFieldName::DRAW_OFFER] ?? null); // exposes only active draw offer
-
-        return $matchState; // returns compatible state shape
+        return $matchState;
     }
 
-    private function opponentRoleGet(string $assignedRole): string
+    //the state as one player may see it
+    public function viewForRole(array $matchState, string $assignedRole, bool $hasChanges, int $nowMs): array
     {
-        if ($assignedRole === RoleValue::COURIER) {
-            return RoleValue::SABOTEUR; // courier is playing against saboteur
+        $view = MatchRulesEngine::effectsExpire($matchState, $nowMs);
+        $courier = $view[MatchStateFieldName::COURIER] ?? [];
+        $saboteur = $view[MatchStateFieldName::SABOTEUR] ?? [];
+        $energy = (int)floor(MatchRulesEngine::energyAt($matchState, $nowMs));
+
+        $view['assignedRole'] = $assignedRole;
+        $view['opponentRole'] = $assignedRole === RoleValue::COURIER ? RoleValue::SABOTEUR : RoleValue::COURIER;
+        $view['hasChanges'] = $hasChanges;
+        $view['serverNowMs'] = $nowMs; // lets the client line its clock up with server timestamps
+        $view[MatchStateFieldName::TIMER_REMAINING_MS] = MatchRulesEngine::timerRemainingMs($matchState, $nowMs);
+        $view[MatchStateFieldName::SABOTEUR][MatchStateFieldName::ENERGY_CURRENT] = $energy;
+
+        $view['courierLivesRemaining'] = (int)($courier[MatchStateFieldName::LIVES] ?? 0);
+        $view['obstacleEnergyRemaining'] = $energy;
+        $view['obstacleEnergySpent'] = (int)($saboteur[MatchStateFieldName::ENERGY_SPENT] ?? 0);
+        $view['energyMax'] = (int)($saboteur[MatchStateFieldName::ENERGY_MAX] ?? 0);
+        $view['activeHurdleCount'] = count($view[MatchStateFieldName::ACTIVE_HURDLES] ?? []);
+        $view['deliveryProgressPct'] = MatchConfig::deliveryProgressClamp((int)($view['deliveryProgressPct'] ?? 0));
+        $view['courierName'] = $courier[MatchStateFieldName::NAME] ?? $courier[MatchStateFieldName::USERNAME] ?? 'Courier';
+        $view['saboteurName'] = $saboteur[MatchStateFieldName::NAME] ?? $saboteur[MatchStateFieldName::USERNAME] ?? 'Saboteur';
+        $view[MatchStateFieldName::DRAW_OFFER] = $this->activeDrawOfferGet($view[MatchStateFieldName::DRAW_OFFER] ?? null, $nowMs);
+        $view[MatchStateFieldName::ACTIVE_HURDLES] = $this->activeHurdleListForView($view[MatchStateFieldName::ACTIVE_HURDLES] ?? []);
+        $view['events'] = $this->eventListForRole($view['events'] ?? [], $assignedRole);
+
+        unset($view[MatchStateFieldName::COURIER]['positionLog'], $view['historyRecordedAtMs']);
+
+        $isEnded = MatchConfig::matchStatusIsEnded((int)($view[MatchStateFieldName::STATUS] ?? -1));
+        $radar = MatchRulesEngine::radarGet($matchState, $nowMs);
+
+        if ($assignedRole === RoleValue::SABOTEUR) {
+            //the Saboteur sees the Courier only at radar pings until the match ends
+            if (!$isEnded) {
+                $view[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION] = $radar['position'];
+                $view[MatchStateFieldName::COURIER][MatchStateFieldName::DIRECTION] = 'none'; //the live heading would give the route away between pings
+                unset(
+                    $view[MatchStateFieldName::COURIER][MatchStateFieldName::VISITED_TILE_KEYS],
+                    $view[MatchStateFieldName::COURIER]['nextMoveAtMs'],
+                    $view[MatchStateFieldName::COURIER]['stepCount'],
+                    $view['lastMovement']
+                );
+                $grid = $this->gridGet($matchState);
+                $view['deliveryProgressPct'] = $grid === null ? 0 : MatchRulesEngine::progressPct($grid, $radar['position']);
+            }
+
+            $view['radar'] = $radar;
+            $view['routeHelp'] = null;
+
+            return $view;
         }
 
-        return RoleValue::COURIER; // saboteur is playing against courier
+        //the Courier only learns when the next ping happens
+        $view['radar'] = [
+            'intervalMs' => $radar['intervalMs'],
+            'lastPingAtMs' => $radar['lastPingAtMs'],
+            'nextPingAtMs' => $radar['nextPingAtMs'],
+        ];
+        $view['routeHelp'] = $this->routeHelpGet($matchState, $isEnded, $nowMs);
+
+        return $view;
     }
 
-    private function activeDrawOfferGet($drawOffer): ?array
+    private function routeHelpGet(array $matchState, bool $isEnded, int $nowMs): array
     {
-        if (!is_array($drawOffer)) {
-            return null; // no active draw offer exists
-        }
+        $mode = MatchRulesEngine::routeModeGet($matchState, $nowMs);
+        $grid = ($isEnded || $mode === DifficultyConfig::ROUTE_HELP_NONE) ? null : $this->gridGet($matchState);
 
-        $expiresAtMs = (int)($drawOffer['expiresAtMs'] ?? 0); // reads offer expiry
-
-        if ($expiresAtMs <= (int)floor(microtime(true) * 1000)) {
-            return null; // hides expired offer from frontend
-        }
-
-        return $drawOffer; // returns active draw offer for popup
+        return [
+            'mode' => $mode,
+            'difficultyMode' => DifficultyConfig::routeHelp((string)($matchState[MatchStateFieldName::DIFFICULTY] ?? '')),
+            'tilePoints' => $grid === null ? [] : MatchRulesEngine::routeGet($grid, MatchRulesEngine::effectsExpire($matchState, $nowMs), $mode, $nowMs),
+        ];
     }
 
-    private function timerRemainingMsGet(array $matchState): int
+    //only matches created with a map seed have a grid; older test fixtures and broken caches simply get no route
+    private function gridGet(array $matchState): ?array
     {
-        $matchStatus = (int)($matchState[MatchStateFieldName::STATUS] ?? -1); // reads match lifecycle status
-
-        if (MatchConfig::matchStatusIsEnded($matchStatus)) {
-            return MatchConfig::timerRemainingClamp((int)($matchState[MatchStateFieldName::TIMER_REMAINING_MS] ?? 0)); // ended matches keep stored timer
+        if (!isset($matchState[MatchStateFieldName::MAP_SEED])) {
+            return null;
         }
 
-        $timerTotalMs = (int)($matchState[MatchStateFieldName::TIMER_TOTAL_MS] ?? 0); // full match timer
-        $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null; // null while waiting
+        $this->_matchRulesGridService ??= new MatchRulesGridService();
 
-        if (!is_int($startedAtMs) || $startedAtMs <= 0) {
-            return MatchConfig::timerRemainingClamp($timerTotalMs); // waiting match still has full timer
+        return $this->_matchRulesGridService->gridForMatchStateOrNull($matchState);
+    }
+
+    //hurdles as a list, each with the tiles it covers
+    private function activeHurdleListForView(array $activeHurdles): array
+    {
+        $list = [];
+
+        foreach ($activeHurdles as $hurdle) {
+            if (!is_array($hurdle)) {
+                continue;
+            }
+
+            $tilePoints = [];
+
+            foreach (($hurdle['tileIndexes'] ?? []) as $index) {
+                $tilePoints[] = ['x' => (int)$index % MapGenerationConfig::MAP_WIDTH_TILES, 'y' => intdiv((int)$index, MapGenerationConfig::MAP_WIDTH_TILES)];
+            }
+
+            unset($hurdle['tileIndexes']);
+            $hurdle['tilePoints'] = $tilePoints === [] ? [$hurdle['tilePoint']] : $tilePoints;
+            $list[] = $hurdle;
         }
 
-        $elapsedMs = (int)floor(microtime(true) * 1000) - $startedAtMs; // computes elapsed time
-        $remainingMs = $timerTotalMs - $elapsedMs; // computes remaining time
+        return $list;
+    }
 
-        return MatchConfig::timerRemainingClamp($remainingMs); // never returns negative time
+    private function eventListForRole(array $eventList, string $role): array
+    {
+        $visible = [];
+
+        foreach ($eventList as $event) {
+            if (is_array($event) && in_array($role, $event['visibleTo'] ?? [], true)) {
+                unset($event['visibleTo']);
+                $visible[] = $event;
+            }
+        }
+
+        return $visible;
+    }
+
+    private function activeDrawOfferGet(mixed $drawOffer, int $nowMs): ?array
+    {
+        if (!is_array($drawOffer) || (int)($drawOffer['expiresAtMs'] ?? 0) <= $nowMs) {
+            return null;
+        }
+
+        return $drawOffer;
     }
 }

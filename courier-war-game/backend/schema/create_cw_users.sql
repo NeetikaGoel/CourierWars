@@ -1,6 +1,6 @@
 CREATE DATABASE IF NOT EXISTS courier_war
   CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci;
+  COLLATE utf8mb4_unicode_ci;
 
 USE courier_war;
 
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS cw_users
 
     username VARCHAR(32) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL COMMENT 'Unique username for registered user or generated guest username',
 
-    name VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT 'Display name shown in game UI',
+    name VARCHAR(40) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Display name shown in game UI',
 
     email VARCHAR(255) CHARACTER SET ascii COLLATE ascii_general_ci DEFAULT NULL COMMENT 'Registered user email, null for guest users',
 
@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS cw_users
         )
 ) ENGINE=InnoDB
   DEFAULT CHARACTER SET utf8mb4
-  COLLATE utf8mb4_0900_ai_ci
+  COLLATE utf8mb4_unicode_ci
   COMMENT='Courier War users table for registered and guest users';
 
 

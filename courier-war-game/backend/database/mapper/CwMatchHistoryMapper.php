@@ -31,7 +31,7 @@ class CwMatchHistoryMapper
             (int)$row['saboteur_user_id'],
             (string)$row['started_at'],
             (string)$row['ended_at'],
-            (string)$row['winner_role'],
+            $row['winner_role'] === null ? null : (string)$row['winner_role'],
             (string)$row['end_reason'],
             (int)$row['timer_total_ms'],
             (int)$row['time_remaining_ms'],

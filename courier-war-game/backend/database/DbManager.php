@@ -105,6 +105,24 @@ class DBManager
     }
 
 
+    //runs $work inside one transaction: commits when it returns, rolls back and rethrows when it throws
+    public function transactionRun(callable $work): mixed
+    {
+        global $conn;
+
+        $conn->begin_transaction();
+
+        try {
+            $result = $work();
+            $conn->commit();
+
+            return $result;
+        } catch (Throwable $exception) {
+            $conn->rollback();
+            throw $exception;
+        }
+    }
+
     //FOR EXPLAIN QUERY
 
     public function explainQuery(string $sql, string $types, array $params): array

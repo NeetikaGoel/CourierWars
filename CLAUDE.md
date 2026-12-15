@@ -13,8 +13,8 @@ The repository also contains a separate Phaser prototype (`courier-war-poc/`) an
 - Frontend: TypeScript 6, Vite 8, Phaser 4, HTML templates imported as raw strings, and page-scoped CSS. No frontend framework or router package.
 - Main backend: plain PHP 8+, custom HTTP request/router/controller/service layers, manual `require_once` loading, mysqli/MySQL persistence, and the separate cache server for sessions and live match state.
 - Database: MySQL 8+; schemas are SQL files under `courier-war-game/backend/schema/`. Local passwords/secrets go in the gitignored `courier-war-game/.env` (template `.env.example`), never in source.
-- Local orchestration: Bash scripts under `courier-war-game/scripts/`; frontend `/api` requests are proxied to PHP at `127.0.0.1:8000` by Vite.
-- The main frontend package defines `dev`, `build`, `test`, and `preview`; `npm test` uses Node's built-in test runner.
+- Local orchestration: root run files `run-windows.cmd` (finds Git Bash, runs the next file) and `run-linux.sh` (`start`/`check`/`test`/`screenshots`/`stop-cache`; see [RUN.md](RUN.md)) wrap the Bash scripts under `courier-war-game/scripts/`; frontend `/api` requests are proxied to PHP at `127.0.0.1:8000` by Vite.
+- The main frontend package defines `dev`, `build`, `test`, `preview` and `screenshots`; `npm test` uses Node's built-in test runner, and `npm run screenshots` plays a real headless match (`playwright-core` + installed Edge/Chrome) to refresh `docs/screenshots/`.
 
 ## Important boundaries
 
@@ -22,7 +22,7 @@ The repository also contains a separate Phaser prototype (`courier-war-poc/`) an
 - The backend generates and validates official maps and owns match state/rules. The frontend V7 map generation and gameplay rules are useful for prototype/debug and hover prediction; do not make them authoritative for a match.
 - Keep API payloads aligned between PHP response builders and `frontend/src/common/apiType/`. Mutating authenticated requests use the shared API client for cookies, CSRF, and idempotency headers.
 - Check `git status` before edits and preserve existing local changes. Do not assume an older plan is more current than code.
-- The main app now has targeted polling/version and timeout regression tests, but broad auth, matchmaking, action-rule, and visual gameplay coverage remains incomplete. The cache service has its own PHPUnit suite. Record unverified behavior as unverified; do not imply it passed.
+- The main app has polling/timeout regression tests and a rules-engine test (`backend/tests/run.php`); match rules live in `MatchRulesEngine` and tunables are published by `GET /game/config`. Auth, matchmaking, persistence and visual gameplay coverage remains incomplete. The cache service has its own PHPUnit suite. Record unverified behavior as unverified; do not imply it passed.
 
 ## Verify every change
 
@@ -31,8 +31,8 @@ Every change (code, config, scripts, docs, Claude config) ends with a verificati
 | Changed | Minimum checks |
 |---|---|
 | Backend PHP (`courier-war-game/backend/`) | `php -l` on each changed file; every `require_once` path must match the file's exact case (Linux is case-sensitive); `php backend/tests/run.php`. With the stack running, `curl -s 127.0.0.1:8000/api/v1/health` and the affected endpoints. |
-| Frontend (`courier-war-game/frontend/`) | `npm run build` (runs `tsc`) and `npm test`. For UI or gameplay changes, run the app and exercise the change. |
-| Scripts (`*.sh`) | `bash -n <script>`, then run the flow it belongs to. |
+| Frontend (`courier-war-game/frontend/`) | `npm run build` (runs `tsc`) and `npm test`. For UI or gameplay changes, run the app and exercise the change; `npm run screenshots` drives a full two-player match (run it when nobody else is queued, and refresh the README images if a screen changed). |
+| Scripts (`*.sh`, `run-windows.cmd`) | `bash -n <script>`, then run the flow it belongs to. Keep `.cmd` files CRLF and `.sh` files LF (`.gitattributes`). |
 | New or moved files | `git status` shows them. The root `.gitignore` is the Visual Studio template and can hide files silently: `git check-ignore -v <path>`. |
 | SimpleCachingServer | See [SimpleCachingServer/CLAUDE.md](SimpleCachingServer/CLAUDE.md). |
 
@@ -45,18 +45,22 @@ Every change (code, config, scripts, docs, Claude config) ends with a verificati
 
 ## Current gaps to keep in view
 
-- Main app behavior is not covered by a checked-in test suite. Core end-to-end and edge-case scenarios remain unverified; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
-- Some home/navigation sections still show a prototype-unavailable message. The repo has no production deployment guide or environment example; local startup defaults are for development only.
+- Automated coverage is the rules engine, polling/timeout and hover-footprint parity tests, plus the screenshot script as a single end-to-end match. Auth, matchmaking, persistence and many edge cases have no automated tests; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
+- Features and Settings show "coming soon". The repo has no production deployment guide; local startup defaults are for development only.
 - The cache service stores values in process memory. Restarting it loses sessions, waiting queues, bootstrap maps, and active match state.
-- `README.md` is only a short project label; `GameDesignDocument.md` is empty. Some implementation plans and prototype notes are historical and can conflict with the shipped code.
+- Working notes and old plans live in `docs/notes/` (index marks which are historical) and can conflict with the shipped code.
 
 ## Context index
 
+- [GUIDE.md](GUIDE.md): every document, what it is for, and reading order. [README.md](README.md) is the public overview with screenshots.
+- [docs/game-design.md](docs/game-design.md): design goals, roles, deck, difficulty and match flow (player-facing view of the rules).
+- [docs/run-and-check.md](docs/run-and-check.md): one-command start and per-service checks.
 - [docs/architecture.md](docs/architecture.md): app layout, request flow, API surface, persistence, and service boundaries.
 - [docs/gameplay-and-map.md](docs/gameplay-and-map.md): current roles/rules, map pipeline, payload, and where tuning values live.
 - [docs/development-and-testing.md](docs/development-and-testing.md): local prerequisites, start commands, config, and existing checks.
 - [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md): confirmed gaps, next TODOs, and unfinished scenarios.
 - [docs/prototypes-and-history.md](docs/prototypes-and-history.md): V7/V8 POC, standalone cache service, and which old documents are historical.
+- [docs/notes/README.md](docs/notes/README.md): the author's learning notes (auth, HTTP, DB, map plan, cache server), moved out of the source folders.
 - [SimpleCachingServer/context/REPO_MAP.md](SimpleCachingServer/context/REPO_MAP.md): cache-server internals (endpoints, TTLs, API keys, start/stop scripts). A Claude Code hook in `.claude/` loads it automatically for cache-server prompts.
 
 When the implementation changes, update the relevant context file in the same task. Keep this file concise and link to details rather than copying them here.

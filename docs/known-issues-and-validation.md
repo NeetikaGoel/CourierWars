@@ -8,15 +8,44 @@ This list separates observed repo gaps from suggested checks. It is a context sn
 - Active match polling previously returned a zero timer without ending the match, so neither client received a terminal state to open the result screen. Polling now stores a completed timeout state, assigns the Saboteur as winner, and increments the state version. The result service then returns the timeout result.
 - Added focused frontend and backend tests for polling/version handling and timeout/result progression. See [development-and-testing.md](development-and-testing.md) for exact commands and outcomes.
 
+## Found in the 2026-12-15 two-player browser playthrough
+
+Fixed in the backend on branch `cw-gameplay-complete-v1` (verified by `backend/tests/run.php` and a live two-player API smoke test on all three difficulties):
+
+- Moves, hurdles and abilities no longer require the latest `knownStateVersion`; the server checks the Courier's position and pacing instead.
+- Movement is paced by the server (`nextMoveAtMs`); slow hurdles and Speed Boost change step time. Timers were re-tuned by simulation (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).
+- Actions use a ~74 KB cached rules grid instead of reloading the 4 MB map.
+- Finished matches are written to `cw_match_history` and `cw_user_stats`; profile returns the last 10 matches.
+- The deck is reduced to 5 hurdle types with values published by `GET /game/config`.
+
+Fixed in the frontend on the same branch (verified by `npm run build`, `npm test` and headless two-player Playwright runs on all three difficulties; screenshots were reviewed):
+
+- Match screens read `/game/config` and the live state: config-built ability cards (Q/W/E) and hurdle deck (1-5, Esc) with cooldown bars and disabled reasons, live timer/energy/radar, nearby and active hurdle lists, active effects, route-help mode, a Saboteur overview minimap, event notices (life lost, shield, hurdle placed, ability used, delivered), the start countdown, a draw-offer expiry countdown, and a Forfeit button. The static placeholders (820m, street names, "+10 in 00:18", "0 / 12", the A/B/D/E overview) are gone.
+- `PhaserMatchGameController` looked up the scene before Phaser had booted, so every later `applyState` and hurdle selection was silently dropped. The Courier's second step was always rejected ("courier position does not match server state") and the Saboteur could never place a hurdle. The controller now finds the scene when it is ready and queues state until then.
+- The client clock offset was recomputed from each response, so a slow poll delayed the Courier's next step by the poll's latency (about 1 step/s). The latency-filtered offset brought a scripted Courier from 55 to about 125-146 steps per minute.
+- The runtime map layer was rebuilt every frame; it is now rebuilt on state change and every 500 ms (headless Saboteur frame rate 2 → 5-15 fps).
+- The Courier skips its poll while its own move responses are fresh, halving load on the single-threaded dev server.
+- The result page showed invented values (distance in km, prediction accuracy, routes changed, "Traffic Light" most used, and a fake Courier win when loading failed). It now shows only result-API fields, lists hurdles from the deck, and says "Result Unavailable" on error.
+- The loading screen overlap, waiting-screen fake numbers and home placeholders were fixed earlier on the branch; notices in a match sit above the bottom dock instead of over the HUD.
+- The result screen said "Victory" to both players; it now says "Victory" to the winner and "Defeat" to the loser, using the result API's `assignedRole`. Result-page notices sit above the action dock instead of over the match chips.
+- Notices on the other screens now appear below the header instead of over the nav. The result page's action bar is a full-width opaque dock, so the summary no longer shows through around it. The matchmaking screen has the same How To Play nav item as home and loading. Verified on screenshots from `npm run screenshots`.
+
+Still open:
+
+- Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).
+- On Windows the cache server answers many calls in ~15 ms (timer granularity), so a poll costs 80-170 ms on the single-threaded `php -S`. Moves stay within the 400 ms step pace, but the Courier can still lose a few percent of speed when both players poll at once.
+- Headless browsers render WebGL in software (5-16 fps measured), so scripted runs move slower than a real GPU-backed browser. A headed (GPU) frame-rate measurement has not been recorded.
+
 ## Confirmed gaps / limitations
 
-- The new tests cover polling and timeout paths only. The main app still needs broad automated coverage for auth, matchmaking, gameplay rules, map conversion, action retries/concurrency, and result/history persistence. The Phaser POC has no project-owned test suite.
+- Backend tests cover polling, timeout and the rules engine (movement pacing, footprints, placement rules, energy, every enabled hurdle effect, abilities, lives, delivery, routes, radar). The main app still needs automated coverage for auth, matchmaking, map conversion, action retries/concurrency and history persistence; those were checked only by the manual live smoke test below. The Phaser POC has no project-owned test suite.
 - The cache server is in-memory and process-local. Restarting it loses auth session metadata, matchmaking queues, bootstrap maps, idempotency/rate-limit state, and active match state. This is a local/internal service design, not durable persistence.
 - The main app has SQL schema files but no migration runner or documented deployment setup. Startup scripts set local development defaults; production configuration and deployment behavior are not established by those scripts.
 - The database password now comes only from the environment or the gitignored `courier-war-game/.env`. The startup scripts and `.env.example` still define development cache-key and JWT defaults, and the cache server ships public local-dev API keys in `config/auth.php` (overridable with `CACHE_NORMAL_API_KEY`/`CACHE_ADMIN_API_KEY` or a gitignored `config/auth.local.php`). Replace all of these before any shared deployment.
-- Some Home navigation/settings items currently display “not available in the prototype yet”. Check `frontend/src/pages/home/HomeSetupPage.ts` before treating those sections as implemented.
-- User-stat and match-history schemas/repositories exist, but current match/result services do not call the match-history write repository, and no match-completion stats update path was found. Result screens read live/cached match state; persistence after a completed match is an implementation gap to resolve before relying on long-term stats/history.
-- The root `README.md` is minimal and `GameDesignDocument.md` is empty. `courier-war-game/planv1.md`, `frontend/src/game/v7/plan.md`, `backend/mapgeneration.md`, and several prototype `working.md`/`todo.md` files contain plans or instructions from earlier development stages. They are not reliable descriptions of current completion.
+- The Features and Settings nav items (home and waiting screens) and the loading screen's nav items show a "coming soon" notice; they are not implemented.
+- History is written when a request first sees an ended match (an action, a poll or the result call). If the DB is down at that moment, the write is retried on a later request; if the cache entry expires first, that match is never recorded.
+- The development PHP server handles one request at a time, so concurrent actions on one match are serialized. A multi-process server would need a cache-side lock or compare-and-set, which `SimpleCachingServer` does not offer.
+- Plans and notes from earlier stages are kept in [notes/](notes/README.md) and in the prototype's `working.md`/`todo.md` files. The notes index marks which ones are historical; they are not reliable descriptions of current completion.
 - `backend/auth/JwtVerifier.php` has comments saying base64url decoding is unfinished, although the implementation exists below those comments. This is stale commentary; verify behavior before changing code based on that wording.
 
 ## Next useful work
@@ -24,8 +53,8 @@ This list separates observed repo gaps from suggested checks. It is a context sn
 1. Expand automated coverage across main backend gameplay rules/services, API contracts, frontend payload conversion, and Phaser-independent movement/input rules.
 2. Verify deterministic map snapshots and validation over a seed set, including start-to-delivery reachability and all generated feature constraints.
 3. Exercise the complete two-session gameplay loop and all endings, including reconciling concurrent actions and out-of-order polling.
-4. Wire and verify match-completion history and stats persistence; verify DB schema setup, cache/bootstrap startup, and user-visible failure paths when DB/cache is unavailable.
-5. Replace or complete the home navigation placeholders once their intended behavior is defined; update the root README and retire/update stale implementation plans as part of future feature work.
+4. Add automated tests for history/stats persistence; verify DB schema setup, cache/bootstrap startup, and user-visible failure paths when DB/cache is unavailable.
+5. Define and build the Features and Settings sections (they show "coming soon" today).
 6. Decide and document production-grade secret/configuration, database migration, and cache durability/deployment requirements before deployment work.
 
 ## Not yet verified in this repository
@@ -41,3 +70,7 @@ Targeted polling, version, timeout, build, map-generation, and local HTTP proxy 
 - Full visual playthrough at relevant desktop sizes, including loading/waiting/disconnected/result screens.
 
 When a scenario is tested later, add command/setup and outcome here; do not promote a planned test to a completed one without a recorded result.
+
+### 2026-12-15 live backend smoke test (branch `cw-gameplay-complete-v1`)
+
+With the stack started by `scripts/start-all.sh`, a two-guest script drove the real API once per difficulty: game config, matchmaking stats, queue and cancel, joining, per-role state views, 15 paced moves along route help (an early move returned 409), Speed Boost and its cooldown, a Road Block ahead of the Courier, rejected placements (on the Courier, on cooldown, disabled type), the Saboteur's radar position lagging the real one, forfeit, result with `historySaved`, and the win in `GET /profile` recent matches. Easy and Medium passed 37/37 checks, Hard 24/24 (no route help, so no movement section). Timer expiry, lives running out, draw agreement and delivery were covered by the engine unit tests, not by this live run.

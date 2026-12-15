@@ -2,6 +2,9 @@ import "./MatchLoadingPage.css";
 import matchLoadingPageHtml from "./MatchLoadingPage.html?raw";
 import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatusValue";
 import { pageErrorShow } from "../../shared/PageErrorBox";
+import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
+import { difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
+import { comingSoonShow, confirmPanelOpen } from "../../shared/InfoPanel";
 
 export interface MatchLoadingPageMatchState {
   status?: number;
@@ -14,6 +17,7 @@ export interface MatchLoadingPageLaunchData {
   opponentRole?: MatchLoadingRole;
   playerName?: string;
   sessionType?: "guest" | "registered";
+  difficulty?: string;
 }
 
 export interface MatchLoadingPageDependencies {
@@ -22,6 +26,10 @@ export interface MatchLoadingPageDependencies {
   matchApi: {
     getMatchMap: (matchId: string | number) => Promise<unknown>;
     getMatchState: (matchId: string | number, knownVersion: number) => Promise<MatchLoadingPageMatchState>;
+    forfeit?: (matchId: string | number) => Promise<unknown>;
+  };
+  gameInfoApi?: {
+    gameConfigGet: () => Promise<GameConfigResponse>;
   };
   actions: {
     cancelSearch?: () => void;
@@ -31,8 +39,9 @@ export interface MatchLoadingPageDependencies {
   };
 }
 
-const MATCH_LOADING_MIN_VISIBLE_MS = 10000;
-const MATCH_LOADING_PHASE_INTERVAL_MS = 1600;
+// the server starts the round after a short countdown, so loading only needs to cover the download
+const MATCH_LOADING_MIN_VISIBLE_MS = 1800;
+const MATCH_LOADING_PHASE_INTERVAL_MS = 360;
 const MATCH_LOADING_FINAL_PAUSE_MS = 320;
 
 const loadingPhaseList = [
@@ -141,13 +150,63 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   const inactiveNavButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-loading-inactive-nav]"));
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-loading-cancel-button]");
 
+  // the opponent is already in this match, so leaving it counts as a forfeit
   const goHome = (): void => {
-    deps.actions.cancelSearch?.();
+    void (async () => {
+      const confirmed = await confirmPanelOpen(
+        "Leave match?",
+        "Your opponent is already here. Leaving now counts as a forfeit.",
+        "Leave and forfeit"
+      );
+
+      if (!confirmed || cancelled) {
+        return;
+      }
+
+      try {
+        await deps.matchApi.forfeit?.(deps.matchId);
+      } catch {
+        // the match may already be over; go home anyway
+      }
+
+      deps.actions.cancelSearch?.();
+    })();
   };
 
-  const showPrototypeMessage = (): void => {
-    pageErrorShow(root, "This section is not available in the prototype yet");
+  const showPrototypeMessage = (event: Event): void => {
+    const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    comingSoonShow(button?.textContent?.trim() || "This section");
   };
+
+  deps.gameInfoApi
+    ?.gameConfigGet()
+    .then((config) => {
+      const profile = config.difficulties.find((entry) => entry.id === deps.launchData?.difficulty);
+
+      if (cancelled || !profile) {
+        return;
+      }
+
+      const level = difficultyLabel(profile.id);
+
+      setText(
+        root,
+        "[data-loading-did-you-know]",
+        selfRole === "courier"
+          ? `${level}: ${routeHelpShortLabel(profile.routeHelp).toLowerCase()} help, ${profile.courierLives} lives and ${Math.round(profile.timerMs / 1000)} seconds to deliver.`
+          : `${level}: radar every ${secondsTextFromMs(profile.radarPingIntervalMs)}, up to ${profile.activeHurdleCountMax} hurdles at once, ${profile.energyRecoveryPerSecond} energy per second.`
+      );
+      setText(
+        root,
+        "[data-loading-tip]",
+        selfRole === "courier"
+          ? `Abilities: ${config.courier.abilities.map((ability) => `${ability.hotkey} ${ability.label}`).join(", ")}. Hold an arrow key to keep moving.`
+          : `Hurdles: ${config.saboteur.hurdles.map((hurdle) => `${hurdle.hotkey} ${hurdle.label}`).join(", ")}. Esc cancels a selection.`
+      );
+    })
+    .catch(() => {
+      // tips keep their default text
+    });
 
   homeButtonList.forEach((button) => button.addEventListener("click", goHome));
   inactiveNavButtonList.forEach((button) => button.addEventListener("click", showPrototypeMessage));
@@ -168,7 +227,8 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
     phaseIndex = Math.min(phaseIndex + 1, loadingPhaseList.length - 1);
     setActiveStep(root, phaseIndex);
     setProgress(root, loadingPhaseList[phaseIndex].progress);
-    setText(root, "[data-loading-estimated-time]", `00:${String(Math.max(1, 8 - phaseIndex * 2)).padStart(2, "0")}`);
+    const remainingSeconds = Math.max(0, Math.ceil((MATCH_LOADING_MIN_VISIBLE_MS - (Date.now() - loadingStartedAtMs)) / 1000));
+    setText(root, "[data-loading-estimated-time]", `00:${String(remainingSeconds).padStart(2, "0")}`);
   }, MATCH_LOADING_PHASE_INTERVAL_MS);
 
   const loadMatch = async (): Promise<void> => {

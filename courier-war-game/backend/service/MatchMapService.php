@@ -6,6 +6,7 @@ require_once __DIR__ . '/../auth/AuthContext.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/MapBootstrapService.php';
 require_once __DIR__ . '/MatchStateService.php';
+require_once __DIR__ . '/MatchRulesGridService.php';
 
 class MatchMapService
 {
@@ -13,10 +14,13 @@ class MatchMapService
 
     private MapBootstrapService $_mapBootstrapService; // loads active match map from cache
 
+    private MatchRulesGridService $_matchRulesGridService; // compact rules grid the client uses for previews
+
     public function __construct(?MatchStateService $matchStateService = null, ?MapBootstrapService $mapBootstrapService = null)
     {
         $this->_matchStateService = $matchStateService ?? new MatchStateService(); // creates state service
         $this->_mapBootstrapService = $mapBootstrapService ?? new MapBootstrapService(); // creates map service
+        $this->_matchRulesGridService = new MatchRulesGridService(null, $this->_mapBootstrapService);
     }
 
     public function matchMapGet(AuthContext $authContext, int $matchId): array
@@ -33,6 +37,7 @@ class MatchMapService
 
         $mapSnapshot['matchId'] = $matchId; // adds match id for frontend convenience
         $mapSnapshot['stateVersion'] = (int)($matchState[MatchStateFieldName::STATE_VERSION] ?? 0); // adds current state version
+        $mapSnapshot['rulesGrid'] = $this->_matchRulesGridService->gridForMatchStateOrNull($matchState); // same grid the server validates with, so client previews match exactly
 
         return $mapSnapshot; // returns readable map payload
     }

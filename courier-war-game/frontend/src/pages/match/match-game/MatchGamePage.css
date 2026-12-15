@@ -1154,3 +1154,256 @@
   cursor: wait;
   opacity: 0.6;
 }
+
+/* live hud: config-driven cards, cooldowns, countdown and the saboteur footer fit */
+
+.match-game-page-saboteur .match-game-layout {
+  bottom: clamp(146px, 15.4dvh, 166px);
+}
+
+.match-game-page-saboteur .match-game-selected-hurdle {
+  min-height: 0;
+  padding-block: 0.5rem;
+}
+
+.match-game-hurdle-stats p {
+  font-size: clamp(9px, 0.62vw, 12px);
+}
+
+.match-game-match-actions {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0.45rem;
+  min-height: 0;
+}
+
+.match-game-match-actions .match-game-draw-button {
+  min-height: 0;
+}
+
+.match-game-match-actions-row {
+  grid-template-rows: 1fr 1fr;
+  align-self: stretch;
+}
+
+.match-game-selected-hurdle .match-game-match-actions button {
+  min-height: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: clamp(9px, 0.66vw, 12px);
+}
+
+.match-game-forfeit-button {
+  min-height: 34px;
+  padding: 0 0.9rem;
+  border: 1px solid rgba(255, 69, 69, 0.42) !important;
+  background: rgba(255, 69, 69, 0.06) !important;
+  color: rgba(255, 190, 190, 0.92) !important;
+  font-family: var(--home-font-display);
+  font-size: clamp(9px, 0.66vw, 12px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.match-game-forfeit-button:hover,
+.match-game-forfeit-button:focus-visible {
+  background: rgba(255, 69, 69, 0.16) !important;
+}
+
+.match-game-forfeit-button:disabled,
+.match-game-draw-button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.match-game-hotkey {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  margin-left: 0.35em;
+  padding: 0 0.25em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--home-font-display);
+  font-size: 0.72em;
+  line-height: 1;
+  opacity: 0.85;
+  vertical-align: middle;
+}
+
+.match-game-ability-card,
+.match-game-hurdle-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.match-game-hurdle-card .match-game-hotkey {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  margin: 0;
+  color: var(--home-red-soft);
+  font-size: 0.62rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.match-game-card-cooldown {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(0, 0, 0, 0.55);
+  transform: scaleX(var(--cooldown-ratio, 0));
+  transform-origin: right center;
+  pointer-events: none;
+  transition: transform 0.2s linear;
+}
+
+.match-game-ability-card > :not(.match-game-card-cooldown),
+.match-game-hurdle-card > :not(.match-game-card-cooldown):not(.match-game-hotkey) {
+  position: relative;
+  z-index: 1;
+}
+
+.match-game-hurdle-card .match-game-hotkey {
+  z-index: 2;
+}
+
+.match-game-card-unavailable {
+  filter: saturate(0.45);
+  opacity: 0.62;
+}
+
+.match-game-card-active-effect {
+  border-color: rgba(24, 221, 255, 0.85) !important;
+  box-shadow:
+    0 0 18px rgba(24, 221, 255, 0.35),
+    inset 0 0 18px rgba(24, 221, 255, 0.12) !important;
+}
+
+.match-game-ability-card em {
+  min-width: 3.2em;
+  text-align: right;
+}
+
+.match-game-live-list {
+  display: grid;
+}
+
+.match-game-live-list .match-game-obstacle-row {
+  padding: 0.35rem 0;
+  border-bottom: 1px solid rgba(255, 69, 69, 0.12);
+}
+
+.match-game-live-list .match-game-obstacle-row:last-child {
+  border-bottom: 0;
+}
+
+.match-game-live-list .match-game-obstacle-row > span {
+  width: 34px;
+  height: 34px;
+  font-size: 1.1rem;
+}
+
+.match-game-effect-slow > span {
+  color: #ffa31a !important;
+}
+
+.match-game-effect-hazard > span {
+  color: #d946ef !important;
+}
+
+.match-game-effect-bad > span,
+.match-game-effect-bad em {
+  color: var(--home-red-soft) !important;
+}
+
+.match-game-minimap {
+  display: block;
+  padding: 0;
+  background: rgba(2, 8, 14, 0.9);
+}
+
+.match-game-minimap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.match-game-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  background: radial-gradient(circle at 50% 50%, rgba(2, 6, 11, 0.55), rgba(2, 6, 11, 0.2) 60%);
+  color: var(--home-white);
+  text-align: center;
+  pointer-events: none;
+}
+
+.match-game-countdown[hidden] {
+  display: none;
+}
+
+.match-game-countdown small {
+  font-family: var(--home-font-display);
+  font-size: clamp(11px, 0.9vw, 16px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.match-game-countdown strong {
+  font-family: var(--home-font-display);
+  font-size: clamp(72px, 9vw, 150px);
+  line-height: 1;
+  color: var(--home-blue);
+  text-shadow: 0 0 32px rgba(24, 221, 255, 0.6);
+}
+
+.match-game-page-saboteur .match-game-countdown strong {
+  color: var(--home-red-soft);
+  text-shadow: 0 0 32px rgba(255, 69, 69, 0.6);
+}
+
+.match-game-countdown span {
+  max-width: 34ch;
+  color: rgba(235, 242, 248, 0.8);
+  font-size: clamp(11px, 0.85vw, 15px);
+}
+
+.match-game-countdown-go strong {
+  color: var(--home-green, #34ff8e) !important;
+  text-shadow: 0 0 32px rgba(52, 255, 142, 0.6) !important;
+}
+
+.match-game-timer-low strong {
+  color: var(--home-red-soft);
+  animation: match-game-timer-pulse 1s ease-in-out infinite;
+}
+
+@keyframes match-game-timer-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.match-game-draw-modal-expiry {
+  margin-top: 0.6rem !important;
+  color: #ffd5f4 !important;
+  font-size: 0.85rem;
+}
+
+.match-game-error {
+  top: clamp(100px, 10.8dvh, 124px);
+  bottom: auto;
+}
+
+/* in a match, notices sit at the bottom of the map so they never cover the timer, lives or energy */
+body:has(.match-game-page) .info-notice-stack {
+  top: auto;
+  bottom: clamp(150px, 16dvh, 176px);
+}

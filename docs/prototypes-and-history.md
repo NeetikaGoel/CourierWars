@@ -14,11 +14,14 @@ V1–V6 POC files are exploratory and may contain abandoned approaches. V7 `plan
 
 ## Historical project documents
 
-- `courier-war-game/planv1.md`: continuation plan written before much of the now-present backend, frontend wiring, and scripts existed. It says many implemented systems are absent. Use only for original sequencing/intent.
-- `courier-war-game/backend/mapgeneration.md`: older map demo plan; use live `backend/config/MapGenerationConfig.php`, `backend/map/generation/`, and `backend/service/MapGenerationService.php` for current behavior.
-- `courier-war-game/frontend/src/game/v7/plan.md`: older frontend map architecture and naming plan. Useful for design intent; live tree and current imports win.
-- `courier-war-game/scripts/flow.md`: compact startup sequence, still useful alongside the actual shell scripts.
-- `courier-war-game/backend/auth/auth.md`, `backend/cache/cache.md`, and `backend/http/how.md`: explanatory notes for those areas; verify details against current PHP implementation.
-- `SimpleCachingServer/Project/Backend/README.md`: cache service lifecycle and its in-memory behavior.
+Notes and plans written during development now live in [notes/](notes/README.md), each marked current, background or historical:
+
+- `notes/planning/plan-v1.md` (was `courier-war-game/planv1.md`): continuation plan written before much of the now-present backend, frontend wiring, and scripts existed. It says many implemented systems are absent. Use only for original sequencing/intent.
+- `notes/game-backend/map-generation.md` (was `backend/mapgeneration.md`): older map demo plan; use live `backend/config/MapGenerationConfig.php`, `backend/map/generation/`, and `backend/service/MapGenerationService.php` for current behavior.
+- `notes/game-frontend/v7-map-plan.md` (was `frontend/src/game/v7/plan.md`): older frontend map architecture and naming plan. Useful for design intent; live tree and current imports win. `v7-controls.md` lists the prototype's 9-hurdle controls; the game now uses 5.
+- `notes/game-backend/startup-flow.md` (was `scripts/flow.md`): compact startup sequence, still useful alongside the actual shell scripts.
+- `notes/game-backend/auth-jwt-csrf.md`, `cache-client-files.md`, `http-layer.md`, `database-types.md`: explanatory notes for those areas; verify details against current PHP implementation.
+- `notes/cache-server/`: the cache server's flow, shutdown, run and test notes. `SimpleCachingServer/Project/Backend/README.md` (cache service lifecycle and in-memory behavior) stays with the code.
+- [game-design.md](game-design.md) replaced the empty root `GameDesignDocument.md`, and [run-and-check.md](run-and-check.md) was the root `RUN_AND_CHECK.md`.
 
 Generated artifacts and dependencies such as `node_modules/`, `vendor/`, `.phpunit.cache/`, and `coverage-report/` are not project source or current design documentation.

@@ -24,8 +24,9 @@ class CwMatchHistoryRepository
     {
         return $this->ormManager->insertQuery(
             CwMatchHistoryQuery::insertMatchHistory(), // sql for match history insert
-            'sssiissssiiiiiiiiiiiiiiiiii', // bind types for 27 values
+            'isssiissssiiiiiiiiiiiiiiiiii', // bind types for 28 values
             [
+                $matchHistory->getMatchId(),
                 $matchHistory->getDifficulty(), 
                 $matchHistory->getMapVersion(), 
                 $matchHistory->getMapGenerationVersion(),
