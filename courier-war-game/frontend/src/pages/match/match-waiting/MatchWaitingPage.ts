@@ -6,7 +6,7 @@ import type { GameConfigResponse, MatchmakingStatsResponse } from "../../../comm
 import type { ProfileRecentMatch, ProfileStatsResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
 import { comingSoonShow, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
-import { profileStatsHtml } from "../../shared/GameGuideContent";
+import { howToPlayHtml, profileStatsHtml } from "../../shared/GameGuideContent";
 
 export interface MatchWaitingPageMatchState {
   matchId?: string | number;
@@ -216,6 +216,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     root.querySelectorAll<HTMLButtonElement>("[data-waiting-features-nav], [data-waiting-settings-nav]")
   );
   const statsNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-stats-nav]");
+  const howToPlayNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-how-to-play-nav]");
 
   setText(root, "[data-waiting-profile-name]", deps.launchData.playerName ?? "Player");
   setRoleCard(root, selfRole, true);
@@ -237,6 +238,15 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     } catch {
       infoNoticeShow("Stats are unavailable right now", "warning");
     }
+  };
+
+  const onHowToPlay = (): void => {
+    if (!gameConfig) {
+      infoNoticeShow("Game rules are still loading", "warning");
+      return;
+    }
+
+    infoPanelOpen("How To Play", howToPlayHtml(gameConfig), "Every number here comes from the live game rules.");
   };
 
   const onStatsClick = (): void => {
@@ -406,6 +416,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   homeNavButton?.addEventListener("click", onLeave);
   cancelButton?.addEventListener("click", onCancel);
   statsNavButton?.addEventListener("click", onStatsClick);
+  howToPlayNavButton?.addEventListener("click", onHowToPlay);
 
   inactiveNavButtons.forEach((button) => {
     button.addEventListener("click", showPrototypeMessage);
@@ -445,6 +456,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     homeNavButton?.removeEventListener("click", onLeave);
     cancelButton?.removeEventListener("click", onCancel);
     statsNavButton?.removeEventListener("click", onStatsClick);
+    howToPlayNavButton?.removeEventListener("click", onHowToPlay);
 
     inactiveNavButtons.forEach((button) => {
       button.removeEventListener("click", showPrototypeMessage);

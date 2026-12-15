@@ -226,7 +226,7 @@
 
 .info-notice-stack {
   position: fixed;
-  top: 14px;
+  top: clamp(80px, 10dvh, 108px); /* below the page header so notices never cover the nav */
   left: 50%;
   z-index: 1100;
   display: grid;
