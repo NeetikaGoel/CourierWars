@@ -34,14 +34,15 @@ class HurdleService
             RoleValue::SABOTEUR,
             function (array $matchState, string $role, int $nowMs) use ($validatedBody): array {
                 $grid = $this->_matchRulesGridService->gridForMatchState($matchState);
-                $requestedDurationMs = $validatedBody[MatchRequestFieldName::REQUESTED_DURATION_MS] ?? null;
 
+                //requestedDurationMs is still accepted for older clients but ignored: every hurdle costs the same energy,
+                //so a free choice would always be the longest one and break the tuned balance
                 return MatchRulesEngine::hurdlePlace(
                     $matchState,
                     $grid,
                     (string)$validatedBody[MatchRequestFieldName::HURDLE_TYPE],
                     $validatedBody[MatchRequestFieldName::TARGET],
-                    $requestedDurationMs === null ? null : (int)$requestedDurationMs,
+                    null,
                     'active-hurdle-' . (string)$validatedBody[MatchRequestFieldName::CLIENT_ACTION_ID],
                     $nowMs
                 );

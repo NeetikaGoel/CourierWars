@@ -7,6 +7,7 @@ import { MatchGameScene } from "./MatchGameScene";
 import type { MatchGameSceneLaunchData, MatchGameSceneMatchApi } from "./SceneLaunchDataType";
 import type { BackendCityMapPayload } from "../types/BackendCityMapPayloadType";
 import type { BackendMatchStateResponse } from "../../../common/apiType/MatchApiType";
+import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
 
 export interface PhaserMatchGameControllerStartPayload {
   // this is the html element where Phaser canvas should mount
@@ -35,14 +36,20 @@ export interface PhaserMatchGameControllerStartPayload {
 
   // this runs when courier reaches delivery tile
   onCourierDelivered?: (matchId?: string | number) => void;
+
+  // rules from GET /game/config
+  gameConfig?: GameConfigResponse | null;
+
+  // runs after the server accepts a hurdle placement
+  onHurdlePlaced?: (hurdleType: string) => void;
 }
 
 export class PhaserMatchGameController {
   // this stores the Phaser game instance
   private game: Phaser.Game | null = null;
 
-  // this stores the active match scene instance
-  private matchGameScene: MatchGameScene | null = null;
+  // launch data is kept so states that arrive before the scene finished create() are not lost
+  private sceneLaunchData: MatchGameSceneLaunchData | null = null;
 
   start(payload: PhaserMatchGameControllerStartPayload): void {
     // this clears any previous game before starting a new one
@@ -76,6 +83,8 @@ export class PhaserMatchGameController {
       onStateAccepted: payload.onStateAccepted,
       onActionRejected: payload.onActionRejected,
       onCourierDelivered: payload.onCourierDelivered,
+      gameConfig: payload.gameConfig ?? null,
+      onHurdlePlaced: payload.onHurdlePlaced,
     };
 
     // this creates Phaser game without auto starting a scene
@@ -89,20 +98,49 @@ export class PhaserMatchGameController {
     });
 
     // this adds and starts match scene with backend map payload
+    // the game boots asynchronously, so the scene instance is looked up on use (see sceneReadyGet)
+    this.sceneLaunchData = sceneLaunchData;
     this.game.scene.add(phaserGameConfig.scene.key, MatchGameScene, true, sceneLaunchData);
-
-    // this stores scene instance so polling state can be applied later
-    this.matchGameScene = this.game.scene.getScene(phaserGameConfig.scene.key) as MatchGameScene;
   }
 
   applyState(matchState: unknown): void {
-    // this forwards backend polling state to scene
-    this.matchGameScene?.matchStateApply(matchState);
+    const scene = this.sceneReadyGet();
+
+    if (scene) {
+      scene.matchStateApply(matchState);
+      return;
+    }
+
+    // create() applies launch data, so the newest state waits there until the scene is ready
+    if (this.sceneLaunchData) {
+      this.sceneLaunchData.matchState = matchState;
+    }
   }
 
-  selectSaboteurHurdle(hurdleType: string): void {
+  cameraRecenter(): void {
+    this.sceneReadyGet()?.cameraRecenter();
+  }
+
+  selectSaboteurHurdle(hurdleType: string | null): void {
     // this lets page hurdle cards update Phaser selected hurdle
-    this.matchGameScene?.saboteurHurdleSelect(hurdleType);
+    const scene = this.sceneReadyGet();
+
+    if (scene) {
+      scene.saboteurHurdleSelect(hurdleType);
+    } else if (this.sceneLaunchData) {
+      this.sceneLaunchData.selectedHurdleType = hurdleType;
+    }
+  }
+
+  // the scene exists only after Phaser booted and is usable only after its create() ran
+  private sceneReadyGet(): MatchGameScene | null {
+    if (!this.game) {
+      return null;
+    }
+
+    const scene = this.game.scene.getScene(phaserGameConfig.scene.key) as MatchGameScene | null;
+
+    return scene && scene.sceneReady ? scene : null;
   }
 
   stop(): void {
@@ -113,7 +151,7 @@ export class PhaserMatchGameController {
 
     // this clears references after destroy
     this.game = null;
-    this.matchGameScene = null;
+    this.sceneLaunchData = null;
   }
 
   private assignedRoleFromMatchStateGet(matchState: unknown): string | undefined {

@@ -81,7 +81,8 @@ class MatchRulesEngine
             return MatchConfig::timerRemainingClamp($timerTotalMs);
         }
 
-        return MatchConfig::timerRemainingClamp($timerTotalMs - ($nowMs - $startedAtMs));
+        //during the start countdown the full timer remains
+        return MatchConfig::timerRemainingClamp($timerTotalMs - max(0, $nowMs - $startedAtMs));
     }
 
     //ends an active match whose timer ran out; the caller bumps the version and stores it when the status changed
@@ -146,7 +147,7 @@ class MatchRulesEngine
 
     public static function courierMove(array $state, array $grid, array $from, array $to, string $direction, int $nowMs): array
     {
-        self::activeRequire($state);
+        self::activeRequire($state, $nowMs);
 
         $courier = $state[MatchStateFieldName::COURIER];
         $position = $courier[MatchStateFieldName::POSITION];
@@ -252,7 +253,7 @@ class MatchRulesEngine
 
     public static function abilityUse(array $state, string $abilityType, int $nowMs): array
     {
-        self::activeRequire($state);
+        self::activeRequire($state, $nowMs);
 
         if (!AbilityConfig::abilityExists($abilityType)) {
             throw new LogicException('ability is not available');
@@ -289,7 +290,7 @@ class MatchRulesEngine
 
     public static function hurdlePlace(array $state, array $grid, string $hurdleType, array $target, ?int $durationMsRequested, string $hurdleId, int $nowMs): array
     {
-        self::activeRequire($state);
+        self::activeRequire($state, $nowMs);
 
         $rule = HurdleConfig::ruleFor($hurdleType);
 
@@ -640,10 +641,16 @@ class MatchRulesEngine
 
     // ---------- helpers ----------
 
-    private static function activeRequire(array $state): void
+    private static function activeRequire(array $state, ?int $nowMs = null): void
     {
         if ((int)($state[MatchStateFieldName::STATUS] ?? -1) !== MatchStatusValue::ACTIVE) {
             throw new LogicException('match is not active');
+        }
+
+        $startedAtMs = $state[MatchStateFieldName::STARTED_AT_MS] ?? null;
+
+        if ($nowMs !== null && is_int($startedAtMs) && $nowMs < $startedAtMs) {
+            throw new LogicException('match has not started yet');
         }
     }
 

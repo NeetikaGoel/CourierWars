@@ -42,6 +42,8 @@ class MatchConfig
     public const REQUESTED_DURATION_MS_MAX = 60000; // longest optional hurdle duration accepted by validator
 
     public const TIMER_REMAINING_MIN_MS = 0; // timer response must not go below zero
+    public const MATCH_START_COUNTDOWN_MS = 5000; // both players load the map and see a countdown; the timer starts after it
+
     public const DRAW_OFFER_TTL_MS = 30000; // draw offer waits thirty seconds for opponent response
 
     public static function initialStateVersion(): int

@@ -127,6 +127,7 @@ class PollingStateService
             //the Saboteur sees the Courier only at radar pings until the match ends
             if (!$isEnded) {
                 $view[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION] = $radar['position'];
+                $view[MatchStateFieldName::COURIER][MatchStateFieldName::DIRECTION] = 'none'; //the live heading would give the route away between pings
                 unset(
                     $view[MatchStateFieldName::COURIER][MatchStateFieldName::VISITED_TILE_KEYS],
                     $view[MatchStateFieldName::COURIER]['nextMoveAtMs'],

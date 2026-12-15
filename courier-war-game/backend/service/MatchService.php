@@ -109,11 +109,12 @@ class MatchService
 
         $matchState = $this->participantAssign($matchState, $authContext, $currentRole); // assigns caller into missing role
         $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::ACTIVE; // match becomes playable
-        $startedAtMs = Clock::unixMilliseconds();
-        $matchState[MatchStateFieldName::STARTED_AT_MS] = $startedAtMs; // starts timer now
+        $startedAtMs = Clock::unixMilliseconds() + MatchConfig::MATCH_START_COUNTDOWN_MS;
+        $matchState[MatchStateFieldName::STARTED_AT_MS] = $startedAtMs; // timer, movement and energy start after the countdown
         $startTilePoint = $matchState[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION];
         $matchState[MatchStateFieldName::COURIER]['positionLog'] = [[$startedAtMs, (int)$startTilePoint['x'], (int)$startTilePoint['y']]]; // radar history starts at the start tile
         $matchState[MatchStateFieldName::SABOTEUR]['energyUpdatedAtMs'] = $startedAtMs; // energy refills from the start
+        $matchState[MatchStateFieldName::COURIER]['nextMoveAtMs'] = $startedAtMs; // first step is allowed when the countdown ends
         $matchState[MatchStateFieldName::STATE_VERSION] = MatchConfig::nextStateVersion((int)$matchState[MatchStateFieldName::STATE_VERSION]); // increments state
         $matchState['opponentRole'] = $opponentRole; // keeps role metadata visible
 

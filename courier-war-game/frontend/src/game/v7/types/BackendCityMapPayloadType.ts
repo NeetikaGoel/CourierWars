@@ -137,6 +137,9 @@ export interface BackendCityMapPayload {
   // this stores readable map payload version
   mapVersion: string;
 
+  // compact rules grid the server validates with; only on GET /matches/{id}/map
+  rulesGrid?: unknown;
+
   // this stores generator version
   mapGenerationVersion: string;
 

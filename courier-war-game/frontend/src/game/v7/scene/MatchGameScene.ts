@@ -1,11 +1,14 @@
-// this scene renders a backend generated courier war city map
+// this scene renders a backend generated courier war city and the live match on top of it
+// the server owns every rule; the scene paces input, previews placements and draws what the server sends
 
 import Phaser from "phaser";
 import { phaserGameConfig } from "../config/PhaserGameConfig";
 import type { CityMapGenerated, CityTile } from "../types/CityMapType";
 import type { MatchPrototypeStateShape } from "../types/MatchRuntimeStateType";
+import type { SaboteurHurdlePlacementResult } from "../types/SaboteurHurdleType";
 import { PlayerRole, type PlayerRole as PlayerRoleName } from "../types/PlayerRoleType";
 import { DirectionName, type DirectionName as DirectionNameValue } from "../types/DirectionType";
+import type { CoordinateTilePoint } from "../types/CoordinateType";
 import { backendCityMapPayloadConvert } from "../backendPayload/BackendCityMapPayloadConverter";
 import { backendMatchStateApplyToPrototypeState } from "../backendPayload/BackendMatchStatePayloadConverter";
 import type { MatchGameSceneLaunchData } from "./SceneLaunchDataType";
@@ -15,562 +18,526 @@ import { ActiveHurdleStateStore } from "../cityMap/runtime/ActiveHurdleStateStor
 import { CourierTrailStateStore } from "../cityMap/runtime/CourierTrailStateStore";
 import { PointerTileInputResolver } from "../cityMap/input/PointerTileInputResolver";
 import { CourierMovementInputController } from "../cityMap/input/CourierMovementInputController";
-import { SaboteurHoverInputController } from "../cityMap/input/SaboteurHoverInputController";
 import { SaboteurPlacementInputController } from "../cityMap/input/SaboteurPlacementInputController";
 import { CameraGameController } from "../cityMap/camera/CameraGameController";
 import { CityMapRenderer } from "../cityMap/rendering/CityMapRenderer";
 import { CourierRenderer } from "../cityMap/rendering/CourierRenderer";
-// import { DebugTextOverlay } from "../debug/DebugTextOverlay";
+import { MatchOverlayRenderer, type MatchPlacementPreview } from "../cityMap/rendering/MatchOverlayRenderer";
+import { isometricTileCenterWorldPointGet } from "../iso/IsometricCoordinateCalculator";
+import { gridHurdleFootprint, gridPointFromIndex, rulesGridIsValid, type MatchRulesGrid } from "../rules/MatchRulesGridClient";
+import { energyPredict, matchLiveViewCreate, serverNowGet, type MatchLiveView } from "./MatchLiveView";
 import type { BackendMatchStateResponse } from "../../../common/apiType/MatchApiType";
+import type { SaboteurHurdleConfig } from "../../../common/apiType/GameInfoApiType";
 import { matchStateVersionAdvances } from "../../../common/state/MatchStateVersionGate";
 
+const MATCH_STATUS_ACTIVE = 2;
+
+// play feel; gameplay numbers come from the server
+const SCENE_FEEL = {
+  // steps are sent this much before the server's allowed time, inside its 80 ms tolerance
+  stepSendLeadMs: 45,
+  courierZoom: 1.05,
+  saboteurZoom: 0.62,
+  cameraFollowLerp: 0.14,
+  stepTweenMinMs: 90,
+  stepTweenMaxMs: 750,
+  dragStopFollowPixels: 6,
+  runtimeLayerRefreshMs: 500,
+} as const;
+
 function playerRoleFromValueGet(value: string | undefined): PlayerRoleName {
-  // this treats saboteur as explicit and defaults every other value to courier
-  if (value === PlayerRole.Saboteur) {
-    return PlayerRole.Saboteur;
-  }
-
-  // this gives a safe first playable role
-  return PlayerRole.Courier;
-}
-
-function assignedRoleFromMatchStateGet(matchState: unknown): string | undefined {
-  // this reads assignedRole from a loose backend state object
-  if (!matchState || typeof matchState !== "object") {
-    return undefined;
-  }
-
-  // this safely accesses assignedRole without forcing a strict backend type yet
-  const stateRecord = matchState as Record<string, unknown>;
-
-  // this returns assignedRole only when backend sent a string
-  return typeof stateRecord.assignedRole === "string"
-    ? stateRecord.assignedRole
-    : undefined;
+  return value === PlayerRole.Saboteur ? PlayerRole.Saboteur : PlayerRole.Courier;
 }
 
 function matchStateRecordGet(matchState: unknown): BackendMatchStateResponse {
-  // this keeps backend state application safe when poll returns unexpected shape
-  if (!matchState || typeof matchState !== "object") {
-    return {};
-  }
-
-  return matchState as BackendMatchStateResponse;
+  return matchState && typeof matchState === "object" ? (matchState as BackendMatchStateResponse) : {};
 }
 
-function backendErrorMessageGet(
-  errorObject: unknown,
-  fallbackMessage: string
-): string {
-  // this turns backend/client errors into readable page messages
-  if (errorObject instanceof Error) {
-    return errorObject.message;
-  }
-
-  return fallbackMessage;
+function errorMessageGet(errorObject: unknown, fallbackMessage: string): string {
+  return errorObject instanceof Error ? errorObject.message : fallbackMessage;
 }
 
 function directionNameGet(value: string): DirectionNameValue {
-  // this maps loose page/backend string into direction type
-  if (value === DirectionName.Left) {
-    return DirectionName.Left;
-  }
+  const known: string[] = [DirectionName.Left, DirectionName.Right, DirectionName.Up, DirectionName.Down];
 
-  if (value === DirectionName.Right) {
-    return DirectionName.Right;
-  }
+  return known.includes(value) ? (value as DirectionNameValue) : DirectionName.None;
+}
 
-  if (value === DirectionName.Up) {
-    return DirectionName.Up;
+function targetHintGet(target: string): string {
+  switch (target) {
+    case "signal":
+      return "Pick a junction with a traffic signal";
+    case "feature":
+      return "Pick a bridge, tunnel or shortcut";
+    default:
+      return "Pick a road tile";
   }
-
-  if (value === DirectionName.Down) {
-    return DirectionName.Down;
-  }
-
-  return DirectionName.None;
 }
 
 export class MatchGameScene extends Phaser.Scene {
-  // this stores launch data passed by page controller
   private launchData!: MatchGameSceneLaunchData;
-
-  // this stores generated city map converted from backend payload
   private cityMapGenerated!: CityMapGenerated;
-
-  // this stores local runtime state owner for first render milestone
   private matchPrototypeStateOwner!: MatchPrototypeState;
-
-  // this stores mutable runtime state used by renderers and input controllers
   private matchPrototypeState!: MatchPrototypeStateShape;
-
-  // this stores traffic signal runtime state
   private trafficSignalStateStore!: TrafficSignalStateStore;
-
-  // this stores active hurdle runtime state
   private activeHurdleStateStore!: ActiveHurdleStateStore;
-
-  // this stores courier visited tile state
   private courierTrailStateStore!: CourierTrailStateStore;
-
-  // this resolves mouse pointer to city tile
   private pointerTileInputResolver!: PointerTileInputResolver;
-
-  // this handles courier arrow movement through backend
   private courierMovementInputController!: CourierMovementInputController;
-
-  // this handles saboteur hover preview
-  private saboteurHoverInputController!: SaboteurHoverInputController;
-
-  // this handles saboteur placement through backend
-  private saboteurPlacementInputController!: SaboteurPlacementInputController;
-
-  // this controls camera zoom drag and focus
   private cameraGameController!: CameraGameController;
-
-  // this draws map terrain roads features and runtime overlays
   private cityMapRenderer!: CityMapRenderer;
-
-  // this draws courier marker
   private courierRenderer!: CourierRenderer;
-
-  // this stores courier game object used as tween target
-  private courierGameObject!: Phaser.GameObjects.GameObject & {
-    x: number;
-    y: number;
-  };
-
-  // this stores newest backend state version known by the scene
+  private overlayRenderer!: MatchOverlayRenderer;
+  private courierGameObject!: Phaser.GameObjects.Container;
+  private rulesGrid: MatchRulesGrid | null = null;
+  private liveView: MatchLiveView | null = null;
   private knownStateVersion = 0;
+  private selectedHurdleType: string | null = null;
+  private placementPreview: MatchPlacementPreview | null = null;
+  private recenterKey?: Phaser.Input.Keyboard.Key;
+  private recenterAltKey?: Phaser.Input.Keyboard.Key;
+  private cameraFollowing = false;
+  private dragStartPoint: { x: number; y: number } | null = null;
+
+  // true once create() finished; the page controller only talks to a ready scene
+  sceneReady = false;
+  private runtimeLayerDirty = true;
+  private runtimeLayerDrawnAtMs = 0;
 
   constructor() {
-    // this registers the scene using phaser config key
     super(phaserGameConfig.scene.key);
   }
 
   init(data: MatchGameSceneLaunchData): void {
-    // this stores launch data for create
     this.launchData = data;
   }
 
   create(): void {
-    // this disables browser context menu so map drag feels clean
     this.input.mouse?.disableContextMenu();
-
-    // this converts backend map payload into renderer ready map data
     this.cityMapGenerated = backendCityMapPayloadConvert(this.launchData.mapPayload);
+    this.rulesGrid = rulesGridIsValid(this.launchData.mapPayload.rulesGrid) ? this.launchData.mapPayload.rulesGrid : null;
 
-    // this sets up local runtime state
     this.runtimeStateSetup();
-
-    // this creates map and courier renderers
     this.rendererSetup();
-
-    // this applies initial backend state before first draw
     this.matchStateApply(this.launchData.matchState);
-
-    // this sets up camera bounds zoom and drag
     this.cameraSetup();
-
-    // this sets up courier and saboteur input controllers
     this.inputControllerSetup();
-
-    // this creates debug hud for map testing
-    // this.debugSetup();
-
-    // this draws full static map and first runtime overlay
     this.cityMapRenderer.cityMapDraw();
-
-    // this focuses camera on courier start or backend current tile
-    this.cameraGameController.cameraCourierUpdate(
-      this.matchPrototypeState.courier.tilePoint,
-      true
-    );
+    this.cameraInitialFocus();
+    this.saboteurHurdleSelect(this.launchData.selectedHurdleType ?? null);
+    this.sceneReady = true;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sceneReady = false;
+    });
   }
 
   update(): void {
-    // this uses unix time because backend expiry values are unix milliseconds
     const currentTimeMs = Date.now();
 
-    // this restores expired red signals to green
     this.trafficSignalStateStore.trafficSignalStateUpdate(currentTimeMs);
-
-    // this removes expired active hurdles
     this.activeHurdleStateStore.activeHurdleStateUpdate(currentTimeMs);
-
-    // this syncs runtime stores after expiry updates
     this.runtimeStateSync();
 
-    // this only allows courier movement when current scene role is courier
     if (this.matchPrototypeState.playerRole === PlayerRole.Courier) {
       this.courierMovementInputController.courierMovementUpdate();
+    } else {
+      this.placementPreviewUpdate();
     }
 
-    // this only updates saboteur controls when current scene role is saboteur
-    if (this.matchPrototypeState.playerRole === PlayerRole.Saboteur) {
-      this.saboteurPlacementInputController.saboteurPlacementUpdate();
-      this.saboteurHoverInputController.saboteurHoverUpdate();
+    this.cameraKeysUpdate();
+
+    // the old single-tile hover is replaced by the footprint preview
+    this.matchPrototypeState.tileInteraction.tilePointHovered = null;
+
+    // the runtime layer covers the whole map, so it is rebuilt when state changes and on a slow timer
+    // for signal and hurdle expiry, not every frame (a full rebuild per frame costs most of the frame budget)
+    if (this.runtimeLayerDirty || currentTimeMs - this.runtimeLayerDrawnAtMs >= SCENE_FEEL.runtimeLayerRefreshMs) {
+      this.cityMapRenderer.cityMapRuntimeLayerRedraw();
+      this.runtimeLayerDirty = false;
+      this.runtimeLayerDrawnAtMs = currentTimeMs;
     }
 
-    // this clears saboteur hover when not in saboteur role
-    if (this.matchPrototypeState.playerRole !== PlayerRole.Saboteur) {
-      this.saboteurHoverInputController.saboteurHoverClear();
-    }
-
-    // this updates camera keyboard controls
-    this.cameraGameController.cameraUpdate(
-      this.matchPrototypeState.courier.tilePoint
-    );
-
-    // this redraws runtime overlays every frame
-    this.cityMapRenderer.cityMapRuntimeLayerRedraw();
-
-    // this updates debug hud values
-    // this.debugTextOverlay.debugTextUpdate(currentTimeMs);
+    this.overlayRenderer.draw(this.liveView, this.serverNow(), this.placementPreview);
   }
 
+  // every accepted state passes through here; live values update every time, map state only on a newer version
   matchStateApply(matchState: unknown): void {
-    // this keeps stale/out-of-order backend responses from regressing scene state
     const backendMatchState = matchStateRecordGet(matchState);
     const incomingStateVersion = backendMatchState.stateVersion;
-    const hasIncomingVersion =
-      typeof incomingStateVersion === "number" &&
-      Number.isSafeInteger(incomingStateVersion);
+    const hasIncomingVersion = typeof incomingStateVersion === "number" && Number.isSafeInteger(incomingStateVersion);
 
-    if (
-      hasIncomingVersion &&
-      incomingStateVersion < this.knownStateVersion
-    ) {
+    if (hasIncomingVersion && incomingStateVersion < this.knownStateVersion) {
       return;
     }
 
-    const matchStateChanged = matchStateVersionAdvances(
-      incomingStateVersion,
-      this.knownStateVersion
-    );
+    this.liveView = matchLiveViewCreate(backendMatchState);
+
+    const matchStateChanged = matchStateVersionAdvances(incomingStateVersion, this.knownStateVersion);
+
+    // the Saboteur's courier marker follows radar pings, which change without a version bump
+    if (this.liveView.role === "saboteur" && this.liveView.radar.position) {
+      this.courierMarkerMove(this.liveView.radar.position, 0);
+    }
 
     if (hasIncomingVersion && !matchStateChanged) {
       return;
     }
 
-    const previousCourierTilePoint = {
-      x: this.matchPrototypeState.courier.tilePoint.x,
-      y: this.matchPrototypeState.courier.tilePoint.y,
-    };
+    const previousCourierTilePoint = { ...this.matchPrototypeState.courier.tilePoint };
 
-    // this stores latest backend state for later requests
     this.launchData.matchState = matchState;
 
-    // this only advances the known version
-    if (
-      matchStateChanged
-    ) {
-      this.knownStateVersion = incomingStateVersion;
+    if (matchStateChanged) {
+      this.knownStateVersion = incomingStateVersion as number;
     }
 
-    // this applies backend-authoritative state into local runtime state
-    backendMatchStateApplyToPrototypeState(
-      this.cityMapGenerated,
-      this.matchPrototypeState,
-      backendMatchState
-    );
+    backendMatchStateApplyToPrototypeState(this.cityMapGenerated, this.matchPrototypeState, backendMatchState);
+    this.trafficSignalStateStore.trafficSignalStateByIdSet(this.matchPrototypeState.trafficSignalStateById);
+    this.activeHurdleStateStore.activeHurdleByIdSet(this.matchPrototypeState.activeHurdleById);
+    this.courierTrailStateStore.courierTrailTileKeySetSet(this.matchPrototypeState.courierVisitedTileKeySet);
 
-    // this copies backend-applied runtime state into local stores
-    this.trafficSignalStateStore.trafficSignalStateByIdSet(
-      this.matchPrototypeState.trafficSignalStateById
-    );
-    this.activeHurdleStateStore.activeHurdleByIdSet(
-      this.matchPrototypeState.activeHurdleById
-    );
-    this.courierTrailStateStore.courierTrailTileKeySetSet(
-      this.matchPrototypeState.courierVisitedTileKeySet
-    );
+    if (this.liveView.role === "courier") {
+      const courierTilePoint = this.matchPrototypeState.courier.tilePoint;
+      const steppedOneTile =
+        Math.abs(previousCourierTilePoint.x - courierTilePoint.x) + Math.abs(previousCourierTilePoint.y - courierTilePoint.y) === 1;
+      const stepDurationMs = this.liveView.nextMoveAtMs - this.liveView.viewServerNowMs;
 
-    // this moves Courier marker to backend-authoritative position
-    this.courierRenderer?.courierMoveToTile(
-      this.matchPrototypeState.courier.tilePoint
-    );
-
-    // Keep manual pan/zoom intact unless the Courier's authoritative tile moved.
-    const courierTilePoint = this.matchPrototypeState.courier.tilePoint;
-
-    if (
-      previousCourierTilePoint.x !== courierTilePoint.x ||
-      previousCourierTilePoint.y !== courierTilePoint.y
-    ) {
-      this.cameraGameController?.cameraCourierUpdate(courierTilePoint);
+      this.courierMarkerMove(courierTilePoint, steppedOneTile ? stepDurationMs : 0);
     }
 
-    this.cityMapRenderer?.cityMapRuntimeLayerRedraw();
+    this.runtimeLayerDirty = true;
   }
 
-  saboteurHurdleSelect(hurdleType: string): void {
-    // this lets page cards update selected Phaser hurdle
-    this.saboteurPlacementInputController?.saboteurPlacementHurdleSelect(
-      hurdleType as never
-    );
+  // the page deck selects a hurdle (or clears the selection with null)
+  saboteurHurdleSelect(hurdleType: string | null): void {
+    this.selectedHurdleType = hurdleType;
+
+    if (!hurdleType) {
+      this.placementPreview = null;
+    }
   }
 
-  private backendStateAcceptedHandle(
-    matchState: BackendMatchStateResponse
-  ): void {
-    // this lets page update hud and then send state back into Phaser
+  // the page asks the scene to centre on the Courier (or the latest radar ping)
+  cameraRecenter(): void {
+    this.cameraFocusOnPlayerTarget(true);
+  }
+
+  private serverNow(): number {
+    return this.liveView ? serverNowGet(this.liveView) : Date.now();
+  }
+
+  private hurdleRuleGet(hurdleType: string): SaboteurHurdleConfig | null {
+    return this.launchData.gameConfig?.saboteur.hurdles.find((hurdle) => hurdle.type === hurdleType) ?? null;
+  }
+
+  private courierMarkerMove(tilePoint: CoordinateTilePoint, durationMs: number): void {
+    const container = this.courierGameObject;
+
+    if (!container) {
+      return;
+    }
+
+    const target = isometricTileCenterWorldPointGet(tilePoint);
+    this.tweens.killTweensOf(container);
+
+    if (durationMs <= 0) {
+      container.setPosition(target.x, target.y);
+      return;
+    }
+
+    this.tweens.add({
+      targets: container,
+      x: target.x,
+      y: target.y,
+      duration: Math.max(SCENE_FEEL.stepTweenMinMs, Math.min(SCENE_FEEL.stepTweenMaxMs, durationMs)),
+      ease: "Linear",
+    });
+  }
+
+  private backendStateAcceptedHandle(matchState: BackendMatchStateResponse): void {
     if (this.launchData.onStateAccepted) {
       this.launchData.onStateAccepted(matchState);
       return;
     }
 
-    // this fallback keeps scene usable if page callback is missing
     this.matchStateApply(matchState);
   }
 
-  private actionRejectedHandle(
-    errorObject: unknown,
-    fallbackMessage: string
-  ): void {
-    // this sends backend rejection to page error box
-    this.launchData.onActionRejected?.(
-      backendErrorMessageGet(errorObject, fallbackMessage)
-    );
+  private actionRejectedHandle(errorObject: unknown, fallbackMessage: string): void {
+    this.launchData.onActionRejected?.(errorMessageGet(errorObject, fallbackMessage));
   }
 
   private runtimeStateSetup(): void {
-    // this prefers explicit assigned role and falls back to role from match state
     const assignedRole =
-      this.launchData.assignedRole ??
-      assignedRoleFromMatchStateGet(this.launchData.matchState);
+      this.launchData.assignedRole ?? (matchStateRecordGet(this.launchData.matchState).assignedRole as string | undefined);
 
-    // this creates initial local state from backend generated map
-    this.matchPrototypeStateOwner = new MatchPrototypeState(
-      this.cityMapGenerated,
-      playerRoleFromValueGet(assignedRole)
-    );
-
-    // this keeps a mutable reference used by renderers and controllers
-    this.matchPrototypeState =
-      this.matchPrototypeStateOwner.matchPrototypeStateGet();
-
-    // this creates traffic signal state from generated signals
-    this.trafficSignalStateStore = new TrafficSignalStateStore(
-      this.cityMapGenerated.trafficSignalList
-    );
-
-    // this creates active hurdle store
+    this.matchPrototypeStateOwner = new MatchPrototypeState(this.cityMapGenerated, playerRoleFromValueGet(assignedRole));
+    this.matchPrototypeState = this.matchPrototypeStateOwner.matchPrototypeStateGet();
+    this.trafficSignalStateStore = new TrafficSignalStateStore(this.cityMapGenerated.trafficSignalList);
     this.activeHurdleStateStore = new ActiveHurdleStateStore();
-
-    // this creates courier trail store
     this.courierTrailStateStore = new CourierTrailStateStore();
-
-    // this shares the visited tile set with match runtime state
-    this.courierTrailStateStore.courierTrailTileKeySetSet(
-      this.matchPrototypeState.courierVisitedTileKeySet
-    );
-
-    // this syncs store values into match state
+    this.courierTrailStateStore.courierTrailTileKeySetSet(this.matchPrototypeState.courierVisitedTileKeySet);
     this.runtimeStateSync();
   }
 
   private rendererSetup(): void {
-    // this creates city map renderer
-    this.cityMapRenderer = new CityMapRenderer(
-      this,
-      this.cityMapGenerated,
-      this.matchPrototypeState
-    );
-
-    // this creates courier renderer
+    this.cityMapRenderer = new CityMapRenderer(this, this.cityMapGenerated, this.matchPrototypeState);
     this.courierRenderer = new CourierRenderer(this);
-
-    // this creates courier object at backend start tile
-    this.courierGameObject = this.courierRenderer.courierCreate(
-      this.cityMapGenerated.startTilePoint
-    );
+    this.courierGameObject = this.courierRenderer.courierCreate(this.cityMapGenerated.startTilePoint);
+    this.overlayRenderer = new MatchOverlayRenderer(this, this.cityMapGenerated.startTilePoint, this.cityMapGenerated.deliveryTilePoint);
   }
 
   private cameraSetup(): void {
-    // this creates camera controller
-    this.cameraGameController = new CameraGameController(
-      this,
-      this.cityMapGenerated
-    );
-
-    // this applies camera setup
+    this.cameraGameController = new CameraGameController(this, this.cityMapGenerated);
     this.cameraGameController.cameraSetup();
+
+    if (this.input.keyboard) {
+      this.recenterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C);
+      this.recenterAltKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    }
+
+    // dragging the map stops the Courier camera follow until the player moves or recentres
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.dragStartPoint = { x: pointer.x, y: pointer.y };
+    });
+    this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || !this.dragStartPoint || !this.cameraFollowing) {
+        return;
+      }
+
+      if (Math.hypot(pointer.x - this.dragStartPoint.x, pointer.y - this.dragStartPoint.y) > SCENE_FEEL.dragStopFollowPixels) {
+        this.cameras.main.stopFollow();
+        this.cameraFollowing = false;
+      }
+    });
+    this.input.on("pointerup", () => {
+      this.dragStartPoint = null;
+    });
+  }
+
+  private cameraInitialFocus(): void {
+    const isCourier = this.matchPrototypeState.playerRole === PlayerRole.Courier;
+
+    this.cameras.main.setZoom(isCourier ? SCENE_FEEL.courierZoom : SCENE_FEEL.saboteurZoom);
+    this.cameraFocusOnPlayerTarget(true);
+  }
+
+  private cameraFocusOnPlayerTarget(immediate: boolean): void {
+    const camera = this.cameras.main;
+
+    if (this.matchPrototypeState.playerRole === PlayerRole.Courier) {
+      camera.startFollow(this.courierGameObject, true, SCENE_FEEL.cameraFollowLerp, SCENE_FEEL.cameraFollowLerp);
+      this.cameraFollowing = true;
+      return;
+    }
+
+    const target = isometricTileCenterWorldPointGet(this.liveView?.radar.position ?? this.matchPrototypeState.courier.tilePoint);
+
+    if (immediate) {
+      camera.centerOn(target.x, target.y);
+    } else {
+      camera.pan(target.x, target.y, 300, "Sine.easeInOut");
+    }
+  }
+
+  private cameraKeysUpdate(): void {
+    const pressed =
+      (this.recenterKey && Phaser.Input.Keyboard.JustDown(this.recenterKey)) ||
+      (this.recenterAltKey && Phaser.Input.Keyboard.JustDown(this.recenterAltKey));
+
+    if (pressed) {
+      this.cameraFocusOnPlayerTarget(false);
+    }
+  }
+
+  // local time when the server will accept the next Courier step
+  private courierMoveAllowedAt(): number {
+    const view = this.liveView;
+
+    if (!view || view.status !== MATCH_STATUS_ACTIVE) {
+      return Number.POSITIVE_INFINITY;
+    }
+
+    const allowedServerMs = Math.max(view.nextMoveAtMs, view.startedAtMs ?? 0);
+
+    return allowedServerMs - view.serverOffsetMs - SCENE_FEEL.stepSendLeadMs;
+  }
+
+  private placementCheck(cityTile: CityTile | undefined, hurdleType: string): SaboteurHurdlePlacementResult & { tilePoints: CoordinateTilePoint[] } {
+    const rule = this.hurdleRuleGet(hurdleType);
+    const view = this.liveView;
+    const serverNowMs = this.serverNow();
+
+    if (!rule) {
+      return { valid: false, message: "That hurdle is not in this match's deck", tilePoints: [] };
+    }
+
+    if (!cityTile) {
+      return { valid: false, message: targetHintGet(rule.target), tilePoints: [] };
+    }
+
+    const roadWidthMax = this.launchData.gameConfig?.saboteur.roadFootprintWidthMaxTiles ?? 1;
+    const tilePoints = this.rulesGrid
+      ? gridHurdleFootprint(this.rulesGrid, rule, cityTile.x, cityTile.y, roadWidthMax).map((index) =>
+          gridPointFromIndex(this.rulesGrid as MatchRulesGrid, index)
+        )
+      : [{ x: cityTile.x, y: cityTile.y }];
+    const invalid = (message: string) => ({ valid: false, message, tilePoints });
+
+    if (tilePoints.length === 0) {
+      return { valid: false, message: targetHintGet(rule.target), tilePoints: [{ x: cityTile.x, y: cityTile.y }] };
+    }
+
+    if (!view) {
+      return { valid: true, tilePoints };
+    }
+
+    if (view.startedAtMs !== null && serverNowMs < view.startedAtMs) {
+      return invalid("The match has not started yet");
+    }
+
+    const liveHurdles = view.hurdles.filter((hurdle) => hurdle.expiresAtMs > serverNowMs);
+    const coveredKeys = new Set(liveHurdles.flatMap((hurdle) => hurdle.tilePoints.map((point) => `${point.x},${point.y}`)));
+
+    if (tilePoints.some((point) => coveredKeys.has(`${point.x},${point.y}`))) {
+      return invalid("A hurdle is already there");
+    }
+
+    if (view.activeHurdleCountMax > 0 && liveHurdles.length >= view.activeHurdleCountMax) {
+      return invalid(`Only ${view.activeHurdleCountMax} hurdles can be active at once`);
+    }
+
+    const cooldownLeftMs = (view.hurdleCooldownUntilByType[hurdleType] ?? 0) - serverNowMs;
+
+    if (cooldownLeftMs > 0) {
+      return invalid(`${rule.label} is recharging (${Math.ceil(cooldownLeftMs / 1000)} s)`);
+    }
+
+    const recovery = this.launchData.gameConfig?.difficulties.find(
+      (profile) => profile.id === matchStateRecordGet(this.launchData.matchState).difficulty
+    )?.energyRecoveryPerSecond ?? 0;
+
+    if (energyPredict(view, recovery) < rule.energyCost) {
+      return invalid(`Not enough energy (${rule.label} costs ${rule.energyCost})`);
+    }
+
+    return { valid: true, tilePoints };
+  }
+
+  private placementPreviewUpdate(): void {
+    if (!this.selectedHurdleType) {
+      this.placementPreview = null;
+      return;
+    }
+
+    const pointer = this.input.activePointer;
+
+    if (!pointer || !this.input.isOver) {
+      this.placementPreview = null;
+      return;
+    }
+
+    const cityTile = this.pointerTileInputResolver.pointerTileFromPointerGet(pointer);
+
+    if (!cityTile) {
+      this.placementPreview = null;
+      return;
+    }
+
+    const result = this.placementCheck(cityTile, this.selectedHurdleType);
+    this.placementPreview = { tilePoints: result.tilePoints, valid: result.valid };
   }
 
   private inputControllerSetup(): void {
-    // this creates pointer tile resolver
-    this.pointerTileInputResolver = new PointerTileInputResolver(
-      this,
-      this.cityMapGenerated
-    );
+    this.pointerTileInputResolver = new PointerTileInputResolver(this, this.cityMapGenerated);
 
-    // this creates courier movement controller
     this.courierMovementInputController = new CourierMovementInputController(
       this,
       this.cityMapGenerated,
       this.matchPrototypeState,
       this.courierGameObject,
       {
+        courierMoveAllowedAtGet: () => this.courierMoveAllowedAt(),
+
         courierMovementRequested: async (request) => {
           if (!this.launchData.matchApi || this.launchData.matchId === undefined) {
             return false;
           }
 
           try {
-            const state = await this.launchData.matchApi.courierMove(
-              this.launchData.matchId,
-              {
-                knownStateVersion: this.knownStateVersion,
-                from: request.from,
-                to: request.to,
-                direction: directionNameGet(request.direction),
-              }
-            );
+            const state = await this.launchData.matchApi.courierMove(this.launchData.matchId, {
+              knownStateVersion: this.knownStateVersion,
+              from: request.from,
+              to: request.to,
+              direction: directionNameGet(request.direction),
+            });
 
             this.backendStateAcceptedHandle(state);
-
-            if (
-              !this.launchData.onStateAccepted &&
-              state.status === 3 &&
-              state.winnerRole === PlayerRole.Courier
-            ) {
-              this.launchData.onCourierDelivered?.(
-                this.launchData.matchId
-              );
-            }
-
             return true;
           } catch (errorObject) {
-            this.actionRejectedHandle(
-              errorObject,
-              "Courier movement was rejected"
-            );
+            // a step sent a moment too early is retried by the next frame, so it is not shown
+            const message = errorMessageGet(errorObject, "Courier movement was rejected");
+
+            if (!/still moving/i.test(message)) {
+              this.actionRejectedHandle(errorObject, "Courier movement was rejected");
+            }
+
             return false;
           }
         },
 
         courierMovementStarted: () => {
-          // this keeps camera focused near courier after movement starts
-          this.cameraGameController.cameraCourierUpdate(
-            this.matchPrototypeState.courier.tilePoint,
-            true
-          );
-
-          // this redraws overlays immediately
-          this.cityMapRenderer.cityMapRuntimeLayerRedraw();
-        },
-
-        courierMovementBlocked: () => {
-          // this refocuses camera even when movement is blocked
-          this.cameraGameController.cameraCourierUpdate(
-            this.matchPrototypeState.courier.tilePoint,
-            true
-          );
-
-          // this redraws overlays immediately
-          this.cityMapRenderer.cityMapRuntimeLayerRedraw();
+          if (!this.cameraFollowing) {
+            this.cameraFocusOnPlayerTarget(false);
+          }
         },
       }
     );
 
-    // this creates saboteur hover controller
-    this.saboteurHoverInputController = new SaboteurHoverInputController(
+    // the controller registers its pointer listeners on the scene; no reference is needed afterwards
+    new SaboteurPlacementInputController(
       this,
       this.cityMapGenerated,
       this.matchPrototypeState,
-      this.pointerTileInputResolver
+      this.pointerTileInputResolver,
+      {
+        hurdleTypeSelectedGet: () => this.selectedHurdleType,
+        placementCheck: (cityTile, hurdleType) => this.placementCheck(cityTile, hurdleType),
+
+        saboteurPlacementRequested: async (cityTile, hurdleType) => {
+          if (!this.launchData.matchApi || this.launchData.matchId === undefined) {
+            return false;
+          }
+
+          try {
+            const state = await this.launchData.matchApi.saboteurHurdle(this.launchData.matchId, {
+              knownStateVersion: this.knownStateVersion,
+              hurdleType,
+              target: { x: cityTile.x, y: cityTile.y },
+            });
+
+            this.backendStateAcceptedHandle(state);
+            return true;
+          } catch (errorObject) {
+            this.actionRejectedHandle(errorObject, "Hurdle placement was rejected");
+            return false;
+          }
+        },
+
+        saboteurPlacementRejected: (placementResult) => {
+          this.launchData.onActionRejected?.(placementResult.message || "Hurdle placement is not valid");
+        },
+
+        saboteurPlacementActivated: (_cityTile, hurdleType) => {
+          this.launchData.onHurdlePlaced?.(hurdleType);
+        },
+      }
     );
-
-    // this creates saboteur placement controller
-    this.saboteurPlacementInputController =
-      new SaboteurPlacementInputController(
-        this,
-        this.cityMapGenerated,
-        this.matchPrototypeState,
-        this.pointerTileInputResolver,
-        this.trafficSignalStateStore,
-        this.activeHurdleStateStore,
-        {
-          saboteurPlacementRequested: async (
-            cityTile: CityTile,
-            hurdleType,
-            requestedDurationMs
-          ) => {
-            if (
-              !this.launchData.matchApi ||
-              this.launchData.matchId === undefined
-            ) {
-              return false;
-            }
-
-            try {
-              const state = await this.launchData.matchApi.saboteurHurdle(
-                this.launchData.matchId,
-                {
-                  knownStateVersion: this.knownStateVersion,
-                  hurdleType,
-                  target: {
-                    x: cityTile.x,
-                    y: cityTile.y,
-                  },
-                  requestedDurationMs,
-                }
-              );
-
-              this.backendStateAcceptedHandle(state);
-              return true;
-            } catch (errorObject) {
-              this.actionRejectedHandle(
-                errorObject,
-                "Hurdle placement was rejected"
-              );
-              return false;
-            }
-          },
-
-          saboteurHurdleSelected: () => {
-            // this redraws overlays after hurdle selection changes
-            this.cityMapRenderer.cityMapRuntimeLayerRedraw();
-          },
-
-          saboteurPlacementRejected: (placementResult) => {
-            // this shows local placement rejection before backend call
-            this.launchData.onActionRejected?.(
-              placementResult.message || "Hurdle placement is not valid"
-            );
-
-            // this redraws overlays after invalid placement
-            this.cityMapRenderer.cityMapRuntimeLayerRedraw();
-          },
-
-          saboteurPlacementActivated: () => {
-            // this redraws overlays after backend accepted hurdle activation
-            this.cityMapRenderer.cityMapRuntimeLayerRedraw();
-          },
-        }
-      );
   }
 
-  // private debugSetup(): void {
-  //   // this creates temporary debug hud for map milestone
-  //   this.debugTextOverlay = new DebugTextOverlay(this.cityMapGenerated, this.matchPrototypeState);
-
-  //   // this renders debug hud immediately
-  //   this.debugTextOverlay.debugTextCreate(Date.now());
-  // }
-
   private runtimeStateSync(): void {
-    // this syncs traffic signal states into match state
-    this.matchPrototypeState.trafficSignalStateById =
-      this.trafficSignalStateStore.trafficSignalStateByIdGet();
-
-    // this syncs active hurdles into match state
-    this.matchPrototypeState.activeHurdleById =
-      this.activeHurdleStateStore.activeHurdleByIdGet();
-
-    // this syncs courier visited tiles into match state
-    this.matchPrototypeState.courierVisitedTileKeySet =
-      this.courierTrailStateStore.courierTrailTileKeySetGet();
+    this.matchPrototypeState.trafficSignalStateById = this.trafficSignalStateStore.trafficSignalStateByIdGet();
+    this.matchPrototypeState.activeHurdleById = this.activeHurdleStateStore.activeHurdleByIdGet();
+    this.matchPrototypeState.courierVisitedTileKeySet = this.courierTrailStateStore.courierTrailTileKeySetGet();
   }
 }

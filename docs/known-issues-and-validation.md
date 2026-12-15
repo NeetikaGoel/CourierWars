@@ -18,13 +18,21 @@ Fixed in the backend on branch `cw-gameplay-complete-v1` (verified by `backend/t
 - Finished matches are written to `cw_match_history` and `cw_user_stats`; profile returns the last 10 matches.
 - The deck is reduced to 5 hurdle types with values published by `GET /game/config`.
 
-Still open in the frontend (same branch, next phase):
+Fixed in the frontend on the same branch (verified by `npm run build`, `npm test` and headless two-player Playwright runs on all three difficulties; screenshots were reviewed):
 
-- Saboteur: the whole 96 x 96 map is shown at once, clicks rarely select a valid tile, and the selected-hurdle bar covers the bottom of the map. Only 5 of the 9 backend hurdle types are offered, and the deck's costs (for example Road Block 20) differ from the backend (25).
-- Draw: "Offer Draw" sent no request in the test and the opponent has no accept/decline prompt. There is no forfeit button in the match screen.
-- Many HUD values are static placeholders (destination 820m, "Main St. & 3rd Ave", ability timers, "+10 in 00:18", "0 / 12", "1,248 players online", the A/B/D/E overview map).
-- Layout: the loading screen's Cancel button overlaps step 03, error toasts cover the ability/hurdle cards, and nav bars differ between screens.
-- The match screens do not yet use the new state fields (pacing, radar, route help, events, `activeHurdles` tile lists) or `GET /game/config`.
+- Match screens read `/game/config` and the live state: config-built ability cards (Q/W/E) and hurdle deck (1-5, Esc) with cooldown bars and disabled reasons, live timer/energy/radar, nearby and active hurdle lists, active effects, route-help mode, a Saboteur overview minimap, event notices (life lost, shield, hurdle placed, ability used, delivered), the start countdown, a draw-offer expiry countdown, and a Forfeit button. The static placeholders (820m, street names, "+10 in 00:18", "0 / 12", the A/B/D/E overview) are gone.
+- `PhaserMatchGameController` looked up the scene before Phaser had booted, so every later `applyState` and hurdle selection was silently dropped. The Courier's second step was always rejected ("courier position does not match server state") and the Saboteur could never place a hurdle. The controller now finds the scene when it is ready and queues state until then.
+- The client clock offset was recomputed from each response, so a slow poll delayed the Courier's next step by the poll's latency (about 1 step/s). The latency-filtered offset brought a scripted Courier from 55 to about 125-146 steps per minute.
+- The runtime map layer was rebuilt every frame; it is now rebuilt on state change and every 500 ms (headless Saboteur frame rate 2 → 5-15 fps).
+- The Courier skips its poll while its own move responses are fresh, halving load on the single-threaded dev server.
+- The result page showed invented values (distance in km, prediction accuracy, routes changed, "Traffic Light" most used, and a fake Courier win when loading failed). It now shows only result-API fields, lists hurdles from the deck, and says "Result Unavailable" on error.
+- The loading screen overlap, waiting-screen fake numbers and home placeholders were fixed earlier on the branch; notices in a match sit above the bottom dock instead of over the HUD.
+
+Still open:
+
+- Balance is tuned with the bot simulator. In the scripted browser runs the bot Courier (which follows the route help blindly and does not use abilities well) lost on Easy and Medium; real human play-testing is still needed before treating the 50% target as met.
+- On Windows the cache server answers many calls in ~15 ms (timer granularity), so a poll costs 80-170 ms on the single-threaded `php -S`. Moves stay within the 400 ms step pace, but the Courier can still lose a few percent of speed when both players poll at once.
+- Headless browsers render WebGL in software (5-16 fps measured), so scripted runs move slower than a real GPU-backed browser. A headed (GPU) frame-rate measurement has not been recorded.
 
 ## Confirmed gaps / limitations
 
@@ -35,7 +43,6 @@ Still open in the frontend (same branch, next phase):
 - Some Home navigation/settings items currently display “not available in the prototype yet”. Check `frontend/src/pages/home/HomeSetupPage.ts` before treating those sections as implemented.
 - History is written when a request first sees an ended match (an action, a poll or the result call). If the DB is down at that moment, the write is retried on a later request; if the cache entry expires first, that match is never recorded.
 - The development PHP server handles one request at a time, so concurrent actions on one match are serialized. A multi-process server would need a cache-side lock or compare-and-set, which `SimpleCachingServer` does not offer.
-- Balance values come from bot simulation; they still need human play-testing.
 - The root `README.md` is minimal and `GameDesignDocument.md` is empty. `courier-war-game/planv1.md`, `frontend/src/game/v7/plan.md`, `backend/mapgeneration.md`, and several prototype `working.md`/`todo.md` files contain plans or instructions from earlier development stages. They are not reliable descriptions of current completion.
 - `backend/auth/JwtVerifier.php` has comments saying base64url decoding is unfinished, although the implementation exists below those comments. This is stale commentary; verify behavior before changing code based on that wording.
 

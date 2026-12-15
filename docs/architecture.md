@@ -48,7 +48,7 @@ Routes are registered in `backend/public/index.php`. The current route groups ar
 - `GET /api/v1/profile`
 - `GET /api/v1/maps/{current,preview}`
 - `GET /api/v1/game/config` (public: difficulty profiles, abilities, hurdle deck, hotkeys) and `GET /api/v1/matchmaking/stats` (players waiting per role and difficulty)
-- `POST /api/v1/matches`; `GET /api/v1/matches/{matchId}/{map,state,result}`
+- `POST /api/v1/matches`; `GET /api/v1/matches/{matchId}/{map,state,result}` (the map payload includes `rulesGrid`, the compact grid the Saboteur's hover preview uses)
 - Match mutations: courier `move`/`ability`, saboteur `hurdle`, draw `offer`/`respond`, match `forfeit`, and `cancel` (waiting matches only)
 
 Most private mutations require the authenticated session cookie, CSRF token, JSON body, and an idempotency key. The shared frontend API client adds these headers; controllers and `HttpRequestBoundary` validate them.
@@ -57,6 +57,7 @@ Most private mutations require the authenticated session cookie, CSRF token, JSO
 
 - SQL schemas are `create_cw_users.sql`, `create_cw_user_stats.sql`, and `create_cw_match_history.sql`. There is no migration framework; `backend/scripts/database-setup.php` creates missing tables and applies the small column migrations it knows about (`check` reports outdated columns, `apply-schema` fixes them). Finished matches are written through `CwMatchHistoryRepository` and the user-stats repository.
 - Configure DB/cache/JWT through environment variables or the gitignored `courier-war-game/.env` file (template: `.env.example`). `backend/config/EnvironmentConfig.php` reads the environment first, then `.env`; the config classes call it. No password is stored in source. Local shell scripts set development defaults for cache/JWT; never treat those defaults as production configuration.
+- `MatchRulesGridService` keeps a local file copy of each rules grid in the system temp folder (`courier-war-rules-grid/`), in front of the cache server copy. Grids are derived only from the map seed, so the copy cannot disagree; it expires with the cache TTL and is safe to delete.
 - `HttpJsonResponse` gzips responses of 2 KB or more when the browser accepts gzip (the map JSON shrinks from about 4.4 MB to about 84 KB). `GET /maps/preview?seed=` responses are marked `Cache-Control: immutable` because a seed always produces the same map.
 - `POST /auth/guest/forget` revokes the guest session and also deletes the guest's `cw_users` row (stats follow through `ON DELETE CASCADE`), unless the guest appears in `cw_match_history`, whose foreign keys are `ON DELETE RESTRICT`.
 - The cache service is a separate sibling project started by the main scripts. It is a long-running, process-local in-memory cache, not a durable database.

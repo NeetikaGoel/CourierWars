@@ -12,6 +12,8 @@ import { mountMatchResultPage } from "./pages/match/result/MatchResultPage";
 import { authApi } from "./common/api/AuthApi";
 import { profileApi } from "./common/api/ProfileApi";
 import { matchApi as backendMatchApi } from "./common/api/MatchApi";
+import { gameInfoApi } from "./common/api/GameInfoApi";
+import { mapApi } from "./common/api/MapApi";
 import { PhaserMatchGameController } from "./game/v7/scene/PhaserMatchGameController";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 
@@ -274,12 +276,14 @@ function goToMatchWaiting(matchId: string, setupData: MatchSetupRouteData): void
     const cleanup = await mountMatchWaitingPage(appRoot, {
       launchData: {
         ...waitingData,
-        estimatedWaitSeconds: 30,
         playerName: currentPlayerNameGet(),
       },
       matchApi: {
         getState: backendMatchApi.getState,
+        cancelMatch: backendMatchApi.cancel,
       },
+      gameInfoApi,
+      profileApi: trackedProfileApi,
       actions: {
         goToHome,
         goToMatchLoading,
@@ -316,8 +320,10 @@ function goToMatchLoading(loadingData: MatchWaitingPageToLoadingData | string | 
         opponentRole,
         playerName: currentPlayerNameGet(),
         sessionType: currentSessionTypeGet(),
+        difficulty: currentMatchSetupData?.difficulty ?? currentMatchDifficulty,
       },
       matchApi: backendMatchApi,
+      gameInfoApi,
       actions: {
         cancelSearch: goToHome,
         goToMatchWaiting: (waitingMatchId) => {
@@ -350,6 +356,7 @@ function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState
       pollIntervalMs: 500,
       matchApi: backendMatchApi,
       gameController: new PhaserMatchGameController(),
+      gameConfigLoad: () => gameInfoApi.gameConfigGet(),
       actions: {
         goToResult: goToMatchResult,
         goToDisconnected: goToMatchDisconnected,
@@ -372,6 +379,7 @@ function goToMatchResult(matchId: string | number): void {
     const cleanup = await mountMatchResultPage(appRoot, {
       matchId,
       matchApi: backendMatchApi,
+      gameConfigLoad: () => gameInfoApi.gameConfigGet(),
       sessionType: currentSessionTypeGet(),
       currentPlayerName: currentPlayerNameGet(),
       actions: {
@@ -461,6 +469,8 @@ function goToHome(): void {
     const cleanup = await mountHomeSetupPage(appRoot, {
       profileApi: trackedProfileApi,
       matchApi: trackedMatchApi,
+      gameInfoApi,
+      mapApi,
       actions: {
         goToLanding,
         goToMatchWaiting,

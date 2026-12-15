@@ -269,7 +269,7 @@
               />
               <span>3. Select Difficulty</span>
             </h2>
-            <p>Difficulty changes the time and route guidance available</p>
+            <p>Difficulty changes the timer, route help, radar and hurdle strength</p>
           </div>
 
           <div class="home-setup-difficulty-grid">
@@ -281,10 +281,10 @@
             >
               <span class="home-setup-difficulty-copy">
                 <strong>Easy</strong>
-                <em>07:00</em>
-                <small>7 Minutes</small>
-                <b>Safest Route Help</b>
-                <p>Get safest route guidance.</p>
+                <em data-home-difficulty-timer="easy">--:--</em>
+                <small data-home-difficulty-timer-label="easy">Loading rules</small>
+                <b data-home-difficulty-route-help="easy">Route Help</b>
+                <p data-home-difficulty-summary="easy"></p>
               </span>
             </button>
 
@@ -296,10 +296,10 @@
             >
               <span class="home-setup-difficulty-copy">
                 <strong>Medium</strong>
-                <em>05:00</em>
-                <small>5 Minutes</small>
-                <b>Shortest Route Help</b>
-                <p>Get shortest route guidance.</p>
+                <em data-home-difficulty-timer="medium">--:--</em>
+                <small data-home-difficulty-timer-label="medium">Loading rules</small>
+                <b data-home-difficulty-route-help="medium">Route Help</b>
+                <p data-home-difficulty-summary="medium"></p>
               </span>
             </button>
 
@@ -311,10 +311,10 @@
             >
               <span class="home-setup-difficulty-copy">
                 <strong>Hard</strong>
-                <em>03:00</em>
-                <small>3 Minutes</small>
-                <b>No Route Help</b>
-                <p>No guidance. Navigate carefully.</p>
+                <em data-home-difficulty-timer="hard">--:--</em>
+                <small data-home-difficulty-timer-label="hard">Loading rules</small>
+                <b data-home-difficulty-route-help="hard">Route Help</b>
+                <p data-home-difficulty-summary="hard"></p>
               </span>
             </button>
           </div>
@@ -331,7 +331,7 @@
 
           <p>
             <span>⚠</span>
-            Make your choice wisely. Every second counts.
+            <span data-home-queue-text>Make your choice wisely. Every second counts.</span>
           </p>
         </section>
       </section>
@@ -340,7 +340,7 @@
         <section class="home-setup-map-section">
           <div class="home-setup-section-heading">
             <h2>2. Select Map</h2>
-            <p>All matches are played on the same city map for now</p>
+            <p>A new city is generated for every match</p>
           </div>
 
           <button
@@ -358,7 +358,7 @@
             <span class="home-setup-map-copy">
               <span>
                 <strong>Neo City</strong>
-                <p>A futuristic city full of hidden routes, shortcuts, and high-risk zones.</p>
+                <p>A generated city full of hidden routes, shortcuts, and high-risk zones.</p>
               </span>
 
               <span class="home-setup-map-info-button" data-home-map-info>
@@ -381,13 +381,13 @@
           <button class="home-setup-setting-row" type="button" data-home-setting-lives>
             <span>♥</span>
             <strong>Lives (Courier)</strong>
-            <em>3 Lives</em>
+            <em data-home-setting-lives-value>-</em>
           </button>
 
           <button class="home-setup-setting-row" type="button" data-home-setting-cooldown>
             <span>◷</span>
-            <strong>Active Hurdle Cooldown</strong>
-            <em>Enabled</em>
+            <strong>Saboteur Deck</strong>
+            <em data-home-setting-deck-value>-</em>
           </button>
         </section>
 

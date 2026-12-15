@@ -34,8 +34,17 @@ export interface BackendMatchCourierState {
   direction?: DirectionName | string;
   lives?: number;
   visitedTileKeys?: string[];
-  abilitiesActive?: Record<string, unknown>;
-  cooldowns?: Record<string, number>;
+  // server time when the next step is allowed (Courier view only)
+  nextMoveAtMs?: number;
+  stepCount?: number;
+  abilitiesActive?: Record<string, BackendActiveAbilityState> | BackendActiveAbilityState[];
+  cooldowns?: Record<string, number> | number[];
+}
+
+export interface BackendActiveAbilityState {
+  startedAtMs?: number;
+  expiresAtMs?: number;
+  remainingBlockCount?: number;
 }
 
 export interface BackendMatchSaboteurState {
@@ -45,9 +54,10 @@ export interface BackendMatchSaboteurState {
   energyCurrent?: number;
   energyMax?: number;
   energySpent?: number;
+  energyUpdatedAtMs?: number;
   activeHurdleCount?: number;
   activeHurdleCountMax?: number;
-  cooldowns?: Partial<Record<SaboteurHurdleType, number>>;
+  cooldowns?: Partial<Record<SaboteurHurdleType, number>> | number[];
 }
 
 export interface BackendTrafficSignalState {
@@ -64,6 +74,39 @@ export interface BackendActiveHurdleState {
   expiresAtMs?: number;
   energyCost?: number;
   trafficSignalId?: string;
+  signalId?: string;
+  effect?: string;
+  movementMultiplier?: number;
+  // every tile the hurdle covers
+  tilePoints?: CoordinateTilePoint[];
+}
+
+export interface BackendRadarPing {
+  x: number;
+  y: number;
+  atMs?: number;
+}
+
+export interface BackendRadarState {
+  intervalMs?: number;
+  lastPingAtMs?: number | null;
+  nextPingAtMs?: number | null;
+  // only in the Saboteur view
+  position?: CoordinateTilePoint;
+  trail?: BackendRadarPing[];
+}
+
+export interface BackendRouteHelpState {
+  mode?: string;
+  difficultyMode?: string;
+  tilePoints?: CoordinateTilePoint[];
+}
+
+export interface BackendMatchEvent {
+  id: number;
+  type: "lifeLost" | "shieldAbsorbed" | "hurdlePlaced" | "abilityUsed" | "delivered" | string;
+  atMs?: number;
+  [key: string]: unknown;
 }
 
 export interface BackendLastMovementState {
@@ -91,7 +134,14 @@ export interface BackendMatchStateResponse {
   mapSeed?: number;
   timerTotalMs?: number;
   startedAtMs?: number | null;
+  createdAtMs?: number;
   timerRemainingMs?: number;
+  // server clock at response time, used to line up client timers
+  serverNowMs?: number;
+  radar?: BackendRadarState;
+  routeHelp?: BackendRouteHelpState;
+  events?: BackendMatchEvent[];
+  eventSequence?: number;
   assignedRole?: PlayableMatchRole | string;
   opponentRole?: PlayableMatchRole | string;
   hasChanges?: boolean;
@@ -137,6 +187,10 @@ export interface MatchResultResponse {
   abilityCounts?: Record<string, number>;
   courierName?: string;
   saboteurName?: string;
+  courierLivesStart?: number;
+  courierStepCount?: number;
+  livesLost?: number;
+  historySaved?: boolean;
 }
 
 export interface CourierMoveRequest {
@@ -188,4 +242,5 @@ export interface MatchApi {
   offerDraw: (matchId: string | number, payload: DrawOfferRequest) => Promise<BackendMatchStateResponse>;
   respondDraw: (matchId: string | number, payload: DrawRespondRequest) => Promise<BackendMatchStateResponse>;
   forfeit: (matchId: string | number, payload?: MatchForfeitRequest) => Promise<BackendMatchStateResponse>;
+  cancel: (matchId: string | number) => Promise<BackendMatchStateResponse>;
 }

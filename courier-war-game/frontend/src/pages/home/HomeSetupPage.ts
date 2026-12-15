@@ -3,6 +3,19 @@ import homeSetupPageHtml from "./HomeSetupPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../shared/PageErrorBox";
 import { pageLoadingSet } from "../shared/PageLoadingSpinner";
 import { FrontendMatchStatusValue } from "../../constants/FrontendMatchStatusValue";
+import type { DifficultyProfile, GameConfigResponse, MatchmakingStatsResponse } from "../../common/apiType/GameInfoApiType";
+import type { MapCurrentResponse } from "../../common/apiType/MapApiType";
+import type { ProfileRecentMatch } from "../../common/apiType/ProfileApiType";
+import {
+  clockTextFromMs,
+  difficultyLabel,
+  livesText,
+  multiplierText,
+  routeHelpLabel,
+  secondsTextFromMs,
+} from "../../common/format/GameTextFormatter";
+import { comingSoonShow, infoPanelOpen, infoNoticeShow } from "../shared/InfoPanel";
+import { howToPlayHtml, mapInfoHtml, profileStatsHtml } from "../shared/GameGuideContent";
 
 export interface HomeSetupPageProfileStats {
   totalMatches?: number;
@@ -31,6 +44,7 @@ export interface HomeSetupPageProfile {
     updatedAt?: string;
   };
   stats?: HomeSetupPageProfileStats | null;
+  recentMatches?: ProfileRecentMatch[];
 }
 
 export interface HomeSetupPageProfileApi {
@@ -69,16 +83,75 @@ export interface HomeSetupPageActions {
   goToMatchLoading?: (matchId: string) => void;
 }
 
+export interface HomeSetupPageGameInfoApi {
+  gameConfigGet: () => Promise<GameConfigResponse>;
+  matchmakingStatsGet: () => Promise<MatchmakingStatsResponse>;
+}
+
+export interface HomeSetupPageMapApi {
+  currentMapGet: () => Promise<MapCurrentResponse>;
+}
+
 export interface HomeSetupPageDependencies {
   profileApi?: HomeSetupPageProfileApi;
   matchApi?: HomeSetupPageMatchApi;
+  gameInfoApi?: HomeSetupPageGameInfoApi;
+  mapApi?: HomeSetupPageMapApi;
   actions: HomeSetupPageActions;
 }
 
-const HOME_MAP_VERSION = "v1";
-const HOME_MAP_GENERATION_VERSION = "city_map_generation_v7";
+// the city is generated per match; this id/name only labels the single map card
 const HOME_MAP_ID = "neo-city";
 const HOME_MAP_NAME = "Neo City";
+const QUEUE_STATS_REFRESH_MS = 5000;
+
+interface HomeMapVersion {
+  mapVersion: string;
+  mapGenerationVersion: string;
+}
+
+function difficultyCardsRender(root: HTMLElement, config: GameConfigResponse): void {
+  config.difficulties.forEach((profile) => {
+    const id = profile.id;
+    setText(root, `[data-home-difficulty-timer="${id}"]`, clockTextFromMs(profile.timerMs));
+    setText(root, `[data-home-difficulty-timer-label="${id}"]`, `${Math.round(profile.timerMs / 1000)} Seconds`);
+    setText(root, `[data-home-difficulty-route-help="${id}"]`, routeHelpLabel(profile.routeHelp));
+    setText(
+      root,
+      `[data-home-difficulty-summary="${id}"]`,
+      `${livesText(profile.courierLives)} · radar ${secondsTextFromMs(profile.radarPingIntervalMs)} · hurdles ${multiplierText(profile.hurdleDurationMultiplier)}`
+    );
+
+    const card = root.querySelector<HTMLElement>(`[data-home-difficulty-option="${id}"]`);
+
+    if (card) {
+      card.title = profile.description;
+    }
+  });
+}
+
+function matchSettingsRender(root: HTMLElement, config: GameConfigResponse, profile: DifficultyProfile | null): void {
+  if (!profile) {
+    return;
+  }
+
+  setText(root, "[data-home-setting-lives-value]", livesText(profile.courierLives));
+  setText(root, "[data-home-setting-deck-value]", `${config.saboteur.hurdles.length} Hurdles · ${profile.activeHurdleCountMax} Active Max`);
+}
+
+function queueTextRender(root: HTMLElement, stats: MatchmakingStatsResponse, difficulty: string): void {
+  const courierCount = stats.waitingByRole.courier?.[difficulty] ?? 0;
+  const saboteurCount = stats.waitingByRole.saboteur?.[difficulty] ?? 0;
+  const label = difficultyLabel(difficulty);
+
+  setText(
+    root,
+    "[data-home-queue-text]",
+    courierCount + saboteurCount === 0
+      ? `Nobody is waiting on ${label} right now. Start a match and share the link with a friend.`
+      : `Waiting on ${label}: ${courierCount} Courier · ${saboteurCount} Saboteur`
+  );
+}
 
 function numberText(value: number | undefined | null): string {
   return String(value ?? 0);
@@ -176,6 +249,13 @@ function renderProfile(root: HTMLElement, profile: HomeSetupPageProfile): void {
   }
 }
 
+function mapVersionFromInfoGet(info: MapCurrentResponse): HomeMapVersion | null {
+  const mapVersion = info.map?.mapVersion;
+  const mapGenerationVersion = info.map?.mapGenerationVersion;
+
+  return mapVersion && mapGenerationVersion ? { mapVersion, mapGenerationVersion } : null;
+}
+
 function assignedRoleFromResponseGet(response: HomeSetupPageMatchCreateResponse, selectedRole: string): string {
   if (response.assignedRole) {
     return response.assignedRole;
@@ -194,7 +274,8 @@ function goToWaitingOrLoading(
   assignedRole: string,
   selectedRole: string,
   selectedDifficulty: string,
-  status: number | undefined
+  status: number | undefined,
+  mapVersion: HomeMapVersion | null
 ): void {
   if (status === FrontendMatchStatusValue.Waiting && deps.actions.goToMatchWaiting) {
     deps.actions.goToMatchWaiting(matchId, {
@@ -203,8 +284,8 @@ function goToWaitingOrLoading(
       difficulty: selectedDifficulty,
       mapId: HOME_MAP_ID,
       mapName: HOME_MAP_NAME,
-      mapVersion: HOME_MAP_VERSION,
-      mapGenerationVersion: HOME_MAP_GENERATION_VERSION,
+      mapVersion: mapVersion?.mapVersion ?? "",
+      mapGenerationVersion: mapVersion?.mapGenerationVersion ?? "",
     });
     return;
   }
@@ -230,13 +311,42 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
   const backButtonSecondary = root.querySelector<HTMLButtonElement>("[data-home-back-button-secondary]");
   const mapCard = root.querySelector<HTMLButtonElement>("[data-home-map-option]");
   const mapInfoButton = root.querySelector<HTMLElement>("[data-home-map-info]");
-  const clickableOnlyButtons = Array.from(
+  const comingSoonButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>("[data-home-nav-features], [data-home-nav-settings]")
+  );
+  const howToPlayButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>(
-      "[data-home-nav-stats], [data-home-nav-features], [data-home-nav-how-to-play], [data-home-nav-settings], [data-home-setting-mode], [data-home-setting-lives], [data-home-setting-cooldown]"
+      "[data-home-nav-how-to-play], [data-home-setting-mode], [data-home-setting-lives], [data-home-setting-cooldown]"
     )
   );
+  const statsNavButton = root.querySelector<HTMLButtonElement>("[data-home-nav-stats]");
+  let gameConfig: GameConfigResponse | null = null;
+  let mapVersion: HomeMapVersion | null = null;
+  let mapInfo: MapCurrentResponse | null = null;
+  let latestProfile: HomeSetupPageProfile | null = null;
+  let queueStats: MatchmakingStatsResponse | null = null;
+  let queueTimerId: number | null = null;
+  let isMounted = true;
+
+  const selectedProfileGet = (): DifficultyProfile | null =>
+    gameConfig?.difficulties.find((profile) => profile.id === selectedDifficulty) ?? null;
+
+  const queueStatsRefresh = async (): Promise<void> => {
+    if (!deps.gameInfoApi || !isMounted) {
+      return;
+    }
+
+    try {
+      queueStats = await deps.gameInfoApi.matchmakingStatsGet();
+
+      if (isMounted) {
+        queueTextRender(root, queueStats, selectedDifficulty);
+      }
+    } catch {
+      // the queue line is optional; keep the previous text
+    }
+  };
   const homeNavButton = root.querySelector<HTMLButtonElement>("[data-home-nav-home]");
-  const playNavButton = root.querySelector<HTMLButtonElement>("[data-home-nav-play]");
 
   const onRoleClickHandlers = roleButtons.map((button) => {
     const handler = (): void => {
@@ -253,6 +363,14 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     const handler = (): void => {
       selectedDifficulty = button.dataset.homeDifficultyOption || "medium";
       setSelectedButton(difficultyButtons, button);
+
+      if (gameConfig) {
+        matchSettingsRender(root, gameConfig, selectedProfileGet());
+      }
+
+      if (queueStats) {
+        queueTextRender(root, queueStats, selectedDifficulty);
+      }
     };
 
     button.addEventListener("click", handler);
@@ -260,8 +378,46 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     return { button, handler };
   });
 
-  const showPrototypeMessage = (): void => {
-    pageErrorShow(root, "This section is not available in the prototype yet");
+  const comingSoonHandlers = comingSoonButtons.map((button) => {
+    const handler = (): void => {
+      comingSoonShow(button.textContent?.trim() || "This section");
+    };
+
+    button.addEventListener("click", handler);
+
+    return { button, handler };
+  });
+
+  const onHowToPlay = (): void => {
+    if (!gameConfig) {
+      infoNoticeShow("Game rules are still loading", "warning");
+      return;
+    }
+
+    infoPanelOpen("How To Play", howToPlayHtml(gameConfig), "Every number here comes from the live game rules.");
+  };
+
+  const onStats = async (): Promise<void> => {
+    try {
+      if (deps.profileApi) {
+        latestProfile = await deps.profileApi.getProfile();
+        renderProfile(root, latestProfile);
+      }
+    } catch {
+      // fall back to the last loaded profile
+    }
+
+    if (!latestProfile) {
+      infoNoticeShow("Stats are unavailable right now", "warning");
+      return;
+    }
+
+    const name = latestProfile.user?.name || latestProfile.user?.username || "Player";
+    infoPanelOpen(`${name} · Stats`, profileStatsHtml(latestProfile, gameConfig));
+  };
+
+  const onStatsClick = (): void => {
+    void onStats();
   };
 
   const onStartMatch = async (): Promise<void> => {
@@ -271,12 +427,22 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       startButton?.setAttribute("disabled", "true");
       pageLoadingSet(root, true, "Creating match...");
 
-      const response = deps.matchApi
+      if (deps.matchApi && !mapVersion && deps.mapApi) {
+        mapInfo = await deps.mapApi.currentMapGet();
+        mapVersion = mapVersionFromInfoGet(mapInfo);
+      }
+
+      if (deps.matchApi && !mapVersion) {
+        pageErrorShow(root, "Map details are unavailable. Check that the game server is running.");
+        return;
+      }
+
+      const response = deps.matchApi && mapVersion
         ? await deps.matchApi.create({
             difficulty: selectedDifficulty,
             rolePreference: selectedRole,
-            mapVersion: HOME_MAP_VERSION,
-            mapGenerationVersion: HOME_MAP_GENERATION_VERSION,
+            mapVersion: mapVersion.mapVersion,
+            mapGenerationVersion: mapVersion.mapGenerationVersion,
           })
         : {
             matchId: "prototype-match",
@@ -299,7 +465,8 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
         assignedRole,
         selectedRole,
         selectedDifficulty,
-        response.status
+        response.status,
+        mapVersion
       );
     } catch (errorObject) {
       pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Unable to create match");
@@ -316,7 +483,13 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
   const onMapInfo = (event: Event): void => {
     event.preventDefault();
     event.stopPropagation();
-    pageErrorShow(root, "Map info will be available after backend map generation is connected");
+
+    if (!mapInfo) {
+      infoNoticeShow("Map details are still loading", "warning");
+      return;
+    }
+
+    infoPanelOpen(HOME_MAP_NAME, mapInfoHtml(mapInfo), "Generated city map");
   };
 
   const onMapClick = (): void => {
@@ -328,17 +501,59 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
   backButton?.addEventListener("click", onBack);
   backButtonSecondary?.addEventListener("click", onBack);
   homeNavButton?.addEventListener("click", onBack);
-  playNavButton?.addEventListener("click", showPrototypeMessage);
   mapCard?.addEventListener("click", onMapClick);
   mapInfoButton?.addEventListener("click", onMapInfo);
+  statsNavButton?.addEventListener("click", onStatsClick);
 
-  clickableOnlyButtons.forEach((button) => {
-    button.addEventListener("click", showPrototypeMessage);
+  howToPlayButtons.forEach((button) => {
+    button.addEventListener("click", onHowToPlay);
   });
+
+  // rules and map details load in the background; the page is usable while they arrive
+  if (deps.gameInfoApi) {
+    deps.gameInfoApi
+      .gameConfigGet()
+      .then((config) => {
+        if (!isMounted) {
+          return;
+        }
+
+        gameConfig = config;
+        difficultyCardsRender(root, config);
+        matchSettingsRender(root, config, selectedProfileGet());
+      })
+      .catch(() => {
+        if (isMounted) {
+          pageErrorShow(root, "Game rules could not be loaded. Check that the game server is running.");
+        }
+      });
+
+    void queueStatsRefresh();
+    queueTimerId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void queueStatsRefresh();
+      }
+    }, QUEUE_STATS_REFRESH_MS);
+  }
+
+  if (deps.mapApi) {
+    deps.mapApi
+      .currentMapGet()
+      .then((info) => {
+        if (isMounted) {
+          mapInfo = info;
+          mapVersion = mapVersionFromInfoGet(info);
+        }
+      })
+      .catch(() => {
+        // retried when the player starts a match
+      });
+  }
 
   if (deps.profileApi) {
     try {
-      renderProfile(root, await deps.profileApi.getProfile());
+      latestProfile = await deps.profileApi.getProfile();
+      renderProfile(root, latestProfile);
     } catch {
       deps.actions.goToLanding();
     }
@@ -347,16 +562,26 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
   }
 
   return () => {
+    isMounted = false;
+
+    if (queueTimerId !== null) {
+      window.clearInterval(queueTimerId);
+    }
+
     startButton?.removeEventListener("click", onStartMatch);
     backButton?.removeEventListener("click", onBack);
     backButtonSecondary?.removeEventListener("click", onBack);
     homeNavButton?.removeEventListener("click", onBack);
-    playNavButton?.removeEventListener("click", showPrototypeMessage);
     mapCard?.removeEventListener("click", onMapClick);
     mapInfoButton?.removeEventListener("click", onMapInfo);
+    statsNavButton?.removeEventListener("click", onStatsClick);
 
-    clickableOnlyButtons.forEach((button) => {
-      button.removeEventListener("click", showPrototypeMessage);
+    howToPlayButtons.forEach((button) => {
+      button.removeEventListener("click", onHowToPlay);
+    });
+
+    comingSoonHandlers.forEach(({ button, handler }) => {
+      button.removeEventListener("click", handler);
     });
 
     onRoleClickHandlers.forEach(({ button, handler }) => {

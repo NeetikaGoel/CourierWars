@@ -8,6 +8,13 @@ export interface ProfileUserResponse {
   isGuest: boolean;
   isRegistered?: boolean;
   createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ProfileWinsByDifficulty {
+  easy?: number;
+  medium?: number;
+  hard?: number;
 }
 
 export interface ProfileStatsResponse {
@@ -19,24 +26,33 @@ export interface ProfileStatsResponse {
   winRatePct?: number;
   courierMatches?: number;
   courierWins?: number;
+  courierWinRatePct?: number;
+  saboteurMatches?: number;
+  saboteurWins?: number;
+  saboteurWinRatePct?: number;
+  courierWinsByDifficulty?: ProfileWinsByDifficulty;
+  saboteurWinsByDifficulty?: ProfileWinsByDifficulty;
   fastestDeliveryMs?: number | null;
   bestSaboteurDelayMs?: number | null;
   totalObstacleEnergySpent?: number;
-  abilityCounts?: {
-    speedBoost?: number;
-    shield?: number;
-    revealRoute?: number;
-  };
-  hurdleCounts?: {
-    redTrafficLight?: number;
-    roadBlock?: number;
-    constructionWork?: number;
-    trafficJam?: number;
-    closedGate?: number;
-  };
+  abilityCounts?: Record<string, number>;
+  hurdleCounts?: Record<string, number>;
+}
+
+export interface ProfileRecentMatch {
+  matchId: number | string;
+  role: "courier" | "saboteur" | string;
+  outcome: "win" | "loss" | "draw" | string;
+  endReason: string;
+  difficulty: string;
+  opponentName: string;
+  matchTimeMs: number;
+  deliveryProgressPct: number;
+  endedAt: string;
 }
 
 export interface ProfileResponse {
   user: ProfileUserResponse;
   stats: ProfileStatsResponse | null;
+  recentMatches?: ProfileRecentMatch[];
 }

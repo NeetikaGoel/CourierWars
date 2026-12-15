@@ -257,3 +257,12 @@ expectSame(['x' => 1, 'y' => 5, 'atMs' => $t0], $radar['trail'][0], 'the radar t
 $expired = MatchRulesEngine::timerExpireIfNeeded(rulesTestStateCreate($t0), $t0 + 120000);
 expectSame(RoleValue::SABOTEUR, $expired[MatchStateFieldName::WINNER_ROLE], 'the saboteur wins when time runs out');
 expectThrows(fn() => MatchRulesEngine::courierMove($expired, $grid, ['x' => 1, 'y' => 5], ['x' => 2, 'y' => 5], 'right', $t0 + 120001), 'no moves after the match ends');
+
+// ---------- start countdown ----------
+$countdown = rulesTestStateCreate($t0 + 5000);
+expectSame(120000, MatchRulesEngine::timerRemainingMs($countdown, $t0 + 1000), 'the timer stays full during the start countdown');
+expectSame(119000, MatchRulesEngine::timerRemainingMs($countdown, $t0 + 6000), 'the timer runs once the countdown ends');
+expectThrows(fn() => MatchRulesEngine::abilityUse($countdown, AbilityTypeValue::SPEED_BOOST, $t0 + 1000), 'no abilities before the match starts');
+expectThrows(fn() => MatchRulesEngine::courierMove($countdown, $grid, ['x' => 1, 'y' => 5], ['x' => 2, 'y' => 5], 'right', $t0 + 1000), 'no moves before the match starts');
+expectThrows(fn() => MatchRulesEngine::hurdlePlace(rulesTestStateCreate($t0 + 5000, ['x' => 12, 'y' => 9]), $grid, HurdleTypeValue::ROAD_BLOCK, ['x' => 4, 'y' => 5], null, 'early', $t0 + 1000), 'no hurdles before the match starts');
+expectSame(100.0, MatchRulesEngine::energyAt($countdown, $t0 + 1000), 'energy does not change during the countdown');

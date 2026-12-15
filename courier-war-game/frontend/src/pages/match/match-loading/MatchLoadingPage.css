@@ -353,3 +353,12 @@
 .match-loading-info-card p {
   line-height: 1.22;
 }
+/* leave button sits between the two tip cards so it never covers the step list */
+.match-loading-tip-row {
+  align-items: center;
+}
+
+.match-loading-cancel-button {
+  flex: 0 0 auto;
+  align-self: center;
+}

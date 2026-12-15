@@ -545,3 +545,11 @@
     text-align: left;
   }
 }
+/* summary cards size to their rows; the fixed action bar no longer hides half of them */
+.match-result-summary-card {
+  min-height: 0;
+}
+
+.match-result-shell {
+  padding-bottom: 8rem;
+}

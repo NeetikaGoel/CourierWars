@@ -61,6 +61,7 @@ class GameConfigService
             ],
             'match' => [
                 'drawOfferTtlMs' => MatchConfig::DRAW_OFFER_TTL_MS,
+                'startCountdownMs' => MatchConfig::MATCH_START_COUNTDOWN_MS,
             ],
             'polling' => [
                 'intervalMsByStatus' => PollingConfig::POLL_INTERVAL_MS_LIST,

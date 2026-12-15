@@ -52,10 +52,12 @@ Schema scripts to inspect/apply manually are under `courier-war-game/backend/sch
 
 ## Automated tests and latest verification
 
-- Frontend regression tests: `cd courier-war-game/frontend && npm test`. They cover state-version advancement, serial polling, disposal of in-flight responses, and retry after poll errors.
+- Frontend regression tests: `cd courier-war-game/frontend && npm test`. They cover state-version advancement, serial polling, disposal of in-flight responses, and retry after poll errors. They also run `tests/MatchRulesGridParity.test.mjs`, which checks the TypeScript hurdle-footprint port against `tests/fixtures/rulesGridParity.json` (regenerate after changing footprint rules: `php backend/scripts/rules-grid-fixture.php` from `courier-war-game/`). Test files import `.ts` sources directly through Node's `--experimental-strip-types`.
 - Main backend regression tests: `cd courier-war-game/backend && php tests/run.php`. They cover polling projection, participant roles, version/change reporting, timer expiry persistence, result retrieval, and `knownVersion` validation without MySQL or the cache server. `tests/MatchRulesEngineTest.php` (run by the same command) checks the rules engine on a small hand-made map.
 - Balance simulator: `php backend/scripts/balance-simulate.php [matchesPerDifficulty] [mapCount] [firstSeed] [measure]` from `courier-war-game/`; see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning). Enable opcache JIT for speed.
 - The standalone cache server has PHPUnit unit tests under `SimpleCachingServer/Project/Backend/tests/Unit/`, configured by its `phpunit.xml`. They cover that service but do not validate Courier War integration. Running the suite requires PHP's `mbstring` extension.
+
+Verification run on 2026-12-15 (branch `cw-gameplay-complete-v1`, match screens rewrite): `npm run build` and `npm test` (11/11) passed; `php backend/tests/run.php` passed 103 assertions; `php -l` clean on changed PHP files; `require_once` case check 605 paths, 0 mismatches; a live two-player API smoke script passed on Easy (42/42), Medium (42/42) and Hard (28/28), including the start countdown; headless two-player Playwright runs (Edge) on all difficulties completed with no browser errors. A headed run was not completed.
 
 Verification run on 2026-10-30:
 

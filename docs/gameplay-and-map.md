@@ -2,7 +2,7 @@
 
 ## Match loop
 
-Two authenticated players (registered or guest) are matched by role preference and difficulty. One becomes the Courier, the other the Saboteur. The Courier walks a generated 96 x 96 city to the delivery point before the timer runs out. The Saboteur cannot see the Courier directly: a radar ping shows the Courier's position every few seconds, and the Saboteur spends energy on hurdles to slow, block or hurt the Courier.
+Two authenticated players (registered or guest) are matched by role preference and difficulty. One becomes the Courier, the other the Saboteur. The match starts `MatchConfig::MATCH_START_COUNTDOWN_MS` (5 s) after the second player joins, so both clients finish loading before the clock runs: the timer stays full until `startedAtMs`, and moves, abilities and hurdles sent earlier are rejected with "match has not started yet". The match screen shows a 5-4-3-2-1-GO countdown over the map. The Courier walks a generated 96 x 96 city to the delivery point before the timer runs out. The Saboteur cannot see the Courier directly: a radar ping shows the Courier's position every few seconds, and the Saboteur spends energy on hurdles to slow, block or hurt the Courier.
 
 A match ends when:
 
@@ -21,7 +21,7 @@ Every finished match is written once to `cw_match_history` and both players' `cw
 
 All match rules are in one pure class, `backend/service/MatchRulesEngine.php`. It takes the match state, a compact rules grid and the current time, and returns the new state. Services (`MovementService`, `HurdleService`, `AbilityService`, `DrawService`, `MatchLifecycleService`) are thin wrappers that run it through `MatchActionRunner` (idempotency, role check, timer settle, version bump, history write, cache store, per-role view). The balance simulator uses the same engine, so simulated and real matches follow identical rules.
 
-`MatchRulesGrid` is a ~74 KB per-seed summary of the 4 MB map (tile costs, road codes, signal junctions, bridge/tunnel/shortcut tiles, zones and a distance-to-delivery field). It is built once per map and cached, so actions never reload the full map.
+`MatchRulesGrid` is a ~74 KB per-seed summary of the 4 MB map (tile costs, road codes, signal junctions, bridge/tunnel/shortcut tiles, zones and a distance-to-delivery field). It is built once per map and cached in the cache server, plus a local file copy in the system temp folder (`courier-war-rules-grid/`), so actions never reload the full map. `GET /matches/{id}/map` also sends it to the client as `rulesGrid`; `frontend/src/game/v7/rules/MatchRulesGridClient.ts` is a TypeScript port of the footprint code used for the Saboteur's hover preview, and `frontend/tests/MatchRulesGridParity.test.mjs` checks it against server output (regenerate the fixture with `php backend/scripts/rules-grid-fixture.php`). The server still decides every placement.
 
 `GET /api/v1/game/config` publishes every tunable value below (difficulty profiles, abilities, hurdles, energy, hotkeys). The frontend reads that endpoint; it should not hardcode these values.
 
@@ -43,7 +43,7 @@ All match rules are in one pure class, `backend/service/MatchRulesEngine.php`. I
 - Energy: max 100, starts at 80, refills continuously at the difficulty's rate.
 - Hurdles cannot be placed on the start or delivery tile, on top of another hurdle, or closer to the Courier than the hurdle's minimum distance (5 tiles; Moving Barrier 3).
 - Road hurdles cover the full road width (up to 3 lanes) at the target; Traffic Jam also stretches 5 tiles along the road. Red Light covers the 3 x 3 junction around a signal. Closed Gate closes a whole bridge, tunnel or shortcut.
-- Deck (`HurdleConfig`; durations are scaled by the difficulty multiplier):
+- Deck (`HurdleConfig`; durations are scaled by the difficulty multiplier). A hurdle always lasts its default duration: `requestedDurationMs` is still accepted by the API but ignored, because all durations cost the same energy and a free choice would always be the longest.
 
 | Hurdle | Key | Targets | Effect | Duration | Cooldown | Energy |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -54,6 +54,20 @@ All match rules are in one pure class, `backend/service/MatchRulesEngine.php`. I
 | Closed Gate | 5 | Bridge, tunnel or shortcut | Impassable | 9 s | 14 s | 25 |
 
 Construction Work, Broken Road, Security Checkpoint and Wrong Direction Sign still have rules in `HurdleConfig` but are switched off (`ENABLED_HURDLE_TYPES`). Simulation showed they added little beyond the five above, and the smaller deck is easier to learn. To turn one back on, add it to `ENABLED_HURDLE_TYPES` and re-run the balance simulator.
+
+## Match screen controls
+
+| Role | Control | Action |
+| --- | --- | --- |
+| Courier | Arrow keys (hold to keep walking) | Move one tile per step at the server's pace |
+| Courier | Q / W / E | Speed Boost / Shield / Reveal Route (from `GET /game/config`) |
+| Both | C or Space | Recentre the camera (Courier: follow again after dragging) |
+| Saboteur | 1-5 or click a card | Select a hurdle; the map shows its footprint in green (valid) or red (invalid) under the cursor |
+| Saboteur | Click a road | Place the selected hurdle |
+| Saboteur | Esc | Clear the selection |
+| Both | Offer Draw / Forfeit / logo | Draw offer (expires after `drawOfferTtlMs`), forfeit with confirmation; the logo also asks before forfeiting |
+
+Every number in the HUD (timer, lives, energy and its refill rate, cooldowns, costs, durations, radar interval, active-hurdle limit) comes from the match state or `/game/config`. The client converts server timestamps with a latency-filtered clock offset (`serverClockOffsetObserve` in `MatchLiveView.ts`: the largest `serverNowMs - receivedAt` of the last 15 s), so slow responses do not delay the Courier's next step.
 
 ## Difficulty
 
