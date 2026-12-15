@@ -104,7 +104,7 @@ The `measure` mode reports `fairTimerS`, the timer at which each side wins half 
 | Medium | 68.8 s | 47% / 53% | 65.6 s | 23.5 |
 | Hard | 82.0 s | 50% / 50% | 72.8 s | 28.1 |
 
-Findings that shaped the values: at the old 300 ms pace the Courier won every match against 2-3 minute timers; Road Block alone is worth about 20 s of delay; a Moving Barrier that costs a life needed a 3-tile minimum distance and 25 energy to stay fair. Re-run the simulator after changing any value in `DifficultyConfig`, `HurdleConfig`, `AbilityConfig` or `CourierMovementConfig`. Bot results are a starting point; human play-testing should confirm them.
+Findings that shaped the values: at the old 300 ms pace the Courier won every match against 2-3 minute timers; Road Block alone is worth about 20 s of delay; a Moving Barrier that costs a life needed a 3-tile minimum distance and 25 energy to stay fair. Re-run the simulator after changing any value in `DifficultyConfig`, `HurdleConfig`, `AbilityConfig` or `CourierMovementConfig`.
 
 ## Official map path
 

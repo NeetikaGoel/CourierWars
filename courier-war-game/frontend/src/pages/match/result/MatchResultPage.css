@@ -552,3 +552,9 @@
 .match-result-shell {
   padding-bottom: 8rem;
 }
+
+/* on the result page, notices sit just above the action dock so they never cover the match chips or the outcome */
+body:has(.match-result-page) .info-notice-stack {
+  top: auto;
+  bottom: 96px;
+}

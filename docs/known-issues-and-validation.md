@@ -27,11 +27,12 @@ Fixed in the frontend on the same branch (verified by `npm run build`, `npm test
 - The Courier skips its poll while its own move responses are fresh, halving load on the single-threaded dev server.
 - The result page showed invented values (distance in km, prediction accuracy, routes changed, "Traffic Light" most used, and a fake Courier win when loading failed). It now shows only result-API fields, lists hurdles from the deck, and says "Result Unavailable" on error.
 - The loading screen overlap, waiting-screen fake numbers and home placeholders were fixed earlier on the branch; notices in a match sit above the bottom dock instead of over the HUD.
+- The result screen said "Victory" to both players; it now says "Victory" to the winner and "Defeat" to the loser, using the result API's `assignedRole`. Result-page notices sit above the action dock instead of over the match chips.
 - Notices on the other screens now appear below the header instead of over the nav. The result page's action bar is a full-width opaque dock, so the summary no longer shows through around it. The matchmaking screen has the same How To Play nav item as home and loading. Verified on screenshots from `npm run screenshots`.
 
 Still open:
 
-- Balance is tuned with the bot simulator. In the scripted browser runs the bot Courier (which follows the route help blindly and does not use abilities well) lost on Easy and Medium; real human play-testing is still needed before treating the 50% target as met.
+- Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).
 - On Windows the cache server answers many calls in ~15 ms (timer granularity), so a poll costs 80-170 ms on the single-threaded `php -S`. Moves stay within the 400 ms step pace, but the Courier can still lose a few percent of speed when both players poll at once.
 - Headless browsers render WebGL in software (5-16 fps measured), so scripted runs move slower than a real GPU-backed browser. A headed (GPU) frame-rate measurement has not been recorded.
 

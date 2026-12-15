@@ -1,6 +1,6 @@
 # Run and Check Courier War
 
-Use this page when you want to start the game or quickly find which service is failing. Commands below assume Windows with Git Bash, as in the project terminal; on Linux the same commands work in a normal shell (see [development-and-testing.md](development-and-testing.md#main-app-startup) for the Linux installer). Run them from the repository root unless a command says otherwise.
+For the one-file way to run the game (`run-windows.cmd` / `run-linux.sh`), see [RUN.md](../RUN.md); its `check` command runs the service checks below in one go. Use this page to run each step by hand or to find which service is failing. Commands below assume Windows with Git Bash, as in the project terminal; on Linux the same commands work in a normal shell (see [development-and-testing.md](development-and-testing.md#main-app-startup) for the Linux installer). Run them from the repository root unless a command says otherwise.
 
 If the terminal is not already at the repository root, start there (quote the path if it has spaces):
 

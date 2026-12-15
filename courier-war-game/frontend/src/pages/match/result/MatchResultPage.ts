@@ -94,7 +94,16 @@ function initialsGet(label: string): string {
     .toUpperCase();
 }
 
-function outcomeRender(root: HTMLElement, winnerRole: string, reasonText: string): void {
+// the small label is from the viewer's side: the winner reads "Victory", the other player "Defeat"
+function outcomeLabelGet(winnerRole: string, viewerRole: string): string {
+  if (viewerRole !== "courier" && viewerRole !== "saboteur") {
+    return "Match Over";
+  }
+
+  return winnerRole === viewerRole ? "Victory" : "Defeat";
+}
+
+function outcomeRender(root: HTMLElement, winnerRole: string, viewerRole: string, reasonText: string): void {
   themeApply(root, winnerRole);
   textSet(root, "[data-result-outcome-reason]", reasonText);
 
@@ -106,14 +115,14 @@ function outcomeRender(root: HTMLElement, winnerRole: string, reasonText: string
     textSet(root, "[data-result-courier-ribbon]", "Draw");
     textSet(root, "[data-result-saboteur-ribbon]", "Draw");
   } else if (winnerRole === "saboteur") {
-    textSet(root, "[data-result-outcome-label]", "Victory");
+    textSet(root, "[data-result-outcome-label]", outcomeLabelGet(winnerRole, viewerRole));
     textSet(root, "[data-result-outcome-title]", "Saboteur Wins");
     textSet(root, "[data-result-courier-headline]", "Courier Loses");
     textSet(root, "[data-result-saboteur-headline]", "Saboteur Wins");
     textSet(root, "[data-result-courier-ribbon]", "Runner-Up");
     textSet(root, "[data-result-saboteur-ribbon]", "Winner");
   } else {
-    textSet(root, "[data-result-outcome-label]", "Victory");
+    textSet(root, "[data-result-outcome-label]", outcomeLabelGet(winnerRole, viewerRole));
     textSet(root, "[data-result-outcome-title]", "Courier Wins");
     textSet(root, "[data-result-courier-headline]", "Courier Wins");
     textSet(root, "[data-result-saboteur-headline]", "Saboteur Loses");
@@ -141,7 +150,7 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
     }
   });
 
-  outcomeRender(root, winnerRole, reasonTextGet(stringGet(result.endReason, "")));
+  outcomeRender(root, winnerRole, stringGet(result.assignedRole, ""), reasonTextGet(stringGet(result.endReason, "")));
 
   textSet(root, "[data-result-match-id]", `CW-${String(result.matchId ?? matchId).toUpperCase()}`);
   textSet(root, "[data-result-match-time]", clockTextFromMs(result.matchTimeMs));

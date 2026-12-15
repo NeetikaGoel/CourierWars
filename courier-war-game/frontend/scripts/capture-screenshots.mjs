@@ -11,6 +11,10 @@
 //   CW_DIFFICULTY      easy | medium | hard        default easy
 //   CW_SCREENSHOT_DIR  output folder               default ../../docs/screenshots (repo docs folder)
 //
+// It plays two matches: the first ends in a Courier delivery (the Saboteur stops placing hurdles
+// once the in-match screenshots are taken), the second in a Saboteur win (the Courier stands still).
+// It takes about four minutes and exits non-zero if either outcome or any browser error is wrong.
+//
 // The two guest players queue for the chosen difficulty. If someone else is waiting in the same
 // queue on this server, one of them may be paired with that person instead: run it on a quiet stack.
 
@@ -137,94 +141,168 @@ await saboteur.waitForSelector("[data-loading-progress-fill]", { timeout: 20000 
 await pageWait(saboteur, 300);
 await screenshotTake(saboteur, "09-loading");
 
-await courier.waitForSelector("canvas", { timeout: 40000 });
-await saboteur.waitForSelector("canvas", { timeout: 40000 });
-await pageWait(courier, 800);
+await matchStartWait();
 await screenshotTake(courier, "10-courier-countdown");
 
-while (!courierState || (courierState.serverNowMs ?? 0) < (courierState.startedAtMs ?? Infinity)) {
-  await pageWait(courier, 200);
+// Match 1: the Saboteur attacks until the in-match screenshots are taken, then stops, so the
+// Courier can deliver and the README shows a Courier win. If the Courier still loses, the
+// next match is retried with the Saboteur idle the whole time.
+let outcome = await matchPlay({ saboteurAttacksUntilShots: true, courierWalks: true, takeShots: true });
+for (let retry = 0; outcome.winnerRole !== "courier" && retry < 2; retry += 1) {
+  console.log(`courier did not win (${outcome.endReason}); playing again with an idle Saboteur`);
+  await rematchQueue();
+  outcome = await matchPlay({ saboteurAttacksUntilShots: false, courierWalks: true, takeShots: false });
 }
-await pageWait(courier, 300);
+if (outcome.winnerRole === "courier") {
+  await resultScreensCheck(courier, saboteur);
+  await screenshotTake(courier, "14-result-courier-wins");
+} else {
+  errors.push(`no Courier win after retries (last: ${outcome.winnerRole}, ${outcome.endReason})`);
+}
 
-// Play: the Courier follows its route help, the Saboteur places a hurdle every two seconds near
-// the radar ping. Screenshots are taken along the way; the match runs until it ends.
-const saboteurHurdleKeys = ["1", "2", "4", "2", "3", "1", "5"];
-const keyFor = (from, to) =>
-  to.x > from.x ? "ArrowRight" : to.x < from.x ? "ArrowLeft" : to.y > from.y ? "ArrowDown" : "ArrowUp";
-const canvasBox = await (await saboteur.$("canvas")).boundingBox();
-const startedAt = Date.now();
-let heldKey = null;
-let saboteurTurn = 0;
-const taken = new Set();
+// Match 2: the Courier stands still while the Saboteur keeps placing hurdles, so the timer
+// runs out and the README shows a Saboteur win from the Saboteur's screen.
+await rematchQueue();
+outcome = await matchPlay({ saboteurAttacksUntilShots: false, saboteurAlwaysAttacks: true, courierWalks: false, takeShots: false });
+if (outcome.winnerRole === "saboteur") {
+  await resultScreensCheck(saboteur, courier);
+  await screenshotTake(saboteur, "15-result-saboteur-wins");
+} else {
+  errors.push(`expected a Saboteur win in match 2 (got ${outcome.winnerRole}, ${outcome.endReason})`);
+}
 
-while (Date.now() - startedAt < matchLimitMs && (courierState?.status ?? 0) < 3) {
-  const elapsedMs = Date.now() - startedAt;
-  const route = courierState?.routeHelp?.tilePoints ?? [];
-  const position = courierState?.courier?.position;
-  if (position && route.length > 0) {
-    const key = keyFor(position, route[0]);
-    if (key !== heldKey) {
-      if (heldKey) await courier.keyboard.up(heldKey);
-      await courier.keyboard.down(key);
-      heldKey = key;
-    }
-  } else if (heldKey) {
-    await courier.keyboard.up(heldKey);
-    heldKey = null;
+console.log(`hurdles accepted: ${hurdlesAccepted}`);
+console.log(errors.length > 0 ? `errors:\n${errors.join("\n")}` : "errors: none");
+await browser.close();
+process.exitCode = errors.length > 0 ? 1 : 0;
+
+// The winner's result screen must say "Victory" and the loser's "Defeat". Waits for the
+// end-of-match notices to fade so the screenshot is clean.
+async function resultScreensCheck(winnerPage, loserPage) {
+  for (const page of [winnerPage, loserPage]) {
+    await page.waitForFunction(() => !document.querySelector(".info-notice-stack > *"), null, { timeout: 8000 }).catch(() => null);
   }
-  await pageWait(courier, 60);
+  const winnerLabel = (await winnerPage.textContent("[data-result-outcome-label]"))?.trim();
+  const loserLabel = (await loserPage.textContent("[data-result-outcome-label]"))?.trim();
+  if (winnerLabel !== "Victory" || loserLabel !== "Defeat") {
+    errors.push(`result labels: winner sees "${winnerLabel}", loser sees "${loserLabel}" (expected Victory / Defeat)`);
+  }
+}
 
-  if (elapsedMs > saboteurTurn * 2500) {
-    // try a few spots around the map centre (the last radar ping) until the server accepts one
-    saboteurTurn += 1;
-    await saboteur.keyboard.press(saboteurHurdleKeys[(saboteurTurn - 1) % saboteurHurdleKeys.length]);
-    const acceptedBefore = hurdlesAccepted;
-    for (let attempt = 0; attempt < 6 && hurdlesAccepted === acceptedBefore; attempt += 1) {
-      const x = canvasBox.x + canvasBox.width * (0.5 + (Math.random() - 0.5) * 0.5);
-      const y = canvasBox.y + canvasBox.height * (0.5 + (Math.random() - 0.5) * 0.5);
-      await saboteur.mouse.move(x, y);
-      await pageWait(saboteur, 120);
-      if (saboteurTurn >= 3 && !taken.has("preview")) {
-        taken.add("preview");
-        await pageWait(saboteur, 200);
-        await screenshotTake(saboteur, "12-saboteur-hurdle-preview");
+// Waits until both players see the map and the server's start time has passed the countdown.
+async function matchStartWait() {
+  await courier.waitForSelector("canvas", { timeout: 40000 });
+  await saboteur.waitForSelector("canvas", { timeout: 40000 });
+  await pageWait(courier, 800);
+}
+
+// Both players press Play Again, then queue again: Courier first, Saboteur second.
+async function rematchQueue() {
+  courierState = null;
+  for (const [page, role] of [[courier, "courier"], [saboteur, "saboteur"]]) {
+    await page.click("[data-play-again-button]");
+    await page.waitForSelector("[data-home-start-match]", { timeout: 20000 });
+    await pageWait(page, 600);
+    await page.click(`[data-home-role-option="${role}"]`);
+    await page.click(`[data-home-difficulty-option="${difficulty}"]`);
+    await page.click("[data-home-start-match]");
+    await pageWait(page, 800);
+  }
+  await matchStartWait();
+}
+
+// Plays one match to the end and returns { winnerRole, endReason }.
+// The Courier follows its route help and uses its abilities; the Saboteur selects a hurdle every
+// 2.5 s and tries a few spots around the map centre (the last radar ping) until one is accepted.
+async function matchPlay({ saboteurAttacksUntilShots, saboteurAlwaysAttacks = false, courierWalks, takeShots }) {
+  while (!courierState || (courierState.serverNowMs ?? 0) < (courierState.startedAtMs ?? Infinity)) {
+    await pageWait(courier, 200);
+  }
+  await pageWait(courier, 300);
+
+  const saboteurHurdleKeys = ["1", "2", "4", "2", "3", "1", "5"];
+  const keyFor = (from, to) =>
+    to.x > from.x ? "ArrowRight" : to.x < from.x ? "ArrowLeft" : to.y > from.y ? "ArrowDown" : "ArrowUp";
+  const canvasBox = await (await saboteur.$("canvas")).boundingBox();
+  const acceptedAtStart = hurdlesAccepted;
+  const startedAt = Date.now();
+  const abilityPresses = [[7000, "q"], [12000, "w"], [30000, "q"], [36000, "e"]];
+  const taken = new Set();
+  let heldKey = null;
+  let saboteurTurn = 0;
+
+  while (Date.now() - startedAt < matchLimitMs && (courierState?.status ?? 0) < 3) {
+    const elapsedMs = Date.now() - startedAt;
+    const route = courierState?.routeHelp?.tilePoints ?? [];
+    const position = courierState?.courier?.position;
+    if (courierWalks && position && route.length > 0) {
+      const key = keyFor(position, route[0]);
+      if (key !== heldKey) {
+        if (heldKey) await courier.keyboard.up(heldKey);
+        await courier.keyboard.down(key);
+        heldKey = key;
       }
-      await saboteur.mouse.click(x, y);
-      await pageWait(saboteur, 280);
+    } else if (heldKey) {
+      await courier.keyboard.up(heldKey);
+      heldKey = null;
     }
-    if (hurdlesAccepted > acceptedBefore && hurdlesAccepted >= 3 && elapsedMs > 15000 && !taken.has("mid")) {
+    await pageWait(courier, 60);
+
+    if (courierWalks) {
+      for (const [atMs, key] of abilityPresses) {
+        if (elapsedMs > atMs && !taken.has(key + atMs)) {
+          taken.add(key + atMs);
+          await courier.keyboard.press(key);
+        }
+      }
+    }
+
+    const saboteurActive = saboteurAlwaysAttacks || (saboteurAttacksUntilShots && !taken.has("mid"));
+    if (saboteurActive && elapsedMs > saboteurTurn * 2500) {
+      saboteurTurn += 1;
+      await saboteur.keyboard.press(saboteurHurdleKeys[(saboteurTurn - 1) % saboteurHurdleKeys.length]);
+      const acceptedBefore = hurdlesAccepted;
+      for (let attempt = 0; attempt < 6 && hurdlesAccepted === acceptedBefore; attempt += 1) {
+        const x = canvasBox.x + canvasBox.width * (0.5 + (Math.random() - 0.5) * 0.5);
+        const y = canvasBox.y + canvasBox.height * (0.5 + (Math.random() - 0.5) * 0.5);
+        await saboteur.mouse.move(x, y);
+        await pageWait(saboteur, 120);
+        if (takeShots && saboteurTurn >= 3 && !taken.has("preview")) {
+          taken.add("preview");
+          await pageWait(saboteur, 200);
+          await screenshotTake(saboteur, "12-saboteur-hurdle-preview");
+        }
+        await saboteur.mouse.click(x, y);
+        await pageWait(saboteur, 280);
+      }
+      const acceptedThisMatch = hurdlesAccepted - acceptedAtStart;
+      if (takeShots && hurdlesAccepted > acceptedBefore && acceptedThisMatch >= 3 && elapsedMs > 15000 && !taken.has("mid")) {
+        taken.add("mid");
+        await pageWait(saboteur, 900);
+        await screenshotTake(courier, "11-courier-match");
+        await screenshotTake(saboteur, "13-saboteur-match");
+      }
+    }
+    if (takeShots && elapsedMs > 40000 && !taken.has("mid")) {
       taken.add("mid");
-      await pageWait(saboteur, 900);
       await screenshotTake(courier, "11-courier-match");
       await screenshotTake(saboteur, "13-saboteur-match");
     }
+    if (!saboteurActive && !taken.has("idle")) {
+      // clear the selection once so the idle Saboteur's screen is not left in placing mode
+      taken.add("idle");
+      await saboteur.keyboard.press("Escape").catch(() => {});
+    }
   }
-  if (elapsedMs > 7000 && !taken.has("boost")) {
-    taken.add("boost");
-    await courier.keyboard.press("q");
-  }
-  if (elapsedMs > 40000 && !taken.has("mid")) {
-    taken.add("mid");
-    await screenshotTake(courier, "11-courier-match");
-    await screenshotTake(saboteur, "13-saboteur-match");
-  }
+  if (heldKey) await courier.keyboard.up(heldKey).catch(() => {});
+
+  await courier.waitForSelector("[data-match-result-page]", { timeout: 20000 }).catch(() => null);
+  await saboteur.waitForSelector("[data-match-result-page]", { timeout: 20000 }).catch(() => null);
+  await pageWait(courier, 1500);
+  const result = { winnerRole: courierState?.winnerRole ?? "-", endReason: courierState?.endReason ?? "-" };
+  console.log(`match ended: winner ${result.winnerRole}, reason ${result.endReason}, hurdles ${hurdlesAccepted - acceptedAtStart}`);
+  return result;
 }
-if (heldKey) await courier.keyboard.up(heldKey).catch(() => {});
-
-await courier.waitForSelector("[data-match-result-page]", { timeout: 20000 }).catch(() => null);
-await saboteur.waitForSelector("[data-match-result-page]", { timeout: 20000 }).catch(() => null);
-await pageWait(courier, 1500);
-await screenshotTake(courier, "14-result-courier");
-await screenshotTake(saboteur, "15-result-saboteur");
-
-console.log(
-  `match ended: status ${courierState?.status}, winner ${courierState?.winnerRole ?? "-"}, reason ${courierState?.endReason ?? "-"}`
-);
-console.log(`hurdles accepted: ${hurdlesAccepted}`);
-console.log(errors.length > 0 ? `browser errors:\n${errors.join("\n")}` : "browser errors: none");
-await browser.close();
-process.exitCode = errors.length > 0 ? 1 : 0;
 
 function pageWait(page, ms) {
   return page.waitForTimeout(ms);

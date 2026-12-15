@@ -7,7 +7,7 @@ This page lists every document in the repository, what it is for, and the order 
 | You want to… | Read, in this order |
 | --- | --- |
 | **See what the game is** | [README](README.md) → [screenshots](README.md#screenshots) → [game design](docs/game-design.md) |
-| **Run and play it on your machine** | [README: Run it locally](README.md#run-it-locally) → [run-and-check.md](docs/run-and-check.md) → [development-and-testing.md](docs/development-and-testing.md) if something fails |
+| **Run and play it on your machine** | [RUN.md](RUN.md) (run `run-windows.cmd` or `run-linux.sh`) → [run-and-check.md](docs/run-and-check.md) if something fails → [development-and-testing.md](docs/development-and-testing.md) for details |
 | **Learn the exact rules and numbers** | [game-design.md](docs/game-design.md) → [gameplay-and-map.md](docs/gameplay-and-map.md) |
 | **Review the code and architecture** | [architecture.md](docs/architecture.md) → [gameplay-and-map.md](docs/gameplay-and-map.md) (rules engine, map) → [development-and-testing.md](docs/development-and-testing.md) → [known-issues-and-validation.md](docs/known-issues-and-validation.md) |
 | **Change the balance** | [gameplay-and-map.md: Balance tuning](docs/gameplay-and-map.md#balance-tuning) → the config files listed below → re-run the simulator |
@@ -21,6 +21,8 @@ These describe the project as it is now. They are updated whenever the code chan
 | Document | What is in it |
 | --- | --- |
 | [README.md](README.md) | What the game is, screenshots, quick start, tech stack, repository layout |
+| [RUN.md](RUN.md) | Which run file and command to use on Windows or Linux/macOS, first-run setup, how to play, quick fixes |
+| [run-windows.cmd](run-windows.cmd), [run-linux.sh](run-linux.sh) | The run files: start the game, `check`, `test`, `screenshots`, `stop-cache`, `help` |
 | [docs/game-design.md](docs/game-design.md) | Game design: goals, roles, abilities, hurdle deck, difficulty, match flow, out-of-scope ideas |
 | [docs/gameplay-and-map.md](docs/gameplay-and-map.md) | Exact rules and where they live in code, match screen controls, difficulty profiles, balance simulation results, map generation |
 | [docs/architecture.md](docs/architecture.md) | Folder map, request and state flow, every API route, persistence, caching and service boundaries |
@@ -28,7 +30,7 @@ These describe the project as it is now. They are updated whenever the code chan
 | [docs/development-and-testing.md](docs/development-and-testing.md) | Prerequisites, Windows and Linux startup details, gotchas, every test command, the screenshot script, verification records |
 | [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md) | Bugs found and fixed, open issues, limits, and scenarios not yet verified |
 | [docs/prototypes-and-history.md](docs/prototypes-and-history.md) | Which folder is the real app and which are prototypes, and which older documents are historical |
-| [docs/screenshots/](docs/screenshots/) | 15 screenshots of every screen, from a real two-player match |
+| [docs/screenshots/](docs/screenshots/) | 15 screenshots of every screen, from two real two-player matches (a Courier win and a Saboteur win) |
 | [CLAUDE.md](CLAUDE.md) | Short project map and verification rules for AI coding assistants (also a quick overview for people) |
 
 ## Learning notes
@@ -69,5 +71,5 @@ The standalone Phaser prototype that came before the integrated game. It is not 
 | Match screens (HUD, hotkeys, polling) | `courier-war-game/frontend/src/pages/match/match-game/MatchGamePage.ts` |
 | Phaser map scene | `courier-war-game/frontend/src/game/v7/scene/MatchGameScene.ts` |
 | API contracts (frontend side) | `courier-war-game/frontend/src/common/apiType/` |
-| Startup scripts | `courier-war-game/scripts/start-all.sh` |
+| Run files and startup scripts | `run-windows.cmd`, `run-linux.sh`, `courier-war-game/scripts/start-all.sh` |
 | Screenshot script | `courier-war-game/frontend/scripts/capture-screenshots.mjs` |
