@@ -27,6 +27,7 @@ Fixed in the frontend on the same branch (verified by `npm run build`, `npm test
 - The Courier skips its poll while its own move responses are fresh, halving load on the single-threaded dev server.
 - The result page showed invented values (distance in km, prediction accuracy, routes changed, "Traffic Light" most used, and a fake Courier win when loading failed). It now shows only result-API fields, lists hurdles from the deck, and says "Result Unavailable" on error.
 - The loading screen overlap, waiting-screen fake numbers and home placeholders were fixed earlier on the branch; notices in a match sit above the bottom dock instead of over the HUD.
+- Notices on the other screens now appear below the header instead of over the nav. The result page's action bar is a full-width opaque dock, so the summary no longer shows through around it. The matchmaking screen has the same How To Play nav item as home and loading. Verified on screenshots from `npm run screenshots`.
 
 Still open:
 
@@ -40,10 +41,10 @@ Still open:
 - The cache server is in-memory and process-local. Restarting it loses auth session metadata, matchmaking queues, bootstrap maps, idempotency/rate-limit state, and active match state. This is a local/internal service design, not durable persistence.
 - The main app has SQL schema files but no migration runner or documented deployment setup. Startup scripts set local development defaults; production configuration and deployment behavior are not established by those scripts.
 - The database password now comes only from the environment or the gitignored `courier-war-game/.env`. The startup scripts and `.env.example` still define development cache-key and JWT defaults, and the cache server ships public local-dev API keys in `config/auth.php` (overridable with `CACHE_NORMAL_API_KEY`/`CACHE_ADMIN_API_KEY` or a gitignored `config/auth.local.php`). Replace all of these before any shared deployment.
-- Some Home navigation/settings items currently display “not available in the prototype yet”. Check `frontend/src/pages/home/HomeSetupPage.ts` before treating those sections as implemented.
+- The Features and Settings nav items (home and waiting screens) and the loading screen's nav items show a "coming soon" notice; they are not implemented.
 - History is written when a request first sees an ended match (an action, a poll or the result call). If the DB is down at that moment, the write is retried on a later request; if the cache entry expires first, that match is never recorded.
 - The development PHP server handles one request at a time, so concurrent actions on one match are serialized. A multi-process server would need a cache-side lock or compare-and-set, which `SimpleCachingServer` does not offer.
-- The root `README.md` is minimal and `GameDesignDocument.md` is empty. `courier-war-game/planv1.md`, `frontend/src/game/v7/plan.md`, `backend/mapgeneration.md`, and several prototype `working.md`/`todo.md` files contain plans or instructions from earlier development stages. They are not reliable descriptions of current completion.
+- Plans and notes from earlier stages are kept in [notes/](notes/README.md) and in the prototype's `working.md`/`todo.md` files. The notes index marks which ones are historical; they are not reliable descriptions of current completion.
 - `backend/auth/JwtVerifier.php` has comments saying base64url decoding is unfinished, although the implementation exists below those comments. This is stale commentary; verify behavior before changing code based on that wording.
 
 ## Next useful work
@@ -52,7 +53,7 @@ Still open:
 2. Verify deterministic map snapshots and validation over a seed set, including start-to-delivery reachability and all generated feature constraints.
 3. Exercise the complete two-session gameplay loop and all endings, including reconciling concurrent actions and out-of-order polling.
 4. Add automated tests for history/stats persistence; verify DB schema setup, cache/bootstrap startup, and user-visible failure paths when DB/cache is unavailable.
-5. Replace or complete the home navigation placeholders once their intended behavior is defined; update the root README and retire/update stale implementation plans as part of future feature work.
+5. Define and build the Features and Settings sections (they show "coming soon" today).
 6. Decide and document production-grade secret/configuration, database migration, and cache durability/deployment requirements before deployment work.
 
 ## Not yet verified in this repository

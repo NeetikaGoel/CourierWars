@@ -1,0 +1,133 @@
+# Courier War: game design
+
+Courier War is a short, real-time duel for two players in a generated city. One player is the **Courier**, who carries a package across the city. The other is the **Saboteur**, who cannot see the Courier and has to predict the route to block it. A match lasts about a minute.
+
+This document describes the game as it is built in version 1. Exact rule mechanics and where each value lives in code are in [gameplay-and-map.md](gameplay-and-map.md). The values here come from the backend config files and `GET /api/v1/game/config`.
+
+## Design goals
+
+1. **Short and tense.** Matches last 60 to 80 seconds, so losing is cheap and a rematch is one click away.
+2. **Asymmetric but fair.** The two roles play differently and have different information. Each difficulty is tuned so both sides win about half the time.
+3. **Prediction over reflexes.** The Saboteur wins by reading the Courier's likely route from radar pings, not by clicking faster.
+4. **The server is the referee.** Every move, hurdle and ability is checked by the backend rules engine, so neither client can cheat and both players see the same result.
+
+## Roles
+
+### Courier
+
+The Courier starts at the start marker and must reach the delivery point before the timer runs out.
+
+- **Movement:** arrow keys move one tile per step; holding a key keeps walking. The server sets the pace: a step takes 400 ms × the tile's cost.
+
+  | Tile | Cost | Feels like |
+  | --- | --- | --- |
+  | Avenue | 0.7 | Fast main road |
+  | Tunnel | 0.62 | Fastest, but a Closed Gate can shut it |
+  | Bridge | 0.78 | Fast crossing over water |
+  | District road | 1.0 | Normal |
+  | Local road | 1.25 | Slow side street |
+  | Shortcut | 1.65 | Slow per tile, but cuts corners |
+
+- **Lives:** 3 on Easy and Medium, 2 on Hard. Hazards (a red light, a Moving Barrier) take a life and stun the Courier for 1.5 s. Losing the last life ends the match.
+- **Abilities:**
+
+  | Key | Ability | Lasts | Cooldown | Effect |
+  | --- | --- | --- | --- | --- |
+  | Q | Speed Boost | 5 s | 20 s | Steps take 0.65× the time |
+  | W | Shield | 6 s | 25 s | Absorbs one life loss or lets the Courier pass one blocked tile |
+  | E | Reveal Route | 6 s | 20 s | Shows the fastest route around active hurdles, on every difficulty |
+
+- **Route help** depends on difficulty: the safest route on Easy, the shortest route (which ignores hurdles) on Medium, and none on Hard.
+
+### Saboteur
+
+The Saboteur sees the whole map but not the Courier. Instead:
+
+- **Radar:** the Courier's position is pinged every 2.5 s (Easy), 3 s (Medium) or 4 s (Hard). The last five pings form a fading trail that shows direction.
+- **Energy:** a maximum of 100. The Saboteur starts with 80, and energy refills every second (6, 7 or 8 per second by difficulty).
+- **Hurdle deck** (keys 1–5, then click a road; Esc clears the selection):
+
+  | Key | Hurdle | Placed on | Effect | Lasts* | Cooldown | Energy |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 1 | Road Block | Any road, full width | Road closed | 7 s | 9 s | 25 |
+  | 2 | Traffic Jam | Road, 5 tiles long | Steps take 2.5× the time | 8 s | 8 s | 20 |
+  | 3 | Red Light | Traffic signal junction | Entering costs a life | 6 s | 7 s | 15 |
+  | 4 | Moving Barrier | Road, can be close to the Courier | Crashing into it costs a life once | 8 s | 12 s | 25 |
+  | 5 | Closed Gate | Bridge, tunnel or shortcut | Whole crossing closed | 9 s | 14 s | 25 |
+
+  \*Durations are multiplied by the difficulty's hurdle strength (×0.8, ×1.0 or ×1.3).
+
+- **Placement rules:** hurdles cannot go on the start or delivery tile or on another hurdle. Most must be at least 5 tiles from the Courier's real position (the Moving Barrier needs only 3). Only a few hurdles can be active at once (4, 5 or 6 by difficulty). While a hurdle is selected, the map previews its footprint in green (valid) or red (invalid).
+
+## Winning
+
+| How the match ends | Winner |
+| --- | --- |
+| Courier reaches the delivery point | Courier |
+| Timer reaches zero | Saboteur |
+| Courier loses the last life | Saboteur |
+| A player forfeits | The other player |
+| A draw offer is accepted (offers expire after 30 s) | Nobody |
+
+Finished matches are saved to the player's history and career stats (wins, losses, win rate, per-role results, fastest delivery).
+
+## Difficulty
+
+Harder settings change what each player knows and how strong the Saboteur is, not only the timer:
+
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Timer | 60 s | 70 s | 80 s |
+| Courier route help | Safest route | Shortest route | None |
+| Radar ping | Every 2.5 s | Every 3 s | Every 4 s |
+| Hurdle strength | ×0.8 | ×1.0 | ×1.3 |
+| Energy refill | 6/s | 7/s | 8/s |
+| Active hurdle limit | 4 | 5 | 6 |
+| Courier lives | 3 | 3 | 2 |
+
+Hard gives the Courier more time because the Courier must navigate alone against longer and more frequent hurdles. The timers come from bot-versus-bot simulation on real generated maps: each timer is the point where both sides win about 50% of the time (see [Balance tuning](gameplay-and-map.md#balance-tuning)).
+
+## The city
+
+Each match uses a 96 × 96 tile isometric city, generated on the server from a seed, with 3 × 3 districts. A city contains:
+
+- avenues, district roads and local roads;
+- parks and lakes;
+- bridges, tunnels and shortcuts;
+- traffic signals;
+- a start point and a delivery point placed far apart.
+
+The generator validates every map (for example, the delivery point must be reachable) before using it.
+
+## Match flow
+
+1. **Sign in:** register, log in, or play as a guest.
+2. **Home:** choose a role (Courier, Saboteur or Any) and a difficulty. The cards show the live timer and rules for each level.
+3. **Matchmaking:** wait for an opponent with the matching difficulty and role.
+4. **Loading:** both players load the map, then see a 5-second countdown. The timer starts only after it ends.
+5. **Match:** each role gets its own HUD.
+   - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, next radar ping, abilities.
+   - **Saboteur:** energy, active hurdles, radar status, overview minimap, hurdle deck with costs and cooldowns.
+6. **Result:** winner, reason, and per-role summaries (time left, progress, lives, abilities used, hurdles placed by type, energy spent). Buttons: play again or return to the menu.
+
+## Screens and controls summary
+
+| Control | Courier | Saboteur |
+| --- | --- | --- |
+| Arrow keys | Walk | — |
+| Q / W / E | Abilities | — |
+| 1–5, click | — | Select and place a hurdle |
+| Esc | — | Clear the selection |
+| Drag / wheel | Look around / zoom | Look around / zoom |
+| C or Space | Recentre on the Courier | Recentre the camera |
+| Offer Draw / Forfeit | Both | Both |
+
+## Out of scope for v1 ("coming soon")
+
+The **Features** and **Settings** navigation items show a "coming soon" notice. The loading screen's nav items show the same notice while a match loads. Further ideas not built yet:
+
+- Ranked matchmaking and a leaderboard.
+- Invite-a-friend links (private matches).
+- More hurdle types. Construction Work, Broken Road, Security Checkpoint and Wrong Direction Sign already have rules in `HurdleConfig` but are switched off. Simulation showed that five hurdles are enough and easier to learn.
+- Sound, music and settings such as key remapping.
+- Spectator mode and replays from the stored match history.

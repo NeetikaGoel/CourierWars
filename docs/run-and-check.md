@@ -1,11 +1,11 @@
 # Run and Check Courier War
 
-Use this page when you want to start the game or quickly find which service is failing. Commands below assume Windows with Git Bash, as in the project terminal. Run them from the repository root unless a command says otherwise.
+Use this page when you want to start the game or quickly find which service is failing. Commands below assume Windows with Git Bash, as in the project terminal; on Linux the same commands work in a normal shell (see [development-and-testing.md](development-and-testing.md#main-app-startup) for the Linux installer). Run them from the repository root unless a command says otherwise.
 
-If the terminal is not already at the repository root, start here:
+If the terminal is not already at the repository root, start there (quote the path if it has spaces):
 
 ```bash
-cd "/d/Neetika Folder/Neetika Folder/IGDTUW/Semester 8/SCOPELY/courier war/courier-wars"
+cd "/path/to/courier-wars"
 ```
 
 ## One-time setup
@@ -35,7 +35,7 @@ Keep that Git Bash window open. It prints each step, checks/starts MySQL, safely
 
 Press **Ctrl+C** to stop the frontend and PHP API. The cache service stays running so another launch can reuse it. MySQL is not stopped by the script.
 
-For a first full game check, use two separate browser sessions (for example, a regular window and an incognito window), sign in as two players, and start a match. The health endpoint alone confirms that PHP responds; it does not confirm MySQL or cache connectivity.
+To play, open two separate browser sessions (for example, a regular window and an incognito window), sign in as two players, and start a match. The health endpoint alone confirms that PHP responds; it does not confirm MySQL or cache connectivity.
 
 ## Check each service
 
@@ -77,6 +77,8 @@ From the repository root:
 (cd courier-war-game/frontend && npm test && npm run build)
 (cd courier-war-game/backend && php tests/run.php)
 ```
+
+To refresh the README screenshots, keep the stack running and nobody else queued, then run `npm run screenshots` in `courier-war-game/frontend`. It plays one real two-player match in a headless Edge or Chrome and writes `docs/screenshots/*.jpg` (settings are listed at the top of `frontend/scripts/capture-screenshots.mjs`).
 
 To syntax-check every main-backend PHP file:
 

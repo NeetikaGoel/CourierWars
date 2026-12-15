@@ -11,4 +11,4 @@ Gotchas
 - `config/bootstrap.json` `config.host/port/logFile` are loaded by `BootstrapLoader` but **not used** by `server.php` or `Logger`. Changing the port means editing `server.php` (+ `start.sh` echo).
 - `Http\Request::createRequestFromGlobals` is the old `php -S` path; unused by `server.php`.
 
-Read for background: `docs-index.md` → `newflowchart.md`, `finalflow.md`, `understanding.md`, `gracefulshutdown.md`, `run.md`.
+Read for background: `docs-index.md` → `newflowchart.md`, `finalflow.md`, `understanding.md`, `gracefulshutdown.md`, `run.md` (all in `docs/notes/cache-server/` at the repo root).
