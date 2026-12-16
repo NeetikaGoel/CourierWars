@@ -76,7 +76,9 @@
       this.context = canvas.getContext("2d");
       this.sprites = sprites;
       this.camera = { x: 0, y: 1536, zoom: 0.25 };
-      this.options = { night: false, traffic: true, features: true, grid: false, follow: false, play: true };
+      // followCamera: false lets the player move the camera freely (the game's saboteur); courierTag
+      // replaces the "YOU" tag over the courier
+      this.options = { night: false, traffic: true, features: true, grid: false, follow: false, play: true, followCamera: true, courierTag: "" };
       this.chunks = new Map();
       this.chunkPixels = 0;
       this.hover = null;
@@ -142,7 +144,7 @@
     }
 
     zoomLimits() {
-      return this.options.play ? [0.6, 3] : [this.fitZoom() * 0.7, 3];
+      return this.options.play && this.options.followCamera ? [0.6, 3] : [Math.min(0.6, this.fitZoom() * 0.7), 3];
     }
 
     // ---------- fog of war ----------
@@ -469,7 +471,7 @@
       const courierAt = this.courier ? this.courier.placement() : null;
       const delta = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
       this.lastTime = time;
-      if (this.options.play && courierAt) {
+      if (this.options.play && this.options.followCamera && courierAt) {
         // follow the courier, looking a little ahead of where it rides
         const vehicle = this.courier.vehicle;
         const lead = Math.min(1.8, 0.4 + vehicle.speed * 0.35);
@@ -681,8 +683,8 @@
       tag("START", toScreen(this.model.start.x + 0.5, this.model.start.y + 0.5, 58 * zoom), "#1e9e57");
       const deliveryAt = toScreen(this.model.delivery.x + 0.5, this.model.delivery.y + 0.5, 64 * zoom);
       tag("DELIVERY", deliveryAt, "#d63031");
-      if (courierAt) tag(this.options.play ? "YOU" : "COURIER", toScreen(courierAt.x, courierAt.y, 30 * COURIER_SCALE * zoom), "#f07c2a", Math.abs(Math.sin(time * 3)) * 4);
-      if (this.options.play && courierAt) this.deliveryArrowDraw(deliveryAt, courierAt);
+      if (courierAt) tag(this.options.courierTag || (this.options.play ? "YOU" : "COURIER"), toScreen(courierAt.x, courierAt.y, 30 * COURIER_SCALE * zoom), "#f07c2a", Math.abs(Math.sin(time * 3)) * 4);
+      if (this.options.play && this.options.followCamera && courierAt) this.deliveryArrowDraw(deliveryAt, courierAt);
     }
 
     // an arrow at the screen edge pointing to the delivery when it is off screen

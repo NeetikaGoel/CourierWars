@@ -30,6 +30,11 @@ Fixed in the frontend on the same branch (verified by `npm run build`, `npm test
 - The result screen said "Victory" to both players; it now says "Victory" to the winner and "Defeat" to the loser, using the result API's `assignedRole`. Result-page notices sit above the action dock instead of over the match chips.
 - Notices on the other screens now appear below the header instead of over the nav. The result page's action bar is a full-width opaque dock, so the summary no longer shows through around it. The matchmaking screen has the same How To Play nav item as home and loading. Verified on screenshots from `npm run screenshots`.
 
+Fixed on `cw-game-city-screen` (verified by `npm run build`, `npm test`, `php backend/tests/run.php` and two headless two-player matches; screenshots were reviewed):
+
+- The match map is the isometric city renderer (see [gameplay-and-map.md](gameplay-and-map.md#official-map-path)); the page's separate Saboteur overview minimap was removed because the city draws its own.
+- The cache server died with "Allowed memory size of 134217728 bytes exhausted" after a few matches, and every later sign-in failed with `INTERNAL_ERROR`. Map snapshots are now stored compressed (4.4 MB to about 100 KB each).
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

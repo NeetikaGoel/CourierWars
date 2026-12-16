@@ -3,7 +3,6 @@ import "../../shared/InfoPanel.css";
 import matchGamePageHtml from "./MatchGamePage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { confirmPanelOpen, htmlEscape, infoNoticeShow } from "../../shared/InfoPanel";
-import { MatchGameMinimap } from "./MatchGameMinimap";
 import {
   FrontendMatchStatusValue,
   frontendMatchStatusLabelGet,
@@ -271,7 +270,6 @@ export async function mountMatchGamePage(
   const abilityDock = root.querySelector<HTMLElement>("[data-match-ability-dock]");
   const hurdleDock = root.querySelector<HTMLElement>("[data-match-hurdle-dock]");
   const countdownElement = root.querySelector<HTMLElement>("[data-match-countdown]");
-  const minimapCanvas = root.querySelector<HTMLCanvasElement>("[data-match-minimap]");
 
   if (!container || !hud) {
     throw new Error("Match game container missing");
@@ -718,8 +716,6 @@ export async function mountMatchGamePage(
 
   // ---------- hud rendering (runs on every state and every HUD tick) ----------
 
-  const minimap = minimapCanvas && rulesGrid && role === "saboteur" ? new MatchGameMinimap(minimapCanvas, rulesGrid) : null;
-
   const timerRemainingGet = (serverNowMs: number): number => {
     const totalMs = latestState.timerTotalMs ?? profile?.timerMs ?? 0;
 
@@ -998,7 +994,6 @@ export async function mountMatchGamePage(
       selectedHurdleType ? `Placing ${hurdleConfigByType.get(selectedHurdleType)?.label ?? ""} · Esc cancels` : "Pick a hurdle · drag to pan · C recentres"
     );
 
-    minimap?.draw(liveView, serverNowMs);
   };
 
   function hudRender(): void {
@@ -1114,7 +1109,6 @@ export async function mountMatchGamePage(
   const onDrawOfferRejectClick = (): void => void drawOfferRespond(false);
   const onDrawConfirmCancelClick = (): void => drawConfirmModalHide();
   const onDrawConfirmSendClick = (): void => void drawOfferSend();
-  const onResize = (): void => minimap?.resize();
 
   homeButton?.addEventListener("click", onHome);
   drawButtonList.forEach((button) => button.addEventListener("click", onDrawClick));
@@ -1126,7 +1120,6 @@ export async function mountMatchGamePage(
   drawConfirmCancelButton?.addEventListener("click", onDrawConfirmCancelClick);
   drawConfirmSendButton?.addEventListener("click", onDrawConfirmSendClick);
   window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("resize", onResize);
 
   deps.gameController.start({
     container,
@@ -1204,7 +1197,6 @@ export async function mountMatchGamePage(
     drawConfirmCancelButton?.removeEventListener("click", onDrawConfirmCancelClick);
     drawConfirmSendButton?.removeEventListener("click", onDrawConfirmSendClick);
     window.removeEventListener("keydown", onKeyDown);
-    window.removeEventListener("resize", onResize);
 
     deps.gameController.stop();
   };

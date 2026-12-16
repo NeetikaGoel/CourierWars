@@ -26,7 +26,7 @@ courier-war-game/
   scripts/                     local start scripts for frontend/backend/cache
 ```
 
-`main.ts` mounts one page at a time and passes API dependencies and navigation callbacks. Page modules own their markup/CSS and return cleanup functions. `MatchGamePage` owns the match HUD and polling lifecycle; `PhaserMatchGameController` launches/stops `MatchGameScene` and passes backend map/state to Phaser.
+`main.ts` mounts one page at a time and passes API dependencies and navigation callbacks. Page modules own their markup/CSS and return cleanup functions. `MatchGamePage` owns the match HUD and polling lifecycle; `CityMatchGameController` (`frontend/src/game/city/`) draws the map with the isometric city renderer from `courier-war-city-map/` and turns arrow keys and clicks into moves and hurdle placements. The renderer scripts and SVG assets are copied into `frontend/public/city/` by `npm run city-sync` (a test fails if the copy is stale) and loaded once per page. The older Phaser scene (`PhaserMatchGameController`, `MatchGameScene`) is still in the source but no longer mounted.
 
 ## Request and state flow
 

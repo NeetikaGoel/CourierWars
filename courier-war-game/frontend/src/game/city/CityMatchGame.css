@@ -1,0 +1,103 @@
+/* the isometric city on the match screen (CityMatchGameController) */
+.city-match {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #bfe0ee;
+}
+
+#phaser-game-container .city-match .city-match-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+  touch-action: none;
+}
+
+.city-match-saboteur .city-match-canvas {
+  cursor: crosshair;
+}
+
+.city-match-canvas.dragging {
+  cursor: grabbing;
+}
+
+#phaser-game-container .city-match .city-match-minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 252px !important; /* beats the page rule "#phaser-game-container canvas" */
+  height: 132px !important;
+  padding: 6px;
+  border: 1px solid rgba(24, 221, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(8, 14, 28, 0.72);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+
+.city-match-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: min(420px, calc(100% - 290px));
+  padding: 7px 14px;
+  border: 1px solid rgba(24, 221, 255, 0.3);
+  border-radius: 10px;
+  background: rgba(8, 14, 28, 0.78);
+  color: #e8f7ff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.city-match-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #0d1b2a;
+  font-weight: 700;
+}
+
+/* day / night and traffic toggles, top-right of the map */
+.city-match-display {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+
+.city-match-toggle {
+  min-width: 92px;
+  padding: 6px 12px;
+  border: 1px solid rgba(24, 221, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(8, 14, 28, 0.78);
+  color: #e8f7ff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.city-match-toggle:hover,
+.city-match-toggle:focus-visible {
+  border-color: #18ddff;
+  box-shadow: 0 0 12px rgba(24, 221, 255, 0.35);
+  outline: none;
+}
+
+.city-match-saboteur .city-match-toggle {
+  border-color: rgba(255, 69, 69, 0.45);
+}
+
+.city-match-saboteur .city-match-toggle:hover,
+.city-match-saboteur .city-match-toggle:focus-visible {
+  border-color: #ff4545;
+  box-shadow: 0 0 12px rgba(255, 69, 69, 0.35);
+}

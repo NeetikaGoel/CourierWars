@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "test": "node --experimental-strip-types --test",
     "preview": "vite preview",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "city-sync": "node scripts/city-sync.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0",

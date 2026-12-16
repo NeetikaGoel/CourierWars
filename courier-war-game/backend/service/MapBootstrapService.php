@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../cache/CacheServerClient.php';
 require_once __DIR__ . '/../cache/CacheServerKeyFactory.php';
 require_once __DIR__ . '/../cache/CacheServerTtlConfig.php';
+require_once __DIR__ . '/../cache/MapSnapshotCacheCodec.php';
 require_once __DIR__ . '/../config/MapGenerationConfig.php';
 require_once __DIR__ . '/../utility/Clock.php';
 require_once __DIR__ . '/MapGenerationService.php';
@@ -35,7 +36,7 @@ class MapBootstrapService
             //here too hehe
             $stored=$this->_cacheServerClient->cacheSet(
                 $mapKey,
-                $mapSnapshot,
+                MapSnapshotCacheCodec::encode($mapSnapshot),
                 CacheServerTtlConfig::bootstrapMapTtlSeconds()
             );
 
@@ -90,7 +91,7 @@ class MapBootstrapService
             CacheServerKeyFactory::mapBootstrapItemKey(MapGenerationConfig::MAP_VERSION, $mapIndex)
         );
 
-        return is_array($value) ? $value : null;
+        return MapSnapshotCacheCodec::decode($value);
     }
 
     //this links an active match to its map
@@ -106,7 +107,7 @@ class MapBootstrapService
             //maps generated on demand are shared by seed, so two matches on one seed still keep one copy
             $sharedMapKey = CacheServerKeyFactory::mapSeedKey(MapGenerationConfig::MAP_VERSION, $mapSeed);
 
-            if (!$this->_cacheServerClient->cacheSet($sharedMapKey, $mapSnapshot, $matchTtlSeconds)) {
+            if (!$this->_cacheServerClient->cacheSet($sharedMapKey, MapSnapshotCacheCodec::encode($mapSnapshot), $matchTtlSeconds)) {
                 throw new RuntimeException('cache store failed!!');
             }
         }
@@ -149,9 +150,9 @@ class MapBootstrapService
             return null;
         }
 
-        $mapSnapshot = $this->_cacheServerClient->cacheGet($mapKey);
+        $mapSnapshot = MapSnapshotCacheCodec::decode($this->_cacheServerClient->cacheGet($mapKey));
 
-        if (is_array($mapSnapshot)) {
+        if ($mapSnapshot !== null) {
             return $mapSnapshot;
         }
 
@@ -162,7 +163,7 @@ class MapBootstrapService
             return null;
         }
 
-        $this->_cacheServerClient->cacheSet($mapKey, $mapSnapshot, CacheServerTtlConfig::bootstrapMapTtlSeconds());
+        $this->_cacheServerClient->cacheSet($mapKey, MapSnapshotCacheCodec::encode($mapSnapshot), CacheServerTtlConfig::bootstrapMapTtlSeconds());
 
         return $mapSnapshot;
     }

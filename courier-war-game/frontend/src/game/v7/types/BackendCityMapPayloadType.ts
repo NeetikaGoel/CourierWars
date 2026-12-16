@@ -133,7 +133,18 @@ export interface BackendCityMapValidationPayload {
   stats?: unknown;
 }
 
+// the city plan a map follows and the shortest driving route from start to delivery
+export interface BackendCityPlanPayload {
+  plan: string;
+  label: string;
+  downtown: CoordinateTilePoint;
+  routeLength: number;
+}
+
 export interface BackendCityMapPayload {
+  // the city plan (grid, central-park, lake, ring, river), present on maps from the plan generator
+  cityPlan?: BackendCityPlanPayload;
+
   // this stores readable map payload version
   mapVersion: string;
 

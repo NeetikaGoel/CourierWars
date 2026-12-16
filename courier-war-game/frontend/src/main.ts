@@ -14,7 +14,7 @@ import { profileApi } from "./common/api/ProfileApi";
 import { matchApi as backendMatchApi } from "./common/api/MatchApi";
 import { gameInfoApi } from "./common/api/GameInfoApi";
 import { mapApi } from "./common/api/MapApi";
-import { PhaserMatchGameController } from "./game/v7/scene/PhaserMatchGameController";
+import { CityMatchGameController } from "./game/city/CityMatchGameController";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 
 const appRootElement = document.querySelector<HTMLDivElement>("#app");
@@ -41,8 +41,8 @@ interface MatchSetupRouteData {
   stateVersion?: number;
 }
 
-const HOME_MAP_VERSION = "v1";
-const HOME_MAP_GENERATION_VERSION = "city_map_generation_v7";
+const HOME_MAP_VERSION = "v2";
+const HOME_MAP_GENERATION_VERSION = "city_map_generation_v8";
 const HOME_MAP_ID = "neo-city";
 const HOME_MAP_NAME = "Neo City";
 
@@ -355,7 +355,7 @@ function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState
       initialMatchState: matchState,
       pollIntervalMs: 500,
       matchApi: backendMatchApi,
-      gameController: new PhaserMatchGameController(),
+      gameController: new CityMatchGameController(),
       gameConfigLoad: () => gameInfoApi.gameConfigGet(),
       actions: {
         goToResult: goToMatchResult,

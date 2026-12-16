@@ -50,7 +50,7 @@ These describe the project as it is now. They are updated whenever the code chan
 
 ## City map preview (courier-war-city-map)
 
-A standalone isometric city with hand-made SVG assets. It is a playable courier run: arrow-key driving in traffic lanes, fog of war, a minimap, lives and abilities, and a saboteur bot with red lights and road blocks. There are five maps with different city plans, made by a preview generator built on the backend map generator. Not used by the game yet; the game's own generator is unchanged.
+A standalone isometric city with hand-made SVG assets and a playable courier-versus-saboteur run on its own. Its maps come from the game's backend generator (five city plans), and its renderer draws the game's match screen: `npm run city-sync` in the frontend copies the scripts and assets into the app.
 
 | Document | What is in it |
 | --- | --- |
@@ -79,7 +79,7 @@ The standalone Phaser prototype that came before the integrated game. It is not 
 | Balance simulator | `courier-war-game/backend/scripts/balance-simulate.php` |
 | Frontend entry and page wiring | `courier-war-game/frontend/src/main.ts` |
 | Match screens (HUD, hotkeys, polling) | `courier-war-game/frontend/src/pages/match/match-game/MatchGamePage.ts` |
-| Phaser map scene | `courier-war-game/frontend/src/game/v7/scene/MatchGameScene.ts` |
+| Match map (isometric city) | `courier-war-game/frontend/src/game/city/CityMatchGameController.ts`; renderer copied from `courier-war-city-map/js/` by `npm run city-sync` |
 | API contracts (frontend side) | `courier-war-game/frontend/src/common/apiType/` |
 | Run files and startup scripts | `run-windows.cmd`, `run-linux.sh`, `courier-war-game/scripts/start-all.sh` |
 | Screenshot script | `courier-war-game/frontend/scripts/capture-screenshots.mjs` |

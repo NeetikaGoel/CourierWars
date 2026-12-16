@@ -7,8 +7,8 @@ require_once __DIR__ . '/../constants/MapVersionValue.php';
 //this file stores backend map generation values
 class MapGenerationConfig
 {
-    public const MAP_VERSION = MapVersionValue::MAP_V1;
-    public const MAP_GENERATION_VERSION = MapVersionValue::CITY_MAP_GENERATION_V7;
+    public const MAP_VERSION = MapVersionValue::MAP_V2;
+    public const MAP_GENERATION_VERSION = MapVersionValue::CITY_MAP_GENERATION_V8;
 
     public const MAP_WIDTH_TILES = 96;
     public const MAP_HEIGHT_TILES = 96;

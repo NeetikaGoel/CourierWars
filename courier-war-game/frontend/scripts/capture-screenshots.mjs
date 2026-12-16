@@ -190,9 +190,17 @@ async function resultScreensCheck(winnerPage, loserPage) {
 }
 
 // Waits until both players see the map and the server's start time has passed the countdown.
+// the city canvas is on screen and its sprites have loaded (the loading line is gone)
 async function matchStartWait() {
-  await courier.waitForSelector("canvas", { timeout: 40000 });
-  await saboteur.waitForSelector("canvas", { timeout: 40000 });
+  for (const [page, label] of [[courier, "courier"], [saboteur, "saboteur"]]) {
+    try {
+      await page.waitForSelector(".city-match-canvas", { timeout: 40000 });
+      await page.waitForFunction(() => !document.querySelector(".city-match-status"), null, { timeout: 40000 });
+    } catch (error) {
+      await page.screenshot({ path: resolve(outputDir, `debug-${label}-match-start.jpg`), quality: 70 }).catch(() => {});
+      throw error;
+    }
+  }
   await pageWait(courier, 800);
 }
 
@@ -223,7 +231,7 @@ async function matchPlay({ saboteurAttacksUntilShots, saboteurAlwaysAttacks = fa
   const saboteurHurdleKeys = ["1", "2", "4", "2", "3", "1", "5"];
   const keyFor = (from, to) =>
     to.x > from.x ? "ArrowRight" : to.x < from.x ? "ArrowLeft" : to.y > from.y ? "ArrowDown" : "ArrowUp";
-  const canvasBox = await (await saboteur.$("canvas")).boundingBox();
+  const canvasBox = await (await saboteur.$(".city-match-canvas")).boundingBox();
   const acceptedAtStart = hurdlesAccepted;
   const startedAt = Date.now();
   const abilityPresses = [[7000, "q"], [12000, "w"], [30000, "q"], [36000, "e"]];
