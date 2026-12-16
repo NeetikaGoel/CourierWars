@@ -108,12 +108,14 @@ The generator validates every map (for example, the delivery point must be reach
    - **Practice:** a bot without a timer.
 
    City traffic (the moving cars) can be switched off; it is decoration and does not change the rules.
-3. **Matchmaking (online only):** wait for an opponent with the matching difficulty and role. After 8 seconds the waiting screen offers the same match against a bot.
-4. **Loading:** both players load the map, then see a 5-second countdown. The timer starts only after it ends.
+3. **Matchmaking (online only):** a you-versus-opponent screen with the chosen city, the queue size, the difficulty and the connection. The opponent stays a silhouette until someone joins. After 8 seconds the screen offers the same match against a bot.
+4. **Loading:** the city preview, the opponent (the bot's name and strength in bot matches) and real loading steps: match, city map, city engine and buildings (a sprite counter). Then a 5-second countdown; the timer starts only after it ends.
 5. **Match:** each role gets its own HUD.
    - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, next radar ping, abilities.
    - **Saboteur:** energy, active hurdles, radar status, overview minimap, hurdle deck with costs and cooldowns.
-6. **Result:** winner, reason, and per-role summaries (time left, progress, lives, abilities used, hurdles placed by type, energy spent). Buttons: play again or return to the menu.
+6. **Result:** winner, reason, mode, city and per-role summaries (time left, progress, lives, abilities used, hurdles placed by type, energy spent). **Play Again** repeats the same request (mode, role, difficulty, city, bot strength and time limit); against a bot it reads **Rematch The Bot**.
+
+The **Settings** panel switches night city, traffic and reduced motion (all remembered in the browser), lists the controls and can forget the saved home choices. The **Features** panel lists the modes, the five cities and how fairness is kept. The **Stats** panel opens with a summary across online and bot matches (account, all matches and wins, favourite role, current and best win streak, average match length, the last ten results), then the online and bot sections.
 
 ## Screens and controls summary
 
@@ -127,12 +129,12 @@ The generator validates every map (for example, the delivery point must be reach
 | C or Space | Recentre on the Courier | Recentre the camera |
 | Offer Draw / Forfeit | Both | Both |
 
-## Out of scope for v1 ("coming soon")
+## Not built yet
 
-The **Features** and **Settings** navigation items show a "coming soon" notice. The loading screen's nav items show the same notice while a match loads. Further ideas not built yet:
+Ideas for later (the Features panel lists the first ones as "coming later"):
 
 - Ranked matchmaking and a leaderboard.
 - Invite-a-friend links (private matches).
 - More hurdle types. Construction Work, Broken Road, Security Checkpoint and Wrong Direction Sign already have rules in `HurdleConfig` but are switched off. Simulation showed that five hurdles are enough and easier to learn.
-- Sound, music and settings such as key remapping.
+- Sound, music and key remapping.
 - Spectator mode and replays from the stored match history.

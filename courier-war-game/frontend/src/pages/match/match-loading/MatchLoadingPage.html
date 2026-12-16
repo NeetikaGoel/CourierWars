@@ -65,8 +65,8 @@
     <main class="match-flow-main match-loading-main">
       <section class="match-flow-title match-loading-title">
         <div class="match-flow-line" aria-hidden="true"></div>
-        <h1>Generating City Map</h1>
-        <p data-match-loading-text>Please wait while we build your battlefield...</p>
+        <h1 data-loading-title>Loading The City</h1>
+        <p data-match-loading-text>Getting the streets, the traffic lights and your opponent ready...</p>
       </section>
 
       <section class="match-loading-stage" aria-label="Map generation progress">
@@ -77,12 +77,16 @@
           <p data-loading-self-role-copy>Deliver the package before time runs out. Use skills and find the safest route.</p>
         </aside>
 
-        <div class="match-loading-city-frame" aria-hidden="true">
-          <img src="/assets/match-loading/map.png" alt="" />
+        <div class="match-loading-city-frame">
+          <img data-loading-city-image src="/assets/match-loading/map.png" alt="" aria-hidden="true" />
+          <span class="match-loading-city-badge" data-loading-city-badge hidden>
+            <strong data-loading-city-name>City</strong>
+            <small data-loading-mode-label>Online</small>
+          </span>
         </div>
 
         <aside class="match-loading-side-card match-loading-side-card-red" data-loading-opponent-role-card>
-          <h2>Opponent Role</h2>
+          <h2 data-loading-opponent-heading>Opponent Role</h2>
           <img data-loading-opponent-role-image src="/assets/homepage/saboteur.png" alt="" aria-hidden="true" />
           <strong data-loading-opponent-role-title>Saboteur</strong>
           <p data-loading-opponent-role-copy>Predict your moves and place hurdles to delay and stop the delivery.</p>
@@ -99,38 +103,38 @@
           <span class="match-flow-progress-fill" data-loading-progress-fill></span>
         </div>
 
-        <p>Estimated Time: <span data-loading-estimated-time>00:02</span></p>
+        <p>Loading For: <span data-loading-estimated-time>00:00</span></p>
       </section>
 
       <section class="match-loading-steps" aria-label="Map generation steps">
         <article class="match-loading-step match-loading-step-active" data-loading-step="0">
           <span>01</span>
-          <strong>Initiating</strong>
-          <p>System Check</p>
+          <strong>Match</strong>
+          <p>Opponent &amp; Rules</p>
         </article>
 
         <article class="match-loading-step" data-loading-step="1">
           <span>02</span>
-          <strong>Creating City</strong>
-          <p>Building Blocks</p>
+          <strong>City Map</strong>
+          <p>Roads &amp; Zones</p>
         </article>
 
         <article class="match-loading-step" data-loading-step="2">
           <span>03</span>
-          <strong>Placement</strong>
-          <p>Routes & Zones</p>
+          <strong>City Engine</strong>
+          <p>Renderer</p>
         </article>
 
         <article class="match-loading-step" data-loading-step="3">
           <span>04</span>
-          <strong>Adding Details</strong>
-          <p>Props & Obstacles</p>
+          <strong>Buildings</strong>
+          <p data-loading-sprite-count>Sprites</p>
         </article>
 
         <article class="match-loading-step" data-loading-step="4">
           <span>05</span>
-          <strong>Finalizing</strong>
-          <p>Optimizing Map</p>
+          <strong>Ready</strong>
+          <p>Countdown</p>
         </article>
       </section>
 

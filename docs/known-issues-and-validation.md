@@ -52,7 +52,6 @@ Still open:
 - The cache server is in-memory and process-local. Restarting it loses auth session metadata, matchmaking queues, bootstrap maps, idempotency/rate-limit state, and active match state. This is a local/internal service design, not durable persistence.
 - The main app has SQL schema files but no migration runner or documented deployment setup. Startup scripts set local development defaults; production configuration and deployment behavior are not established by those scripts.
 - The database password now comes only from the environment or the gitignored `courier-war-game/.env`. The startup scripts and `.env.example` still define development cache-key and JWT defaults, and the cache server ships public local-dev API keys in `config/auth.php` (overridable with `CACHE_NORMAL_API_KEY`/`CACHE_ADMIN_API_KEY` or a gitignored `config/auth.local.php`). Replace all of these before any shared deployment.
-- The Features and Settings nav items (home and waiting screens) and the loading screen's nav items show a "coming soon" notice; they are not implemented.
 - History is written when a request first sees an ended match (an action, a poll or the result call). If the DB is down at that moment, the write is retried on a later request; if the cache entry expires first, that match is never recorded.
 - The development PHP server handles one request at a time, so concurrent actions on one match are serialized. A multi-process server would need a cache-side lock or compare-and-set, which `SimpleCachingServer` does not offer.
 - Plans and notes from earlier stages are kept in [notes/](notes/README.md) and in the prototype's `working.md`/`todo.md` files. The notes index marks which ones are historical; they are not reliable descriptions of current completion.
@@ -64,8 +63,7 @@ Still open:
 2. Verify deterministic map snapshots and validation over a seed set, including start-to-delivery reachability and all generated feature constraints.
 3. Exercise the complete two-session gameplay loop and all endings, including reconciling concurrent actions and out-of-order polling.
 4. Add automated tests for history/stats persistence; verify DB schema setup, cache/bootstrap startup, and user-visible failure paths when DB/cache is unavailable.
-5. Define and build the Features and Settings sections (they show "coming soon" today).
-6. Decide and document production-grade secret/configuration, database migration, and cache durability/deployment requirements before deployment work.
+5. Decide and document production-grade secret/configuration, database migration, and cache durability/deployment requirements before deployment work.
 
 ## Not yet verified in this repository
 

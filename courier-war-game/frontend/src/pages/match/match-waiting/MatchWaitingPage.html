@@ -87,28 +87,22 @@
 
     <main class="match-waiting-layout">
       <section class="match-waiting-title-section">
-        <div class="match-waiting-title-lines match-waiting-title-lines-top" aria-hidden="true">
-          <span></span>
-          <i></i>
-          <span></span>
-        </div>
+        <span class="match-waiting-kicker">
+          <i aria-hidden="true"></i>
+          <span>Online Match</span>
+          <b aria-hidden="true">·</b>
+          <span data-waiting-city-name>Any City</span>
+        </span>
 
-        <h1 data-waiting-heading>Matchmaking</h1>
+        <h1 data-waiting-heading>Finding Your Opponent</h1>
 
-        <div class="match-waiting-title-lines match-waiting-title-lines-bottom" aria-hidden="true">
-          <span></span>
-          <i></i>
-          <span></span>
-        </div>
-
-        <p data-waiting-message>Finding a fair opponent for this match...</p>
+        <p data-waiting-message>Searching the queue for a player who wants the other role...</p>
       </section>
 
       <section class="match-waiting-stage">
         <aside class="match-waiting-role-card match-waiting-role-card-self" data-waiting-self-card>
-          <span class="match-waiting-card-border"></span>
-
-          <h2>Your Role</h2>
+          <span class="match-waiting-card-tag">You</span>
+          <h2 data-waiting-self-name>Player</h2>
 
           <span class="match-waiting-role-image" aria-hidden="true">
             <img data-waiting-self-role-image src="/assets/homepage/courier.png" alt="" />
@@ -121,21 +115,39 @@
           </p>
         </aside>
 
-        <section class="match-waiting-map-area" aria-label="Matchmaking city search">
-          <div class="match-waiting-map-frame">
+        <section class="match-waiting-versus" aria-label="Matchmaking search">
+          <div class="match-waiting-city-frame">
             <img
-              class="match-waiting-map-image"
+              class="match-waiting-city-image"
+              data-waiting-city-image
               src="/assets/match-loading/match-waiting-map.png"
               alt=""
               aria-hidden="true"
             />
+
+            <span class="match-waiting-radar" aria-hidden="true">
+              <i></i>
+              <b></b>
+            </span>
+
+            <span class="match-waiting-vs-badge" aria-hidden="true">VS</span>
+          </div>
+
+          <div class="match-waiting-progress-section">
+            <div class="match-waiting-progress-track" aria-label="Matchmaking progress">
+              <span class="match-waiting-progress-fill" data-waiting-progress-fill></span>
+            </div>
+
+            <p>
+              Searching
+              <strong data-waiting-estimated-time>00:00</strong>
+            </p>
           </div>
         </section>
 
-        <aside class="match-waiting-role-card match-waiting-role-card-opponent" data-waiting-opponent-card>
-          <span class="match-waiting-card-border"></span>
-
-          <h2>Looking For</h2>
+        <aside class="match-waiting-role-card match-waiting-role-card-opponent match-waiting-role-card-searching" data-waiting-opponent-card>
+          <span class="match-waiting-card-tag">Opponent</span>
+          <h2 data-waiting-opponent-name>Searching...</h2>
 
           <span class="match-waiting-role-image" aria-hidden="true">
             <img data-waiting-opponent-role-image src="/assets/homepage/saboteur.png" alt="" />
@@ -149,83 +161,65 @@
         </aside>
       </section>
 
-      <section class="match-waiting-progress-section">
-        <div class="match-waiting-progress-track" aria-label="Matchmaking progress">
-          <span class="match-waiting-progress-fill" data-waiting-progress-fill></span>
-        </div>
+      <section class="match-waiting-status-panel" aria-label="Search status">
+        <article class="match-waiting-status-item">
+          <span class="match-waiting-status-icon match-waiting-status-icon-blue" aria-hidden="true">👥</span>
+          <div>
+            <strong>In Queue</strong>
+            <em data-waiting-players-online>-</em>
+          </div>
+        </article>
 
-        <p>
-          Searching For:
-          <strong data-waiting-estimated-time>00:00</strong>
-        </p>
+        <article class="match-waiting-status-item">
+          <span class="match-waiting-status-icon match-waiting-status-icon-red" aria-hidden="true">◎</span>
+          <div>
+            <strong data-waiting-difficulty-label>Difficulty</strong>
+            <em data-waiting-matches-found>-</em>
+          </div>
+        </article>
+
+        <article class="match-waiting-status-item">
+          <span class="match-waiting-status-icon match-waiting-status-icon-purple" aria-hidden="true">◇</span>
+          <div>
+            <strong data-waiting-edge-label>Route Help</strong>
+            <em data-waiting-average-time>-</em>
+          </div>
+        </article>
+
+        <article class="match-waiting-status-item">
+          <span class="match-waiting-status-icon match-waiting-status-icon-gold" aria-hidden="true">▦</span>
+          <div>
+            <strong>City</strong>
+            <em data-waiting-city-label>Any City</em>
+          </div>
+        </article>
+
+        <article class="match-waiting-status-item">
+          <span class="match-waiting-status-icon match-waiting-status-icon-green" aria-hidden="true">✓</span>
+          <div>
+            <strong>Connection</strong>
+            <em data-waiting-connection>Connecting</em>
+          </div>
+        </article>
       </section>
 
-      <section class="match-waiting-status-panel">
-        <h2>Search Status</h2>
-
-        <div class="match-waiting-status-grid">
-          <article class="match-waiting-status-item">
-            <span class="match-waiting-status-icon match-waiting-status-icon-blue">👥</span>
-
-            <div>
-              <strong>Players Waiting</strong>
-              <em data-waiting-players-online>-</em>
-            </div>
-          </article>
-
-          <article class="match-waiting-status-item">
-            <span class="match-waiting-status-icon match-waiting-status-icon-red">◎</span>
-
-            <div>
-              <strong data-waiting-difficulty-label>Difficulty</strong>
-              <em data-waiting-matches-found>-</em>
-            </div>
-          </article>
-
-          <article class="match-waiting-radar-wrap" aria-label="Searching radar">
-            <span class="match-waiting-radar">
-              <i></i>
-              <b></b>
-            </span>
-          </article>
-
-          <article class="match-waiting-status-item">
-            <span class="match-waiting-status-icon match-waiting-status-icon-purple">◇</span>
-
-            <div>
-              <strong data-waiting-edge-label>Route Help</strong>
-              <em data-waiting-average-time>-</em>
-            </div>
-          </article>
-
-          <article class="match-waiting-status-item">
-            <span class="match-waiting-status-icon match-waiting-status-icon-green">✓</span>
-
-            <div>
-              <strong>Connection</strong>
-              <em data-waiting-connection>Connecting</em>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="match-waiting-tip-panel">
-        <span class="match-waiting-tip-icon" aria-hidden="true">💡</span>
-
-        <div>
-          <strong>Tip</strong>
+      <section class="match-waiting-action-bar">
+        <div class="match-waiting-tip">
+          <span class="match-waiting-tip-icon" aria-hidden="true">💡</span>
           <p data-waiting-tip-text>
             Use abilities wisely. Timing and strategy are the keys to victory!
           </p>
         </div>
 
-        <button class="match-waiting-bot-button" type="button" data-waiting-bot-button hidden>
-          Play A Bot Instead
-        </button>
+        <div class="match-waiting-actions">
+          <button class="match-waiting-bot-button" type="button" data-waiting-bot-button hidden>
+            Play A Bot Now
+          </button>
 
-        <button class="match-waiting-cancel-button" type="button" data-waiting-cancel-button>
-          Cancel Search
-        </button>
+          <button class="match-waiting-cancel-button" type="button" data-waiting-cancel-button>
+            Cancel Search
+          </button>
+        </div>
       </section>
 
       <div class="match-waiting-error" data-page-error hidden></div>

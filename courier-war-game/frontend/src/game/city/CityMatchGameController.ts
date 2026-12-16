@@ -20,7 +20,7 @@ import type { CoordinateTilePoint } from "../v7/types/CoordinateType";
 import { energyPredict, matchLiveViewCreate, serverNowGet, type MatchLiveView } from "../v7/scene/MatchLiveView";
 import { gridHurdleFootprint, gridIsWalkable, gridTileCost, rulesGridIsValid, type MatchRulesGrid } from "../v7/rules/MatchRulesGridClient";
 import { cityMapDataCreate } from "./CityMapDataConverter";
-import { cityAssetBaseGet, cityRuntimeLoad } from "./CityScriptLoader";
+import { cityRuntimeLoad, citySpritesLoad } from "./CityScriptLoader";
 import type { CityCourierView, CityHurdle, CityModel, CityRenderer, CityRuntime, CitySessionView, CityTraffic, CityVehicle } from "./CityRuntimeType";
 
 type StartPayload = Parameters<MatchGamePageGameController["start"]>[0];
@@ -194,9 +194,8 @@ export class CityMatchGameController implements MatchGamePageGameController {
   }
 
   private async boot(mapPayload: BackendCityMapPayload): Promise<void> {
-    const { runtime, manifest } = await cityRuntimeLoad();
-    const sprites = new runtime.SpriteLibrary(manifest, cityAssetBaseGet());
-    await sprites.load((done, total) => {
+    const { runtime } = await cityRuntimeLoad();
+    const sprites = await citySpritesLoad((done, total) => {
       if (this.status) this.status.textContent = `Loading the city… ${done} / ${total}`;
     });
 

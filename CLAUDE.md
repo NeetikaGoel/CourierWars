@@ -46,7 +46,7 @@ Every change (code, config, scripts, docs, Claude config) ends with a verificati
 ## Current gaps to keep in view
 
 - Automated coverage is the rules engine, bot, polling/timeout and hover-footprint parity tests, plus the screenshot script as a single end-to-end match. Auth, matchmaking, persistence and many edge cases have no automated tests; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
-- Features and Settings show "coming soon". The repo has no production deployment guide; local startup defaults are for development only.
+- Settings (night, traffic, reduced motion) and Features are info panels in `frontend/src/pages/shared/SettingsFeaturesPanel.ts`; there is no sound or key remapping. The repo has no production deployment guide; local startup defaults are for development only.
 - The cache service stores values in process memory. Restarting it loses sessions, waiting queues, bootstrap maps, and active match state.
 - Working notes and old plans live in `docs/notes/` (index marks which are historical) and can conflict with the shipped code.
 

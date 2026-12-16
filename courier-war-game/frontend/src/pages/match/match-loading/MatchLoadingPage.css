@@ -362,3 +362,62 @@
   flex: 0 0 auto;
   align-self: center;
 }
+
+/* the chosen city's preview with its name and the match mode */
+.match-loading-city-frame img.match-loading-city-image-shown {
+  display: block;
+  width: min(560px, 92%);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid rgba(24, 221, 255, 0.45);
+  clip-path: polygon(3% 0, 97% 0, 100% 5%, 100% 95%, 97% 100%, 3% 100%, 0 95%, 0 5%);
+  box-shadow: 0 0 34px rgba(24, 221, 255, 0.22);
+  filter: saturate(1.08) brightness(0.92);
+  animation: match-loading-city-in 600ms ease-out;
+}
+
+.match-loading-city-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 18px;
+  border: 1px solid rgba(24, 221, 255, 0.5);
+  background: rgba(2, 10, 16, 0.86);
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+
+.match-loading-city-badge[hidden] {
+  display: none;
+}
+
+.match-loading-city-badge strong {
+  color: #18ddff;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(13px, 1.05vw, 19px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.match-loading-city-badge small {
+  color: #ffe59a;
+  font-size: clamp(10px, 0.74vw, 13px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@keyframes match-loading-city-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-loading-city-frame img.match-loading-city-image-shown {
+    animation: none;
+  }
+}

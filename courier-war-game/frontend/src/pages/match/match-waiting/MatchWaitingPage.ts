@@ -6,7 +6,8 @@ import type { GameConfigResponse, MatchmakingStatsResponse } from "../../../comm
 import type { MatchCreateRequest, MatchCreateResponse } from "../../../common/apiType/MatchApiType";
 import type { ProfileRecentMatch, ProfileStatsResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
-import { comingSoonShow, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
+import { infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
+import { featuresPanelOpen, settingsPanelOpen } from "../../shared/SettingsFeaturesPanel";
 import { howToPlayHtml, profileStatsHtml } from "../../shared/GameGuideContent";
 
 export interface MatchWaitingPageMatchState {
@@ -94,6 +95,9 @@ const MATCH_WAITING_TIPS = [
   "Saboteur wins by prediction, not random placement.",
   "Courier wins by rerouting calmly under pressure.",
 ];
+
+// cities that have a preview image under /assets/homepage/cities/
+const MATCH_WAITING_CITY_PREVIEWS = ["grid", "central-park", "lake", "ring", "river"];
 
 function isPlayableRole(value: string | undefined): value is MatchWaitingRole {
   return value === "courier" || value === "saboteur";
@@ -223,14 +227,26 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   const statsNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-stats-nav]");
   const howToPlayNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-how-to-play-nav]");
 
-  setText(root, "[data-waiting-profile-name]", deps.launchData.playerName ?? "Player");
+  const playerName = deps.launchData.playerName ?? "Player";
+  const cityName = mapName || "Any City";
+  const cityImage = root.querySelector<HTMLImageElement>("[data-waiting-city-image]");
+
+  setText(root, "[data-waiting-profile-name]", playerName);
+  setText(root, "[data-waiting-self-name]", playerName);
+  setText(root, "[data-waiting-city-name]", cityName);
+  setText(root, "[data-waiting-city-label]", cityName);
+
+  if (cityImage && MATCH_WAITING_CITY_PREVIEWS.includes(mapId)) {
+    cityImage.src = `/assets/homepage/cities/${mapId}.jpg`;
+  }
   setRoleCard(root, selfRole, true);
   setRoleCard(root, opponentRole, false);
   setText(root, "[data-waiting-estimated-time]", clockTextFromMs(0));
 
   const showPrototypeMessage = (event: Event): void => {
     const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    comingSoonShow(button?.textContent?.trim() || "This section");
+    if (button?.hasAttribute("data-waiting-settings-nav")) settingsPanelOpen();
+    else featuresPanelOpen();
   };
 
   const onStats = async (): Promise<void> => {
@@ -299,8 +315,10 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
 
     didNavigateToLoading = true;
 
-    setText(root, "[data-waiting-heading]", "Opponent Ready");
-    setText(root, "[data-waiting-message]", "Opponent found. Locking roles and preparing map data...");
+    root.querySelector(".match-waiting-page")?.classList.add("is-found");
+    setText(root, "[data-waiting-heading]", "Opponent Found");
+    setText(root, "[data-waiting-message]", "Locking roles and preparing the city...");
+    setText(root, "[data-waiting-opponent-name]", "Ready");
     setProgress(root, 100);
 
     const timeoutId = window.setTimeout(() => {
@@ -340,7 +358,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
 
     if (botButton?.hidden && deps.matchApi?.createMatch && elapsedMs >= MATCH_WAITING_BOT_OFFER_MS) {
       botButton.hidden = false;
-      setText(root, "[data-waiting-tip-text]", "Nobody yet? Play the same match against a bot, or keep waiting.");
+      setText(root, "[data-waiting-message]", "Nobody has joined yet. Keep waiting, or play the same match against a bot now.");
     }
 
     if (deps.matchApi?.getState) {
@@ -356,6 +374,10 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   };
 
   const updateTip = (): void => {
+    if (didNavigateToLoading) {
+      return;
+    }
+
     currentTipIndex = (currentTipIndex + 1) % MATCH_WAITING_TIPS.length;
     setText(root, "[data-waiting-tip-text]", MATCH_WAITING_TIPS[currentTipIndex]);
   };

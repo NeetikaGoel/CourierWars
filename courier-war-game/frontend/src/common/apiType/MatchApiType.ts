@@ -185,6 +185,11 @@ export interface BackendMatchStateResponse {
 
 export interface MatchResultResponse {
   matchId?: string | number;
+  mode?: MatchMode;
+  timerEnabled?: boolean;
+  opponentIsBot?: boolean;
+  botIntensity?: BotIntensity | null;
+  cityPlan?: string | null;
   assignedRole?: string;
   winnerRole?: "courier" | "saboteur" | "draw";
   endReason?: string;

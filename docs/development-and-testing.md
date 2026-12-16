@@ -61,6 +61,8 @@ Schema scripts to inspect/apply manually are under `courier-war-game/backend/sch
   - In the first match, the Saboteur stops placing hurdles once the in-match shots are taken, so the Courier delivers. That match is retried, with an idle Saboteur, if the Courier still loses.
   - In the second match, the Courier stands still until the timer runs out.
 
+  Between matches both players press Play Again, which repeats their last request, so the Saboteur joins the Courier's new search.
+
   The script checks that each winner's result screen says "Victory" and the loser's says "Defeat". It saves 15 JPEGs (about 2.7 MB in all) to `docs/screenshots/` and exits non-zero on a browser error, a 404 or 5xx response, or a wrong outcome. Settings: `CW_BASE_URL`, `CW_BROWSER_CHANNEL`, `CW_DIFFICULTY`, `CW_SCREENSHOT_DIR`. The two guests join the normal matchmaking queue, so run it when nobody else is waiting for the same difficulty.
 - Balance simulator: `php backend/scripts/balance-simulate.php [matchesPerDifficulty] [mapCount] [firstSeed] [measure]` from `courier-war-game/`; see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning). Enable opcache JIT for speed.
 - The standalone cache server has PHPUnit unit tests under `SimpleCachingServer/Project/Backend/tests/Unit/`, configured by its `phpunit.xml`. They cover that service but do not validate Courier War integration. Running the suite requires PHP's `mbstring` extension.

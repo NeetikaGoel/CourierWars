@@ -204,16 +204,12 @@ async function matchStartWait() {
   await pageWait(courier, 800);
 }
 
-// Both players press Play Again, then queue again: Courier first, Saboteur second.
+// Both players press Play Again, Courier first. Play Again repeats each player's last request
+// (same role, difficulty and city), so the Saboteur joins the Courier's new search.
 async function rematchQueue() {
   courierState = null;
-  for (const [page, role] of [[courier, "courier"], [saboteur, "saboteur"]]) {
+  for (const page of [courier, saboteur]) {
     await page.click("[data-play-again-button]");
-    await page.waitForSelector("[data-home-start-match]", { timeout: 20000 });
-    await pageWait(page, 600);
-    await page.click(`[data-home-role-option="${role}"]`);
-    await page.click(`[data-home-difficulty-option="${difficulty}"]`);
-    await page.click("[data-home-start-match]");
     await pageWait(page, 800);
   }
   await matchStartWait();

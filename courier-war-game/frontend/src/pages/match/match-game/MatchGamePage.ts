@@ -283,6 +283,8 @@ export async function mountMatchGamePage(
   setText(root, "[data-match-id]", `#CW-${String(deps.matchId).toUpperCase()}`);
   setText(root, "[data-match-difficulty]", (profile?.label ?? difficultyLabel(initialState.difficulty)).toUpperCase());
   setText(root, "[data-match-role]", role.toUpperCase());
+  const opponentName = (role === "courier" ? initialState.saboteurName : initialState.courierName) ?? "Opponent";
+  setText(root, "[data-match-opponent]", initialState.opponentIsBot ? `${opponentName} (bot)` : opponentName);
   setText(root, "[data-match-countdown-hint]", role === "courier"
     ? "Arrow keys move · follow the yellow arrow to the flag"
     : "Press 1-5 to pick a hurdle, then click a road ahead of the Courier");

@@ -15,8 +15,10 @@ import { matchApi as backendMatchApi } from "./common/api/MatchApi";
 import { gameInfoApi } from "./common/api/GameInfoApi";
 import { mapApi } from "./common/api/MapApi";
 import { CityMatchGameController } from "./game/city/CityMatchGameController";
+import { reducedMotionApply } from "./pages/shared/SettingsFeaturesPanel";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 import type { MatchCreateRequest } from "./common/apiType/MatchApiType";
+import { FrontendMatchStatusValue } from "./constants/FrontendMatchStatusValue";
 
 const appRootElement = document.querySelector<HTMLDivElement>("#app");
 
@@ -25,6 +27,7 @@ if (appRootElement === null) {
 }
 
 const appRoot: HTMLDivElement = appRootElement;
+reducedMotionApply(); // Settings > Reduce motion, remembered per browser
 
 type PlayableRole = "courier" | "saboteur";
 type CurrentProfile = Awaited<ReturnType<typeof profileApi.getProfile>>;
@@ -52,6 +55,7 @@ let currentProfile: CurrentProfile | null = null;
 let currentMatchAssignedRole: PlayableRole = "courier";
 let currentMatchDifficulty = "medium";
 let currentMatchSetupData: MatchWaitingPageToLoadingData | null = null;
+let lastMatchCreateRequest: MatchCreateRequest | null = null; // "Play again" repeats it
 
 async function pageMount(mountFunction: () => Promise<() => void>): Promise<void> {
   currentCleanup?.();
@@ -202,6 +206,7 @@ const trackedMatchApi = {
 
   create: async (payload: MatchCreateRequest) => {
     const response = await backendMatchApi.create(payload);
+    lastMatchCreateRequest = payload;
 
     currentMatchAssignedRole = playableRoleFromValueGet(response.assignedRole);
     currentMatchDifficulty = response.difficulty || payload.difficulty;
@@ -371,6 +376,31 @@ function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState
   });
 }
 
+// the same match settings again: a bot match starts at once, an online one goes back in the queue
+async function matchPlayAgain(): Promise<void> {
+  const request = lastMatchCreateRequest;
+
+  if (!request) {
+    goToHome();
+    return;
+  }
+
+  try {
+    const response = await trackedMatchApi.create(request);
+    const matchId = String(response.matchId ?? "");
+
+    if (!matchId) {
+      goToHome();
+    } else if (response.status === FrontendMatchStatusValue.Waiting && currentMatchSetupData) {
+      goToMatchWaiting(matchId, currentMatchSetupData);
+    } else {
+      goToMatchLoading(matchId);
+    }
+  } catch {
+    goToHome(); // the home screen shows the saved choices and any error
+  }
+}
+
 function goToMatchResult(matchId: string | number): void {
   void pageMount(async () => {
     const cleanup = await mountMatchResultPage(appRoot, {
@@ -381,7 +411,9 @@ function goToMatchResult(matchId: string | number): void {
       currentPlayerName: currentPlayerNameGet(),
       actions: {
         goToHome,
-        playAgain: goToHome,
+        playAgain: () => {
+          void matchPlayAgain();
+        },
         exitMatch: () => {
           void sessionEndAndGoLanding();
         },

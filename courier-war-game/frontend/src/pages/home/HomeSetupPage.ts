@@ -14,7 +14,8 @@ import {
   routeHelpLabel,
   secondsTextFromMs,
 } from "../../common/format/GameTextFormatter";
-import { comingSoonShow, infoPanelOpen, infoNoticeShow } from "../shared/InfoPanel";
+import { infoPanelOpen, infoNoticeShow } from "../shared/InfoPanel";
+import { featuresPanelOpen, settingsPanelOpen } from "../shared/SettingsFeaturesPanel";
 import { howToPlayHtml, mapInfoHtml, profileStatsHtml } from "../shared/GameGuideContent";
 import { cityDisplaySettingsGet, cityDisplaySettingsSave } from "../../game/city/CityMatchGameController";
 
@@ -537,7 +538,8 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
 
   const comingSoonHandlers = comingSoonButtons.map((button) => {
     const handler = (): void => {
-      comingSoonShow(button.textContent?.trim() || "This section");
+      if (button.hasAttribute("data-home-nav-settings")) settingsPanelOpen();
+      else featuresPanelOpen();
     };
 
     button.addEventListener("click", handler);

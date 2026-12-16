@@ -9,6 +9,20 @@ import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType
 
 export type MatchResultData = MatchResultResponse;
 
+const RESULT_CITY_LABEL: Record<string, string> = {
+  grid: "Grid City",
+  "central-park": "Central Park",
+  lake: "Lake City",
+  ring: "Ring Road",
+  river: "River City",
+};
+
+function resultModeLabelGet(result: MatchResultResponse): string {
+  if (result.mode === "practice") return "Practice";
+  if (result.opponentIsBot) return `Vs ${difficultyLabel(result.botIntensity ?? "") || "Steady"} Bot`;
+  return "Online";
+}
+
 export interface MatchResultPageDependencies {
   matchId: string | number;
   matchApi: {
@@ -154,6 +168,9 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
 
   textSet(root, "[data-result-match-id]", `CW-${String(result.matchId ?? matchId).toUpperCase()}`);
   textSet(root, "[data-result-match-time]", clockTextFromMs(result.matchTimeMs));
+  textSet(root, "[data-result-mode]", resultModeLabelGet(result));
+  textSet(root, "[data-result-city]", RESULT_CITY_LABEL[result.cityPlan ?? ""] ?? "Generated");
+  textSet(root, "[data-play-again-button]", result.opponentIsBot ? "Rematch The Bot" : "Play Again");
   textSet(root, "[data-result-courier-name]", courierName);
   textSet(root, "[data-result-saboteur-name]", saboteurName);
   textSet(root, "[data-result-courier-player-line]", `${courierName} - Courier`);

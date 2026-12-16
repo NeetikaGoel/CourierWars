@@ -4,10 +4,20 @@ import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatus
 import { pageErrorShow } from "../../shared/PageErrorBox";
 import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
 import { difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
-import { comingSoonShow, confirmPanelOpen } from "../../shared/InfoPanel";
+import { confirmPanelOpen, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
+import { howToPlayHtml } from "../../shared/GameGuideContent";
+import { featuresPanelOpen, settingsPanelOpen } from "../../shared/SettingsFeaturesPanel";
+import { cityRuntimeLoad, citySpritesLoad } from "../../../game/city/CityScriptLoader";
 
 export interface MatchLoadingPageMatchState {
   status?: number;
+  mode?: string;
+  opponentIsBot?: boolean;
+  botIntensity?: string | null;
+  cityPlan?: string;
+  courierName?: string;
+  saboteurName?: string;
+  timerEnabled?: boolean;
 }
 
 type MatchLoadingRole = "courier" | "saboteur";
@@ -39,18 +49,31 @@ export interface MatchLoadingPageDependencies {
   };
 }
 
-// the server starts the round after a short countdown, so loading only needs to cover the download
-const MATCH_LOADING_MIN_VISIBLE_MS = 1800;
-const MATCH_LOADING_PHASE_INTERVAL_MS = 360;
+// the server starts the round after a short countdown, so loading covers the real downloads:
+// match state, the city map, the city renderer and its sprites (shared with the match screen)
+const MATCH_LOADING_MIN_VISIBLE_MS = 1400;
 const MATCH_LOADING_FINAL_PAUSE_MS = 320;
 
-const loadingPhaseList = [
-  { label: "System Check", progress: 12 },
-  { label: "Creating City", progress: 34 },
-  { label: "Routes & Zones", progress: 57 },
-  { label: "Props & Obstacles", progress: 78 },
-  { label: "Optimizing Map", progress: 92 },
-];
+const CITY_LABEL: Record<string, string> = {
+  grid: "Grid City",
+  "central-park": "Central Park",
+  lake: "Lake City",
+  ring: "Ring Road",
+  river: "River City",
+};
+
+const BOT_LABEL: Record<string, string> = { casual: "Casual Bot", steady: "Steady Bot", intense: "Intense Bot" };
+
+function modeLabelGet(state: MatchLoadingPageMatchState): string {
+  if (state.mode === "practice") return "Practice · no timer";
+  if (state.opponentIsBot) return `Vs ${BOT_LABEL[state.botIntensity ?? ""] ?? "Bot"}`;
+  return "Online match";
+}
+
+function clockFromSeconds(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+}
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
@@ -108,10 +131,6 @@ function setActiveStep(root: HTMLElement, stepIndex: number): void {
     step.classList.toggle("match-loading-step-active", currentIndex === stepIndex);
     step.classList.toggle("match-loading-step-complete", currentIndex < stepIndex);
   });
-
-  const phase = loadingPhaseList[Math.min(stepIndex, loadingPhaseList.length - 1)];
-
-  setText(root, "[data-loading-phase-label]", phase.label);
 }
 
 function roleCardSet(root: HTMLElement, role: MatchLoadingRole, isSelf: boolean): void {
@@ -138,7 +157,6 @@ function roleCardSet(root: HTMLElement, role: MatchLoadingRole, isSelf: boolean)
 
 export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadingPageDependencies): Promise<() => void> {
   let cancelled = false;
-  let phaseIndex = 0;
   const loadingStartedAtMs = Date.now();
 
   root.innerHTML = matchLoadingPageHtml;
@@ -175,12 +193,20 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
 
   const showPrototypeMessage = (event: Event): void => {
     const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    comingSoonShow(button?.textContent?.trim() || "This section");
+    const label = button?.textContent?.trim().toLowerCase() ?? "";
+
+    if (label.includes("setting")) settingsPanelOpen();
+    else if (label.includes("feature")) featuresPanelOpen();
+    else if (label.includes("how to play") && loadedConfig) infoPanelOpen("How To Play", howToPlayHtml(loadedConfig), "Every number here comes from the live game rules.");
+    else infoNoticeShow(label.includes("stat") ? "Your stats are on the home screen after the match." : "The match is about to start.", "info");
   };
+
+  let loadedConfig: GameConfigResponse | null = null;
 
   deps.gameInfoApi
     ?.gameConfigGet()
     .then((config) => {
+      loadedConfig = config;
       const profile = config.difficulties.find((entry) => entry.id === deps.launchData?.difficulty);
 
       if (cancelled || !profile) {
@@ -200,7 +226,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
         root,
         "[data-loading-tip]",
         selfRole === "courier"
-          ? `Abilities: ${config.courier.abilities.map((ability) => `${ability.hotkey} ${ability.label}`).join(", ")}. Hold an arrow key to keep moving.`
+          ? `Abilities: ${config.courier.abilities.map((ability) => `${ability.hotkey} ${ability.label}`).join(", ")}. Arrow keys ride; Space holds still.`
           : `Hurdles: ${config.saboteur.hurdles.map((hurdle) => `${hurdle.hotkey} ${hurdle.label}`).join(", ")}. Esc cancels a selection.`
       );
     })
@@ -216,25 +242,59 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   setText(root, "[data-loading-profile-status]", deps.launchData?.sessionType === "guest" ? "GUEST ONLINE" : "ONLINE");
   roleCardSet(root, selfRole, true);
   roleCardSet(root, opponentRole, false);
-  setProgress(root, 8);
-  setActiveStep(root, 0);
+  const phaseSet = (index: number, label: string, progress: number): void => {
+    if (cancelled) return;
+    setActiveStep(root, index);
+    setText(root, "[data-loading-phase-label]", label);
+    setProgress(root, progress);
+    setText(root, "[data-loading-estimated-time]", clockFromSeconds((Date.now() - loadingStartedAtMs) / 1000));
+  };
 
-  const intervalId = window.setInterval(() => {
-    if (cancelled) {
-      return;
+  // who and where: the opponent (or bot), the mode and the city preview
+  const matchInfoRender = (state: MatchLoadingPageMatchState): void => {
+    const opponentName = opponentRole === "courier" ? state.courierName : state.saboteurName;
+    const city = state.cityPlan && CITY_LABEL[state.cityPlan] ? state.cityPlan : null;
+    const image = root.querySelector<HTMLImageElement>("[data-loading-city-image]");
+    const badge = root.querySelector<HTMLElement>("[data-loading-city-badge]");
+
+    setText(root, "[data-loading-opponent-heading]", state.opponentIsBot ? "Bot Opponent" : "Opponent");
+
+    if (opponentName) {
+      setText(root, "[data-loading-opponent-role-title]", `${roleTitleGet(opponentRole)} · ${opponentName}`);
     }
 
-    phaseIndex = Math.min(phaseIndex + 1, loadingPhaseList.length - 1);
-    setActiveStep(root, phaseIndex);
-    setProgress(root, loadingPhaseList[phaseIndex].progress);
-    const remainingSeconds = Math.max(0, Math.ceil((MATCH_LOADING_MIN_VISIBLE_MS - (Date.now() - loadingStartedAtMs)) / 1000));
-    setText(root, "[data-loading-estimated-time]", `00:${String(remainingSeconds).padStart(2, "0")}`);
-  }, MATCH_LOADING_PHASE_INTERVAL_MS);
+    if (city && image) {
+      image.src = `/assets/homepage/cities/${city}.jpg`;
+      image.classList.add("match-loading-city-image-shown");
+    }
+
+    setText(root, "[data-loading-city-name]", city ? CITY_LABEL[city] : "Generated City");
+    setText(root, "[data-loading-mode-label]", modeLabelGet(state));
+    setText(root, "[data-loading-title]", city ? `Loading ${CITY_LABEL[city]}` : "Loading The City");
+
+    if (badge) badge.hidden = false;
+  };
+
+  phaseSet(0, "Match Details", 6);
 
   const loadMatch = async (): Promise<void> => {
     try {
+      const statePromise = deps.matchApi.getMatchState(deps.matchId, 0);
+      void cityRuntimeLoad().catch(() => undefined); // starts the renderer download alongside the map
+      const matchState = await statePromise;
+      matchInfoRender(matchState);
+
+      phaseSet(1, "City Map", 22);
       const mapPayload = await deps.matchApi.getMatchMap(deps.matchId);
-      const matchState = await deps.matchApi.getMatchState(deps.matchId, 0);
+
+      phaseSet(2, "City Engine", 48);
+      await cityRuntimeLoad();
+
+      phaseSet(3, "Buildings & Props", 56);
+      await citySpritesLoad((done, total) => {
+        setText(root, "[data-loading-sprite-count]", `${done} / ${total} sprites`);
+        if (!cancelled) setProgress(root, 56 + Math.round((done / Math.max(1, total)) * 40));
+      });
 
       if (cancelled) {
         return;
@@ -251,9 +311,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
         return;
       }
 
-      setActiveStep(root, 4);
-      setProgress(root, 100);
-      setText(root, "[data-loading-estimated-time]", "00:00");
+      phaseSet(4, "Ready", 100);
 
       window.setTimeout(() => {
         if (cancelled) {
@@ -279,7 +337,6 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
 
   return () => {
     cancelled = true;
-    window.clearInterval(intervalId);
     homeButtonList.forEach((button) => button.removeEventListener("click", goHome));
     inactiveNavButtonList.forEach((button) => button.removeEventListener("click", showPrototypeMessage));
     cancelButton?.removeEventListener("click", goHome);
