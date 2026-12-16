@@ -1,23 +1,43 @@
 # Courier War city run (preview)
 
-A playable courier run through an isometric city drawn with hand-made SVG assets. You ride a
-delivery scooter with the arrow keys from the start to a delivery point on the far side of the
-map, in real traffic, while a saboteur bot turns lights red and closes roads ahead of you. The
-rules follow the main game: lives, the Q / W / E abilities, red lights and road blocks.
+A playable courier-versus-saboteur run through an isometric city drawn with hand-made SVG assets.
+The courier rides the roads with the arrow keys from the start to a delivery point on the far side
+of the map, in city traffic. The saboteur, a bot or a second player with the mouse, plays the main
+game's five hurdles in its way. Lives, the Q / W / E abilities, hurdle energy, cooldowns and
+durations use the main game's values.
 
 This folder is a preview only. The game does not use it yet. If you approve it, the plan for
 moving it into the game is in [Merging into the game](#merging-into-the-game).
 
-![Riding through Grid city on autopilot](screenshots/01-play-grid-city.jpg)
+![Riding through Grid city on autopilot against the saboteur bot](screenshots/01-play-grid-city.jpg)
 
 | | |
 | --- | --- |
 | ![Night run in Central park](screenshots/02-play-central-park-night.jpg) | ![Reveal Route showing the way around hurdles](screenshots/03-play-reveal-route.jpg) |
-| ![A road block and the minimap](screenshots/04-play-hurdles.jpg) | ![Ring road in the map viewer](screenshots/05-viewer-ring-road.jpg) |
+| ![The saboteur's deck and hurdles on the courier's way](screenshots/04-play-hurdles.jpg) | ![Ring road in the map viewer](screenshots/05-viewer-ring-road.jpg) |
 | ![Lake city in the map viewer](screenshots/06-viewer-lake-city.jpg) | ![River city in the map viewer](screenshots/08-viewer-river-city.jpg) |
 
 More: [Central park](screenshots/07-viewer-central-park.jpg), [Grid city](screenshots/09-viewer-grid-city.jpg),
 [Lake city downtown](screenshots/11-viewer-lake-downtown.jpg), [every asset](screenshots/10-asset-gallery.jpg).
+
+## Three versions
+
+Each version lives on its own branch. To try another one, switch branch with
+`git checkout <branch>` and reload `index.html`.
+
+| Branch | What it is |
+| --- | --- |
+| `cw-map-city-v1-autorun` | The city map with a courier that drives itself from start to delivery |
+| `cw-map-city-v2-lanes` | Lane driving: car-style steering, lane changes and indicators, fog of war, saboteur bot |
+| `cw-map-city-v3-game` | This version: the game as it should play. Tile-by-tile courier, no fog, the full hurdle deck, a second-player saboteur |
+
+Version 3 changes three things from version 2:
+
+- **Movement is tile by tile, as in the main game.** The backend moves the courier one tile per
+  step, so this version can move into the game without new movement rules. Lane steering was
+  hard to control.
+- **No fog.** You see the city around you, and the minimap shows the whole map.
+- **Every hurdle in the game's deck is playable**, by the bot or by a second player.
 
 ## Open it
 
@@ -32,48 +52,86 @@ Nothing to install, and no server is needed.
 
   then open <http://127.0.0.1:5190/>.
 
-## Playing
+## Playing the courier
 
 After a 3-2-1 countdown, the timer starts at about 2:10 (it depends on the map). Reach the red
-delivery pin before the timer runs out, without losing all three lives.
+delivery beacon before the timer runs out, without losing all three lives.
+
+The four arrow keys are the four road directions on screen:
+
+| Key | Direction on screen |
+| --- | --- |
+| ↑ | up-right |
+| → | down-right |
+| ↓ | down-left |
+| ← | up-left |
+
+Arrows on the road next to the courier show which key goes which way. The key you pressed
+glows orange until you take that turn.
 
 | Key | Action |
 | --- | --- |
-| ↑ | Accelerate (release to coast) |
-| ↓ | Brake; hold when stopped to turn around |
-| ← / → | Move into the next lane on that side when the road has one. Otherwise turn on the indicator to turn at the next junction; press again to cancel |
-| Q / W / E | Speed Boost (5 s) · Shield (6 s, takes one hit or breaks one road block) · Reveal Route (6 s) |
+| Arrow key | Ride that way. Press it early and the courier takes that road at the next junction where it exists. The opposite key turns around at once |
+| Space | Brake (hold) |
+| Q / W / E | Speed Boost (5 s) · Shield (6 s, takes one life loss or smashes one closed road) · Reveal Route (6 s) |
 | P | Autopilot on or off |
 | R · Enter · N | Restart · next map (after a run) · day or night |
 
-The toolbar has the map list, Restart, Autopilot, the **Saboteur bot** switch, Night, Traffic and
-**Map viewer**.
-
 ### City rules
 
-- **Roads only.** The courier drives on roads and bridges, in the traffic lanes, and never
-  through buildings, parks, water, tunnels or alleys.
-- **Keep to the right.** On every road one side runs one way and the other side the other way.
-  Cars and the courier stay in their lane, and turns end in the proper lane.
-- **No driving through cars.** You wait behind the car in front. On roads with two lanes each
-  way you can change lanes to pass it. Cars brake for you and give way at junctions.
-- **Red lights.** As in the game, lights are green until the saboteur turns a junction red.
-  Running a red light costs a life and stuns you for 1.5 s, unless the Shield is on. The
-  autopilot always waits for green.
-- **Road blocks.** A road block closes the whole width of a road. The courier stops in front of
-  it and turns around to find another way. The Shield breaks through one.
-- **Traffic turns.** Cars, taxis, buses and vans go straight or turn at junctions and make
-  U-turns at dead ends and the map edge, so none of them vanish.
+- **Roads and bridges only.** The courier never goes through buildings, parks or water.
+- **Traffic.** Cars keep to the right and turn at junctions.
+  - Cars brake for the courier.
+  - The courier waits behind a car going its way. On a wide road it can move across to pass.
+- **Stopping.** The courier stops by itself:
+  - at a dead end;
+  - at a closed road (road block or closed gate);
+  - at a red light;
+  - at a moving barrier.
+
+  At a red light or a barrier, pressing on runs the light or crashes through the barrier. That
+  costs a life and a 1.5 s stun, unless the Shield is up.
+- **Lights are green** until the saboteur turns one red.
+
+## Playing the saboteur
+
+Choose **Saboteur: Bot**, **2nd player (mouse)** or **Off** in the toolbar.
+
+As the second player:
+
+- pick a hurdle card (or press 1–5);
+- click a road on the map or on the minimap; a green outline under the mouse means it fits;
+- right-click or Esc cancels.
+
+The courier keeps the arrows, Space and Q / W / E, so both players fit on one keyboard and mouse.
+
+| Hurdle | Energy | Lasts | Cooldown | Effect |
+| --- | --- | --- | --- | --- |
+| 1 Road Block | 25 | 7 s | 9 s | Closes the whole width of a road |
+| 2 Traffic Jam | 20 | 8 s | 8 s | 5 tiles of parked traffic: the courier is 2.5× slower there |
+| 3 Red Light | 15 | 6 s | 7 s | Turns a junction red. Running it costs a life |
+| 4 Moving Barrier | 25 | 8 s | 12 s | May land 3 tiles from the courier. Crashing through costs a life |
+| 5 Closed Gate | 25 | 9 s | 14 s | Shuts a whole bridge |
+
+The saboteur has these limits:
+
+- **Energy:** starts at 80, refills at 7 a second, holds at most 100.
+- **Hurdles:** at most 5 at once, none overlapping.
+- **Distance:** no hurdle tile within 5 steps of the courier (the barrier: 3) or 4 of the
+  delivery.
+
+These are the Medium values from the game's `HurdleConfig` and `DifficultyConfig`. The bot plays
+from the same deck, a bit slower than a sharp human: one hurdle every 6–10 s, at most 3 at once.
+
+Unlike the game, both players see everything here; the game's radar pings for the saboteur are
+not in this preview.
 
 ### Finding the way
 
-- **Fog of war.** Only the blocks around the courier are visible, and they stay revealed as you
-  ride. This applies to the main view and the minimap. The camera follows the courier, looking
-  ahead of it, and cannot zoom out to the whole city.
-- **The delivery** is always shown as a light beacon, a pulsing pin on the minimap and a red
-  arrow at the screen edge with the straight-line distance. The minimap also draws your trail and
-  the hurdles you have seen.
-- **Reveal Route (E)** draws the shortest way around the current hurdles for 6 seconds.
+- **The delivery** is always shown as a light beacon, a pin on the minimap and a red arrow at the
+  screen edge with the distance. The minimap also shows your trail and every hurdle.
+- **Reveal Route (E)** draws the cheapest way around the current hurdles for 6 seconds.
+- **Zoom:** scroll or + / − to see more of the city; the camera follows the courier.
 
 ### The five maps
 
@@ -106,7 +164,7 @@ the shortest driving route in tiles.
 | --- | --- |
 | `?seed=880001` | Open this map |
 | `&auto=1` | Start on autopilot |
-| `&saboteur=0` | Switch off the saboteur bot |
+| `&saboteur=bot` | Saboteur: `bot` (default), `player` (second player) or `off` |
 | `&night=1` | Start at night |
 | `&traffic=0` | No cars |
 | `&ui=0` | Hide the panels |
@@ -164,11 +222,12 @@ courier-war-city-map/
 │   ├── CityMapModel.js       reads a map: tile kinds, districts, road directions and bands
 │   ├── CityDecorator.js      picks the building, tree or prop for every tile
 │   ├── GroundPainter.js      paints roads, markings, sidewalks, lawns, water and bridges
-│   ├── TrafficSimulation.js  lanes, turns, U-turns, giving way, red lights, road blocks, lane routes
-│   ├── GameSession.js        timer, lives, abilities, hurdles, fog of war, trail
-│   ├── CourierDriver.js      the courier's controls and autopilot
-│   ├── SaboteurBot.js        places red lights and road blocks on your predicted route
-│   ├── CityRenderer.js       camera, ground chunks, depth-sorted sprites, fog, beacon, night, minimap
+│   ├── TrafficSimulation.js  city traffic: lanes, turns, U-turns, giving way, red lights, road blocks
+│   ├── GameSession.js        timer, lives, abilities, active hurdles, trail
+│   ├── Hurdles.js            the saboteur's deck: hurdle rules, footprints, energy, placement checks
+│   ├── TileCourier.js        the courier on the road grid: arrow keys, stops, autopilot, route costs
+│   ├── SaboteurBot.js        plays hurdles from the deck on the courier's predicted way
+│   ├── CityRenderer.js       camera, ground chunks, depth-sorted sprites, hurdles, key arrows, beacon, night, minimap
 │   └── main.js               toolbar, HUD, keyboard and mouse, URL options
 ├── assets/               164 SVG files (82 sprites × day/night) and asset-manifest.js, all generated
 ├── maps/city-maps.js     the five exported maps
@@ -194,10 +253,10 @@ node courier-war-city-map/tools/capture-screenshots.mjs                # refresh
 
 - **Rules and timings:** lives, stun and abilities at the top of `js/GameSession.js`. The timer
   is `timeLimitFor` in `js/main.js`.
-- **Driving:** courier speeds by road class, braking and turn speed at the top of
-  `js/CourierDriver.js`. Car speeds and density are at the top of `js/TrafficSimulation.js`.
-- **Saboteur bot:** hurdle durations, cooldowns, the active limit and the safe distance at the
-  top of `js/SaboteurBot.js`.
+- **Courier:** speeds by road class (tiles per second) and acceleration at the top of
+  `js/TileCourier.js`. Car speeds and density are at the top of `js/TrafficSimulation.js`.
+- **Hurdles:** costs, durations, cooldowns, energy, active limit and safe distances at the top of
+  `js/Hurdles.js`. How often the bot plays is at the top of `js/SaboteurBot.js`.
 - **Assets:** every sprite is a function in `tools/build-assets.mjs` that draws on a 64 × 32 px
   isometric tile. The courier is `courier-px/nx/py/ny`, the road block is `roadblock-x/y`.
 - **Screenshots:** the screenshot script borrows `playwright-core` from
@@ -209,22 +268,27 @@ node courier-war-city-map/tools/capture-screenshots.mjs                # refresh
 Not done yet. This is the plan if the preview is approved.
 
 1. **Generator.** Move the three preview steps (avenue plans, road connectivity, opposite-corner
-   start and delivery) into the backend's `CityMapGenerationBuilder`, then run the backend tests
+   start and delivery) into the backend's `CityMapGenerationBuilder`. Then run the backend tests
    and `CityMapValidator` on a range of seeds.
-2. **Movement.** The game moves the courier one tile per step on the server. Lane driving needs
-   the server to accept lane positions and turns, so the rules engine can check:
-   - lane discipline;
-   - red-light crossings at junction stop lines;
-   - road blocks across the full width.
+2. **Movement.** The movement already matches the game: one tile per step on drivable tiles. The
+   client sends the direction the player pressed, and the rules engine checks each step:
+   - stops at closed roads;
+   - a life lost for a red light or a barrier;
+   - slow steps in a jam.
 
-   `TrafficSimulation` lanes and exits are the model to port. Traffic itself can stay on the
-   client as scenery, or be seeded identically on both clients.
-3. **Hurdles and rules.** Red lights (inactive until the saboteur activates them) and road blocks
-   already match the game's hurdles. Lives, stun and the Q / W / E abilities match the game's
-   values, and the game's config endpoint should supply them.
-4. **Rendering.** Load the SVG sprites as Phaser textures from the manifest (64 × 32 tiles, or at
-   half scale), port the decorator and ground painter to TypeScript, and sort sprites by `x + y`.
-   The fog, beacon, edge arrow and minimap become the Courier HUD.
+   `TileCourier.decide()` and `stopFor()` are the rules to port. Traffic can stay on the client as
+   scenery: it is seeded, so both players see the same cars. The game would then drop its rule
+   that cars block the courier, or the server would simulate the cars.
+3. **Hurdles and abilities.** The five hurdles, their footprints and the placement checks in
+   `js/Hurdles.js` follow `HurdleConfig`, and the abilities follow `AbilityConfig`. The values
+   should come from `GET /game/config` instead of being copied.
+4. **Saboteur view.** In the game the saboteur sees the courier only by radar pings. The deck
+   panel and the mouse placement (map and minimap, green or red preview) carry over as the
+   saboteur's screen.
+5. **Rendering.**
+   - Load the SVG sprites as Phaser textures from the manifest (64 × 32 tiles, or at half scale).
+   - Port the decorator and ground painter to TypeScript, and sort sprites by `x + y`.
+   - The key arrows, beacon, edge arrow and minimap become the Courier HUD.
 
 ## Checks
 
@@ -232,8 +296,8 @@ Last run: 2026-12-16 on Windows, Edge headless, 1600 × 900.
 
 ### Maps
 
-`export-maps.php` exported all five maps. Each passed `CityMapValidator` with 0 warnings, and
-every road tile can be reached by driving from the start.
+All five maps exported, and each passed `CityMapValidator` with 0 warnings. Every road tile can
+be reached by driving from the start.
 
 ### Simulations in Node
 
@@ -241,38 +305,42 @@ All five maps, the real scripts, 30 steps a second.
 
 | Test | Result |
 | --- | --- |
-| Autopilot, no saboteur | Delivered on every map in 53–90 s |
-| Autopilot against the saboteur bot | Delivered on every map in 89–146 s. River city is slower than its timer, so the autopilot can lose there; a player who runs a red light can be quicker |
-| Traffic | About 95% of the 330 cars moving at any moment, none stuck for more than 20 s |
+| Autopilot, no saboteur | Delivered on every map in 46–60 s |
+| Autopilot against the saboteur bot | Delivered on every map in 67–101 s with no lives lost (the time limits are 125–135 s). The bot played 6–10 hurdles a run, of every type |
+| Courier position | On a road tile in every sample |
 
-### Rule tests (Node)
+### Rule tests (Node, all five maps)
 
-All passed:
+- **Red light:** the autopilot stops and waits. Pressing on runs the light: lives go from 3 to 2.
+  With the Shield up, no life is lost.
+- **Road block:** the courier stops one tile before it, and the opposite key turns it around.
+- **Traffic jam:** top speed drops from 3.2 to about 1.3–1.5 tiles a second.
+- **Moving barrier:** the courier stops in front of it; pressing on crashes through (3 → 2 lives).
+- **Random drive:** 90 s of random key presses in traffic stayed on the road in all 2,700
+  samples.
 
-- running a red light costs a life;
-- with the Shield on, a red light costs nothing;
-- a road block stops the courier short of it, and the courier turns around;
-- a random 90 s manual drive stayed on the road in all 2,700 samples.
+Ring road has no straight road long enough from the start for the road block, jam and barrier
+tests, and River city has none for the road block and jam tests. Those were checked on the other
+maps.
 
-### Browser
+### Browser (Edge headless)
 
-A headless browser play test (Edge) passed for:
+These all worked, with no page errors:
 
-- countdown and timer;
-- accelerating;
-- the indicator turning right at the next junction;
-- the Boost and Reveal abilities;
-- autopilot progress;
-- switching to the map viewer and night mode.
-
-There were no page errors. `capture-screenshots.mjs` saved all eleven pictures, also with no
-page errors.
+- the countdown;
+- riding with an arrow key and stopping at a dead end;
+- the opposite key turning around;
+- the second player placing a road block, a traffic jam and a red light by clicking the minimap
+  (energy 80 → 55 → 36 → 21);
+- a closed gate being refused for lack of energy;
+- the autopilot delivering against the bot;
+- `capture-screenshots.mjs` saving all eleven pictures.
 
 ### Speed (headless)
 
 | View | Frames per second |
 | --- | --- |
-| Play mode | 65–130 |
-| Map viewer | 58–144 |
+| Play mode | 78–91 |
+| Map viewer | 81–144 |
 
-Real GPU browsers and real players have not been tested yet.
+Real players and real GPU browsers have not been tested yet.

@@ -142,13 +142,14 @@
     }
 
     zoomLimits() {
-      return this.options.play ? [0.85, 3] : [this.fitZoom() * 0.7, 3];
+      return this.options.play ? [0.6, 3] : [this.fitZoom() * 0.7, 3];
     }
 
     // ---------- fog of war ----------
 
+    // version 3 shows the whole city: the fog code below stays for the lane-driving version only
     fogOn() {
-      return this.options.play && this.session;
+      return false;
     }
 
     explored(x, y) {
@@ -502,7 +503,7 @@
       } else {
         this.sceneDraw(view, cars, time, 0, courierAt);
         if (night) this.nightLightsDraw(view, cars, time, true);
-        if (this.fogOn()) this.beaconDraw(time);
+        if (this.options.play) this.beaconDraw(time);
         // the courier again, see-through, so it shows when buildings hide it
         const courierEntry = cars.find((entry) => entry.car.kind === "courier");
         if (courierEntry) {
@@ -510,6 +511,8 @@
           this.spriteDraw(this.sprites.get(courierEntry.sprite, night), courierEntry.wx, courierEntry.wy, courierEntry.scale);
           context.globalAlpha = 1;
         }
+        // the key arrows go over the buildings so they are never hidden
+        if (this.options.play && this.courier && this.courier.exits && !this.courier.auto) this.exitArrowsDraw(time);
       }
 
       if (this.hover) {
@@ -563,21 +566,69 @@
       }
     }
 
-    // red-light junctions glow red on the road
+    // a ground arrow and key for each road the courier can take from the next tile
+    exitArrowsDraw(time) {
+      const context = this.context;
+      const courier = this.courier;
+      const zoom = this.camera.zoom;
+      for (const exit of courier.exits()) {
+        const reverse = exit.dx === -courier.dir[0] && exit.dy === -courier.dir[1];
+        if (reverse && courier.next) continue;
+        const queued = courier.queued && courier.queued[0] === exit.dx && courier.queued[1] === exit.dy;
+        const ahead = exit.dx === courier.dir[0] && exit.dy === courier.dir[1];
+        const [bx, by] = world(exit.x + exit.dx * 0.9, exit.y + exit.dy * 0.9);
+        const [tx, ty] = world(exit.x + exit.dx * 1.35, exit.y + exit.dy * 1.35);
+        const angle = Math.atan2(ty - by, tx - bx);
+        context.save();
+        context.translate(tx, ty);
+        context.rotate(angle);
+        context.beginPath();
+        context.moveTo(9, 0);
+        context.lineTo(-14, -12);
+        context.lineTo(-14, 12);
+        context.closePath();
+        context.fillStyle = queued ? `rgba(255, 170, 40, ${0.75 + Math.sin(time * 10) * 0.25})` : ahead ? "rgba(255, 255, 255, 0.85)" : "rgba(255, 255, 255, 0.45)";
+        context.strokeStyle = "rgba(20, 30, 40, 0.7)";
+        context.lineWidth = 1.5;
+        context.fill();
+        context.stroke();
+        context.restore();
+        const size = Math.max(13, 16 / Math.sqrt(zoom));
+        context.font = `bold ${size}px system-ui, sans-serif`;
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.lineWidth = 3;
+        context.strokeStyle = "rgba(20, 30, 40, 0.85)";
+        context.fillStyle = queued ? "#ffb02e" : "#ffffff";
+        const [lx, ly] = world(exit.x + exit.dx * 1.85, exit.y + exit.dy * 1.85);
+        context.strokeText(exit.glyph, lx, ly);
+        context.fillText(exit.glyph, lx, ly);
+      }
+    }
+
+    // hurdle tiles tinted on the road, and the saboteur's placement preview under the mouse
     hurdleGroundDraw(time) {
       if (!this.session) return;
       const context = this.context;
-      for (const hurdle of this.session.hurdles) {
-        if (hurdle.type !== "red") continue;
-        for (const index of hurdle.tiles) {
+      const flash = 0.5 + Math.sin(time * 6) * 0.5;
+      const colours = {
+        red: `rgba(235, 40, 40, ${0.22 + flash * 0.2})`,
+        roadblock: "rgba(200, 30, 30, 0.28)",
+        gate: "rgba(200, 30, 30, 0.28)",
+        jam: "rgba(255, 150, 30, 0.3)",
+        barrier: `rgba(255, 200, 0, ${0.25 + flash * 0.35})`,
+      };
+      const tilesFill = (tiles, colour) => {
+        for (const index of tiles) {
           const x = index % this.model.width;
-          const y = (index - x) / this.model.width;
-          if (!this.explored(x, y)) continue;
-          this.tileDiamond(x, y, 0.05);
-          context.fillStyle = `rgba(235, 40, 40, ${0.22 + Math.sin(time * 6) * 0.1})`;
+          this.tileDiamond(x, (index - x) / this.model.width, 0.05);
+          context.fillStyle = colour;
           context.fill();
         }
-      }
+      };
+      for (const hurdle of this.session.hurdles) tilesFill(hurdle.tiles, colours[hurdle.type]);
+      const preview = this.placementPreview;
+      if (preview && preview.tiles) tilesFill(preview.tiles, preview.ok ? "rgba(60, 220, 110, 0.45)" : "rgba(255, 60, 60, 0.4)");
     }
 
     // a light column over the delivery point, seen through the fog
@@ -770,14 +821,19 @@
         if (!inView(wx, wy)) continue;
         list.push({ car, key: placement.x + placement.y, wx, wy: wy - lift(placement.x, placement.y), sprite: placement.sprite, scale: 1 });
       }
+      const colours = ["red", "blue", "white", "green", "taxi"];
       for (const hurdle of this.session ? this.session.hurdles : []) {
-        if (hurdle.type !== "roadblock") continue;
-        for (const index of hurdle.tiles) {
+        const tiles = hurdle.type === "gate" ? hurdle.ends : hurdle.type === "red" ? [] : hurdle.tiles;
+        for (const index of tiles) {
           const x = index % this.model.width;
           const y = (index - x) / this.model.width;
-          if (!this.explored(x, y)) continue;
           const [wx, wy] = world(x + 0.5, y + 0.5);
-          if (inView(wx, wy)) list.push({ car: { alpha: 1, kind: "hurdle" }, key: x + y + 1, wx, wy, sprite: `roadblock-${hurdle.axis}`, scale: 1 });
+          if (!inView(wx, wy)) continue;
+          let sprite = `roadblock-${hurdle.axis}`;
+          let alpha = 1;
+          if (hurdle.type === "jam") sprite = `car-${colours[(x * 7 + y * 3) % colours.length]}-${hurdle.axis === "y" ? ((x + y) % 2 ? "px" : "nx") : (x + y) % 2 ? "py" : "ny"}`;
+          if (hurdle.type === "barrier") alpha = 0.65 + Math.sin(performance.now() / 120) * 0.35;
+          list.push({ car: { alpha, kind: "hurdle" }, key: x + y + 1, wx, wy: wy - lift(x + 0.5, y + 0.5), sprite, scale: 1 });
         }
       }
       list.sort((a, b) => a.key - b.key);
@@ -889,6 +945,8 @@
           this.fogUpdate();
         }
         context.drawImage(this.minimapFog, 0, 0);
+      }
+      if (this.session) {
         const trail = this.session.trail;
         if (trail.length > 1) {
           context.beginPath();
@@ -908,7 +966,7 @@
           const y = (index - x) / model.width;
           if (!this.explored(x, y)) continue;
           const [mx, my] = at(x + 0.5, y + 0.5);
-          context.fillStyle = hurdle.type === "red" ? "#ff3b30" : "#ffb300";
+          context.fillStyle = { red: "#ff3b30", jam: "#ff9f1a", barrier: "#ffd60a" }[hurdle.type] || "#c0392b";
           context.fillRect(mx - 3, my - 3, 6, 6);
         }
       }

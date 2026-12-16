@@ -2,8 +2,8 @@
 // one side runs one way and the other side the other way. At junctions they go straight or turn
 // left or right into the proper lane, at dead ends and the map edge they make a U-turn (nobody
 // vanishes), they keep their distance, give way to crossing traffic, and stop at red lights and
-// road blocks. The courier drives in the same lanes (see CourierDriver), so cars brake for it and
-// it has to wait behind them.
+// road blocks. Cars brake for the courier when it rides ahead of them in their lane (courierAt),
+// and the courier waits behind cars going its way.
 //
 // Lights follow the game: a junction's signal stays green until the saboteur turns it red.
 (function (CityMap) {
@@ -427,6 +427,14 @@
       if (options.probe !== false) {
         const other = this.probe(vehicle);
         if (other) consider(0, "traffic", other);
+        // the tile-moving courier (version 3), when it is ahead in this lane or crossing it
+        const courier = this.courierAt;
+        if (courier && vehicle.kind !== "courier") {
+          const dx = courier.x - vehicle.x;
+          const dy = courier.y - vehicle.y;
+          const along = dx * vehicle.hx + dy * vehicle.hy;
+          if (along > 0 && along < 1.6 && Math.abs(dx * vehicle.hy - dy * vehicle.hx) < 0.32 && courier.hx * vehicle.hx + courier.hy * vehicle.hy > -0.5) consider(Math.max(0, along - vehicle.length / 2 - 0.3), "courier");
+        }
       }
       return { distance, reason, blocker };
     }

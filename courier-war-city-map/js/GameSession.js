@@ -1,6 +1,5 @@
 // One courier run, with the main game's rules: a countdown, a timer, lives, the Q / W / E
-// abilities, hurdles placed by the saboteur (red lights and road blocks), fog of war that clears
-// around the courier, and the trail it has ridden. Values mirror the game's Medium settings.
+// abilities, hurdles placed by the saboteur and the trail the courier has ridden. Values mirror the game's Medium settings.
 (function (CityMap) {
   "use strict";
 
@@ -134,10 +133,26 @@
       this.hurdleVersion += 1;
     }
 
+    // tiles the courier cannot ride into: road blocks and closed gates (cached per hurdle change)
     blockedTiles() {
-      const set = new Set();
-      for (const hurdle of this.hurdles) if (hurdle.type === "roadblock") for (const index of hurdle.tiles) set.add(index);
-      return set;
+      if (this.blockedVersion !== this.hurdleVersion) {
+        this.blockedVersion = this.hurdleVersion;
+        this.blockedCache = new Set();
+        this.effectCache = new Map();
+        for (const hurdle of this.hurdles) {
+          for (const index of hurdle.tiles) {
+            if (hurdle.type === "roadblock" || hurdle.type === "gate") this.blockedCache.add(index);
+            else this.effectCache.set(index, hurdle);
+          }
+        }
+      }
+      return this.blockedCache;
+    }
+
+    // tile index to the red light, traffic jam or moving barrier on it
+    tileHurdles() {
+      this.blockedTiles();
+      return this.effectCache;
     }
 
     redSignals() {

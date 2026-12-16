@@ -554,3 +554,116 @@ body.gallery-page.gallery-night {
   font-size: 10px;
   opacity: 0.6;
 }
+
+/* ---------- version 3: key compass and saboteur panel ---------- */
+
+.key-compass {
+  position: relative;
+  width: 74px;
+  height: 52px;
+  margin: 0 auto 8px;
+}
+
+.key-compass span {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 5px;
+  background: #1f2933;
+  color: #ffffff;
+}
+
+.key-compass .k-up { left: 48px; top: 0; }
+.key-compass .k-right { left: 48px; top: 28px; }
+.key-compass .k-down { left: 4px; top: 28px; }
+.key-compass .k-left { left: 4px; top: 0; }
+
+.saboteur {
+  left: 12px;
+  top: 76px;
+  width: 270px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.saboteur h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #c0392b;
+}
+
+.saboteur h2 span {
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.7;
+}
+
+.energy {
+  position: relative;
+  height: 14px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.energy span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #e67e22, #e74c3c);
+}
+
+.energy b {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.card {
+  font: inherit;
+  text-align: left;
+  padding: 5px 7px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+
+.card small {
+  display: block;
+  opacity: 0.7;
+}
+
+.card.selected {
+  border-color: #c0392b;
+  box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.35);
+}
+
+.card:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.saboteur p {
+  margin: 8px 0 0;
+  opacity: 0.8;
+}
+
+body.saboteur-off .saboteur {
+  display: none;
+}
+
+body.saboteur-player #cityCanvas {
+  cursor: crosshair;
+}

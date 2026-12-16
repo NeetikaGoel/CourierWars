@@ -1,8 +1,9 @@
 // Wires the page: loads the sprites, builds the chosen map, runs the game loop and handles the
-// keyboard, mouse and toolbar. Play mode (default) is a courier run with the game's rules; the map
-// viewer (?mode=view) shows the whole city with a free camera. URL options:
+// keyboard, mouse and toolbar. Play mode (default) is a courier run with the game's rules: the
+// courier rides tile by tile with the arrow keys, the saboteur (bot, or a second player with the
+// mouse) plays hurdles from the game's deck. The map viewer (?mode=view) shows the whole city.
 //   ?seed=20260531  map to play       &mode=view   map viewer       &night=1   start at night
-//   &auto=1 autopilot   &saboteur=0 no saboteur bot   &traffic=0   &grid=1   &ui=0 (hide panels)
+//   &auto=1 autopilot   &saboteur=bot|player|off   &traffic=0   &grid=1   &ui=0 (hide panels)
 //   viewer only: &tile=48,48 (or downtown, start, delivery) &zoom=1.2 &routes=0 &follow=1
 (function (CityMap) {
   "use strict";
@@ -16,7 +17,7 @@
   const minimap = element("minimap");
   const mapSelect = element("mapSelect");
 
-  const viewer = { ready: null, renderer: null, model: null, decorator: null, traffic: null, courier: null, session: null, bot: null, framesDrawn: 0 };
+  const viewer = { ready: null, renderer: null, model: null, decorator: null, traffic: null, courier: null, session: null, deck: null, bot: null, card: null, framesDrawn: 0 };
   window.cityViewer = viewer;
 
   function fail(message) {
@@ -55,14 +56,15 @@
     const decorator = viewer.decorator && viewer.model === model ? viewer.decorator : new CityMap.CityDecorator(model).build();
     const traffic = new CityMap.TrafficSimulation(model);
     const session = new CityMap.GameSession(model, timeLimitFor(data));
-    const courier = new CityMap.CourierDriver(model, traffic, session);
-    const bot = new CityMap.SaboteurBot(model, traffic, session);
-    bot.enabled = element("saboteurToggle").checked;
+    const courier = new CityMap.TileCourier(model, traffic, session);
+    const deck = new CityMap.SaboteurDeck(model, traffic, session);
+    const bot = new CityMap.SaboteurBot(model, deck);
     if (parameters.get("auto") === "1") courier.auto = true;
-    Object.assign(viewer, { model, decorator, traffic, courier, session, bot, hurdleVersion: -1 });
+    Object.assign(viewer, { model, decorator, traffic, courier, session, deck, bot, card: null, hurdleVersion: -1 });
+    saboteurModeApply();
     renderer.mapSet(model, decorator, traffic, courier, session);
     if (renderer.options.play) {
-      renderer.camera.zoom = Number(parameters.get("zoom")) || 1.5;
+      renderer.camera.zoom = Number(parameters.get("zoom")) || 1.2;
       renderer.cameraSnap = true;
     }
     element("endCard").style.display = "none";
@@ -95,11 +97,8 @@
     element("hudDistance").textContent = `Delivery ${metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres} m`} away`;
     element("hudMode").textContent = courier.auto ? "Autopilot (P)" : "Manual";
     element("hudMode").classList.toggle("auto", courier.auto);
-    const indicator = courier.indicator;
-    const blink = Math.floor(performance.now() / 350) % 2 === 0;
-    element("hudIndicator").textContent = indicator ? `${indicator === "left" ? "◀" : ""} turning ${indicator} at the next junction ${indicator === "right" ? "▶" : ""}` : "";
-    element("hudIndicator").classList.toggle("blink", Boolean(indicator) && blink);
-    element("hudHint").textContent = session.stunFor > 0 ? "Stunned!" : courier.hint;
+    element("hudHint").textContent = courier.hint;
+    saboteurRender();
     for (const ability of Object.values(session.abilities)) {
       const button = element(`ability-${ability.id}`);
       const fill = ability.active > 0 ? ability.active / ability.duration : ability.wait > 0 ? 1 - ability.wait / ability.cooldown : 1;
@@ -123,10 +122,10 @@
     element("endStats").innerHTML = [
       ["Lives left", `${session.lives} / ${session.maxLives}`],
       ["Distance ridden", `${(session.stats.distance / 100).toFixed(2)} km`],
+      ["Hurdles played", viewer.deck.placed],
       ["Red lights run", session.stats.redLightsRun],
-      ["Road blocks hit", session.stats.roadBlocksHit],
+      ["Closed roads met", session.stats.roadBlocksHit],
       ["Abilities used", session.stats.abilitiesUsed],
-      ["Map explored", `${Math.round((100 * session.revealLog.length) / session.explored.length)}%`],
     ]
       .map(([label, value]) => `<dt>${label}</dt><dd>${value}</dd>`)
       .join("");
@@ -158,7 +157,8 @@
     const { session, courier, traffic, bot } = viewer;
     if (renderer.options.play) {
       session.update(delta);
-      bot.update(delta, courier.vehicle);
+      viewer.deck.update(delta);
+      if (saboteurMode() === "bot") bot.update(delta, courier);
     }
     if (viewer.hurdleVersion !== session.hurdleVersion) {
       traffic.hurdlesSet(session.blockedTiles(), session.redSignals());
@@ -168,7 +168,11 @@
     if (renderer.options.traffic) traffic.update(delta, time);
     renderer.frame(time);
     renderer.minimapDraw(minimap);
-    if (renderer.options.play && viewer.framesDrawn % 3 === 0) hudRender();
+    if (renderer.options.play && viewer.framesDrawn % 3 === 0) {
+      hudRender();
+      // the map scrolls under a still mouse, so the placement preview follows it
+      if (viewer.card && viewer.pointer) hurdlePreview(renderer.tileAt(viewer.pointer.x, viewer.pointer.y));
+    }
     viewer.framesDrawn += 1;
     fpsFrames += 1;
     if (now - fpsTime > 500) {
@@ -184,7 +188,10 @@
 
   let drag = null;
   canvas.addEventListener("pointerdown", (event) => {
-    if (renderer.options.play) return;
+    if (renderer.options.play) {
+      if (event.button === 0) hurdleDrop(renderer.tileAt(event.clientX, event.clientY));
+      return;
+    }
     drag = { x: event.clientX, y: event.clientY };
     canvas.setPointerCapture(event.pointerId);
     canvas.classList.add("dragging");
@@ -200,7 +207,13 @@
       tooltip.style.display = "none";
       return;
     }
-    hoverUpdate(event.clientX, event.clientY);
+    viewer.pointer = { x: event.clientX, y: event.clientY };
+    if (renderer.options.play) hurdlePreview(renderer.tileAt(event.clientX, event.clientY));
+    else hoverUpdate(event.clientX, event.clientY);
+  });
+  canvas.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    cardSelect(null);
   });
   const dragEnd = () => {
     drag = null;
@@ -245,12 +258,72 @@
   }
 
   minimap.addEventListener("click", (event) => {
-    if (renderer.options.play) return;
     const box = minimap.getBoundingClientRect();
     const [wx, wy] = renderer.minimapToWorld(((event.clientX - box.left) / box.width) * minimap.width, ((event.clientY - box.top) / box.height) * minimap.height);
+    if (renderer.options.play) {
+      const x = Math.floor((wx / 32 + wy / 16) / 2);
+      const y = Math.floor((wy / 16 - wx / 32) / 2);
+      if (viewer.model.inside(x, y)) hurdleDrop({ x, y });
+      return;
+    }
     renderer.camera.x = wx;
     renderer.camera.y = wy;
   });
+
+  // ---------- saboteur ----------
+
+  const saboteurMode = () => element("saboteurMode").value;
+
+  function saboteurModeApply() {
+    const mode = saboteurMode();
+    document.body.classList.toggle("saboteur-off", mode === "off");
+    document.body.classList.toggle("saboteur-player", mode === "player");
+    element("saboteurWho").textContent = { bot: "· bot", player: "· 2nd player", off: "" }[mode];
+    element("saboteurHint").textContent = mode === "player" ? "Pick a hurdle (1–5), then click a road on the map or minimap. Right-click cancels." : "The bot plays from the same deck. Switch to 2nd player to play it yourself.";
+    cardSelect(null);
+  }
+
+  function cardsBuild() {
+    element("cards").innerHTML = Object.entries(CityMap.HURDLE_RULES)
+      .map(([type, rule]) => `<button type="button" class="card" id="card-${type}" title="${rule.text}"><b>${rule.key}</b> ${rule.label}<small>${rule.cost} energy · <span class="wait"></span></small></button>`)
+      .join("");
+    for (const type of Object.keys(CityMap.HURDLE_RULES)) element(`card-${type}`).addEventListener("click", () => cardSelect(viewer.card === type ? null : type));
+  }
+
+  function cardSelect(type) {
+    viewer.card = saboteurMode() === "player" ? type : null;
+    renderer.placementPreview = null;
+    for (const button of document.querySelectorAll(".card")) button.classList.toggle("selected", button.id === `card-${viewer.card}`);
+  }
+
+  function hurdlePreview(tile) {
+    if (!viewer.card || !tile) {
+      renderer.placementPreview = null;
+      return;
+    }
+    const { reason, place } = viewer.deck.check(viewer.card, tile.x, tile.y, viewer.courier.tile);
+    renderer.placementPreview = place ? { tiles: place.tiles, ok: !reason } : null;
+    element("saboteurHint").textContent = reason || `Click to play ${CityMap.HURDLE_RULES[viewer.card].label}`;
+  }
+
+  function hurdleDrop(tile) {
+    if (!viewer.card || !tile) return;
+    const reason = viewer.deck.place(viewer.card, tile.x, tile.y, viewer.courier.tile);
+    element("saboteurHint").textContent = reason || "Played! Pick the next hurdle.";
+    if (!reason) cardSelect(null);
+  }
+
+  function saboteurRender() {
+    const deck = viewer.deck;
+    element("energyFill").style.width = `${(100 * deck.energy) / CityMap.HURDLE_ENERGY_MAX}%`;
+    element("energyText").textContent = `${Math.floor(deck.energy)} energy`;
+    for (const [type, rule] of Object.entries(CityMap.HURDLE_RULES)) {
+      const button = element(`card-${type}`);
+      const wait = deck.wait[type];
+      button.disabled = saboteurMode() !== "player" || wait > 0 || deck.energy < rule.cost;
+      button.querySelector(".wait").textContent = wait > 0 ? `${Math.ceil(wait)} s` : `${rule.duration} s`;
+    }
+  }
 
   // ---------- toolbar ----------
 
@@ -276,7 +349,7 @@
   element("modeButton").addEventListener("click", () => {
     renderer.options.play = !renderer.options.play;
     if (renderer.options.play) {
-      renderer.camera.zoom = 1.5;
+      renderer.camera.zoom = 1.2;
       renderer.cameraSnap = true;
     } else {
       renderer.fit();
@@ -296,7 +369,10 @@
     optionsApply();
   });
   element("trafficToggle").addEventListener("change", (event) => (renderer.options.traffic = event.target.checked));
-  element("saboteurToggle").addEventListener("change", (event) => (viewer.bot.enabled = event.target.checked));
+  element("saboteurMode").addEventListener("change", () => {
+    saboteurModeApply();
+    element("saboteurMode").blur();
+  });
   element("featuresToggle").addEventListener("change", (event) => (renderer.options.features = event.target.checked));
   element("gridToggle").addEventListener("change", (event) => (renderer.options.grid = event.target.checked));
   mapSelect.addEventListener("change", () => {
@@ -308,20 +384,24 @@
   // ---------- keyboard ----------
 
   const held = new Set();
-  const driveKeys = { arrowup: "up", arrowdown: "down" };
+  const arrowNames = { arrowup: "up", arrowright: "right", arrowdown: "down", arrowleft: "left" };
+  const cardKeys = Object.fromEntries(Object.entries(CityMap.HURDLE_RULES).map(([type, rule]) => [rule.key, type]));
   window.addEventListener("keydown", (event) => {
     const typing = event.target instanceof HTMLInputElement && event.target.type !== "checkbox";
     if (event.target instanceof HTMLSelectElement || typing) return;
     const key = event.key.toLowerCase();
     const play = renderer.options.play;
-    if (play && key.startsWith("arrow")) event.preventDefault();
+    if (play && (key.startsWith("arrow") || key === " ")) event.preventDefault();
     if (key === "n") element("nightButton").click();
     else if (key === "+" || key === "=") zoomCentre(1.25);
     else if (key === "-" || key === "_") zoomCentre(1 / 1.25);
     else if (play) {
       const courier = viewer.courier;
-      if (driveKeys[key]) courier.input[driveKeys[key]] = true;
-      else if ((key === "arrowleft" || key === "arrowright") && !event.repeat) courier.steer(key === "arrowleft" ? "left" : "right");
+      if (arrowNames[key]) {
+        if (!event.repeat) courier.press(arrowNames[key]);
+      } else if (key === " ") courier.brake = true;
+      else if (cardKeys[key]) cardSelect(viewer.card === cardKeys[key] ? null : cardKeys[key]);
+      else if (key === "escape") cardSelect(null);
       else if (key === "q") viewer.session.abilityUse("boost");
       else if (key === "w") viewer.session.abilityUse("shield");
       else if (key === "e") viewer.session.abilityUse("reveal");
@@ -337,11 +417,11 @@
   window.addEventListener("keyup", (event) => {
     const key = event.key.toLowerCase();
     held.delete(key);
-    if (driveKeys[key] && viewer.courier) viewer.courier.input[driveKeys[key]] = false;
+    if (key === " " && viewer.courier) viewer.courier.brake = false;
   });
   window.addEventListener("blur", () => {
     held.clear();
-    if (viewer.courier) viewer.courier.input = { up: false, down: false };
+    if (viewer.courier) viewer.courier.brake = false;
   });
   window.setInterval(() => {
     if (renderer.options.play) return;
@@ -370,7 +450,9 @@
       element("trafficToggle").checked = renderer.options.traffic;
       element("featuresToggle").checked = renderer.options.features;
       element("gridToggle").checked = renderer.options.grid;
-      element("saboteurToggle").checked = parameters.get("saboteur") !== "0";
+      const saboteur = parameters.get("saboteur");
+      element("saboteurMode").value = saboteur === "0" || saboteur === "off" ? "off" : saboteur === "player" ? "player" : "bot";
+      cardsBuild();
       mapShow(parameters.get("seed") || window.CityMapData[0].seed);
       if (!renderer.options.play) {
         if (renderer.options.follow) renderer.camera.zoom = Number(parameters.get("zoom")) || 1.6;

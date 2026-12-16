@@ -1,80 +1,47 @@
-// A stand-in for the second player. Every few seconds it predicts the courier's route to the
-// delivery and turns a junction's light red on it, or closes the road with a road block, a few
-// blocks ahead. Durations and cooldowns follow the game's Medium settings; it acts less often
-// than a real player so a run stays winnable in about a minute and a half.
+// A stand-in for the second player. Every few seconds it predicts the courier's way to the
+// delivery and plays a hurdle from the same deck a human saboteur uses (same energy, cooldowns and
+// placement rules): a red light or road block a few blocks ahead, a traffic jam on the way, a
+// closed gate on a bridge it is heading for, now and then a surprise barrier close by. It plays
+// a little slower than a sharp human so a good run stays winnable.
 (function (CityMap) {
   "use strict";
 
-  const HURDLES = {
-    roadblock: { duration: 7, cooldown: 9 },
-    red: { duration: 6, cooldown: 7 },
-  };
+  const THINK_FIRST = 8;
+  const THINK_MIN = 6;
+  const THINK_SPREAD = 4;
   const ACTIVE_LIMIT = 3;
-  const MIN_DISTANCE = 8;
+  const PICKS = [["red", 0.3], ["roadblock", 0.3], ["jam", 0.2], ["gate", 0.1], ["barrier", 0.1]];
 
   class SaboteurBot {
-    constructor(model, traffic, session) {
+    constructor(model, deck) {
       this.model = model;
-      this.traffic = traffic;
-      this.session = session;
+      this.deck = deck;
       this.enabled = true;
-      this.think = 10;
-      this.wait = { roadblock: 0, red: 0 };
+      this.think = THINK_FIRST;
       this.random = CityMap.TrafficSimulation.mulberry(model.seed + 99);
     }
 
     update(dt, courier) {
-      if (!this.enabled || !this.session.playing) return;
-      this.wait.roadblock -= dt;
-      this.wait.red -= dt;
+      const session = this.deck.session;
+      if (!this.enabled || !session.playing) return;
       this.think -= dt;
-      if (this.think > 0) return;
-      this.think = 7 + this.random() * 3;
-      if (this.session.hurdles.length >= ACTIVE_LIMIT) return;
-      const model = this.model;
-      const field = CityMap.roadDistanceField(model, this.session.blockedTiles(), model.delivery);
-      const path = CityMap.roadPathFollow(model, field, { x: Math.floor(courier.x), y: Math.floor(courier.y) });
-      const ahead = path.slice(MIN_DISTANCE, 18);
-      const preferRed = this.random() < 0.5;
-      if ((preferRed || this.wait.roadblock > 0) && this.wait.red <= 0 && this.redPlace(ahead)) return;
-      if (this.wait.roadblock <= 0) this.roadBlockPlace(ahead, courier);
-    }
-
-    redPlace(ahead) {
-      const reds = this.session.redSignals();
-      for (const [signalId, tiles] of this.traffic.signalTiles) {
-        if (reds.has(signalId) || !ahead.some((index) => tiles.has(index))) continue;
-        this.session.hurdleAdd({ type: "red", signalId, tiles: [...tiles], duration: HURDLES.red.duration });
-        this.wait.red = HURDLES.red.cooldown;
-        return true;
-      }
-      return false;
-    }
-
-    // closes the full width of a straight road on the predicted route
-    roadBlockPlace(ahead, courier) {
-      const model = this.model;
-      const { delivery } = model;
-      for (const index of ahead.slice(1)) {
-        const x = index % model.width;
-        const y = (index - x) / model.width;
-        if (model.code(x, y) === "=" || Math.hypot(x - delivery.x, y - delivery.y) < 5 || Math.hypot(x + 0.5 - courier.x, y + 0.5 - courier.y) < MIN_DISTANCE) continue;
-        const shape = model.roadShape(x, y);
-        if (shape === "cross") continue;
-        const size = model.bandSize[index];
-        const first = (shape === "x" ? y : x) - model.bandPosition[index];
-        const tiles = [];
-        for (let step = 0; step < size; step += 1) {
-          const [tx, ty] = shape === "x" ? [x, first + step] : [first + step, y];
-          if (model.isSurface(tx, ty)) tiles.push(model.index(tx, ty));
+      if (this.think > 0 || session.hurdles.length >= ACTIVE_LIMIT) return;
+      this.think = THINK_MIN + this.random() * THINK_SPREAD;
+      const tile = courier.tile;
+      const path = CityMap.fieldPath(this.model, courier.field, tile.x, tile.y, 40);
+      // the first pick that fits, then the others in order
+      let roll = this.random();
+      const first = Math.max(0, PICKS.findIndex(([, weight]) => (roll -= weight) < 0));
+      const order = [...PICKS.slice(first), ...PICKS.slice(0, first)].map(([type]) => type);
+      for (const type of order) {
+        const range = type === "barrier" ? path.slice(3, 6) : type === "gate" ? path.slice(5, 30) : path.slice(6, 18);
+        for (const [x, y] of range) {
+          if (!this.deck.check(type, x, y, tile).reason) {
+            this.deck.place(type, x, y, tile);
+            return;
+          }
         }
-        if (!tiles.length) continue;
-        // the barrier stands across the road: along y for a road along x
-        this.session.hurdleAdd({ type: "roadblock", tiles, axis: shape === "x" ? "y" : "x", duration: HURDLES.roadblock.duration });
-        this.wait.roadblock = HURDLES.roadblock.cooldown;
-        return true;
       }
-      return false;
     }
   }
 

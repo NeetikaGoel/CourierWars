@@ -16,7 +16,13 @@
     </label>
     <button type="button" id="restartButton" class="play-only" title="Start this run again (R)">Restart</button>
     <button type="button" id="autoButton" class="play-only" title="Let the courier drive itself (P)">Autopilot</button>
-    <label class="toggle play-only" title="A bot plays the saboteur: red lights and road blocks on your route"><input type="checkbox" id="saboteurToggle" checked> Saboteur bot</label>
+    <label class="toggle play-only" title="Who plays the saboteur">Saboteur
+      <select id="saboteurMode">
+        <option value="bot">Bot</option>
+        <option value="player">2nd player (mouse)</option>
+        <option value="off">Off</option>
+      </select>
+    </label>
     <button type="button" id="nightButton" title="Day or night (N)">Night</button>
     <label class="toggle"><input type="checkbox" id="trafficToggle" checked> Traffic</label>
     <label class="toggle view-only"><input type="checkbox" id="featuresToggle" checked> Game routes</label>
@@ -59,7 +65,6 @@
       <div class="hud-mode" id="hudMode">Manual</div>
     </div>
     <div class="hud-distance" id="hudDistance"></div>
-    <div class="hud-indicator" id="hudIndicator"></div>
     <div class="hud-hint" id="hudHint"></div>
   </section>
   <div class="hud-abilities play-only">
@@ -70,15 +75,21 @@
 
   <aside class="panel controls play-only" id="controls">
     <h2>Controls</h2>
+    <div class="key-compass" aria-hidden="true"><span class="k-up">↑</span><span class="k-left">←</span><span class="k-right">→</span><span class="k-down">↓</span></div>
     <dl>
-      <dt>↑</dt><dd>Accelerate</dd>
-      <dt>↓</dt><dd>Brake · hold when stopped to turn around</dd>
-      <dt>← →</dt><dd>Change lane, or indicate and turn at the next junction (press again to cancel)</dd>
+      <dt>Arrows</dt><dd>Ride that way along the road (the arrows on the road show which key is which). Press early to turn at the next junction; the opposite key turns around</dd>
+      <dt>Space</dt><dd>Brake</dd>
       <dt>Q W E</dt><dd>Boost · Shield · Reveal route</dd>
-      <dt>P</dt><dd>Autopilot on / off</dd>
-      <dt>R · N</dt><dd>Restart · Day / night</dd>
+      <dt>P · R · N</dt><dd>Autopilot · Restart · Day / night</dd>
     </dl>
-    <p>Keep to your lane and wait behind cars. Running a red light costs a life. Road blocks turn you back. Follow the red arrow and the minimap pin to the delivery.</p>
+    <p>You stop by yourself at red lights and closed roads. Press on to run a red light (−1 life, the Shield saves it). Follow the red arrow and beacon to the delivery.</p>
+  </aside>
+
+  <aside class="panel saboteur play-only" id="saboteurPanel">
+    <h2>Saboteur <span id="saboteurWho">bot</span></h2>
+    <div class="energy"><span id="energyFill"></span><b id="energyText">80</b></div>
+    <div class="cards" id="cards"></div>
+    <p id="saboteurHint">Pick a hurdle, then click a road on the map or the minimap. Right-click cancels.</p>
   </aside>
 
   <div class="countdown" id="countdown">3</div>
@@ -90,7 +101,7 @@
     <div class="end-buttons"><button type="button" id="againButton">Play again (R)</button><button type="button" id="nextButton">Next map (Enter)</button></div>
   </div>
 
-  <aside class="panel minimap" id="minimapPanel"><canvas id="minimap" title="Click to jump"></canvas></aside>
+  <aside class="panel minimap" id="minimapPanel"><canvas id="minimap"></canvas></aside>
   <div class="panel tooltip" id="tooltip"></div>
   <div class="panel loading" id="loading">Loading city assets…</div>
 
@@ -101,7 +112,8 @@
   <script src="js/GroundPainter.js"></script>
   <script src="js/TrafficSimulation.js"></script>
   <script src="js/GameSession.js"></script>
-  <script src="js/CourierDriver.js"></script>
+  <script src="js/Hurdles.js"></script>
+  <script src="js/TileCourier.js"></script>
   <script src="js/SaboteurBot.js"></script>
   <script src="js/CityRenderer.js"></script>
   <script src="js/main.js"></script>

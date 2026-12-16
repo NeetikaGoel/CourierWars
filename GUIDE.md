@@ -54,7 +54,7 @@ A standalone isometric city with hand-made SVG assets. It is a playable courier 
 
 | Document | What is in it |
 | --- | --- |
-| [README.md](courier-war-city-map/README.md) | Screenshots, the five maps, the courier, how to open it, controls, where the maps come from, how to change assets, merge plan |
+| [README.md](courier-war-city-map/README.md) | Screenshots, the three versions (branches), controls for courier and saboteur, the five maps, where the maps come from, how to change it, merge plan |
 | [index.html](courier-war-city-map/index.html), [assets.html](courier-war-city-map/assets.html) | The map viewer and the asset gallery (open directly in a browser) |
 
 ## Prototype (courier-war-poc)
