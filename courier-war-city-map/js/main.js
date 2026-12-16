@@ -2,7 +2,8 @@
 // mouse, keyboard and the toolbar. URL options (handy for screenshots):
 //   ?seed=20260531  map to show        &night=1      start at night
 //   &tile=48,48     centre on a tile   &zoom=1.2     zoom level
-//   &traffic=0 &routes=0 &grid=1 &ui=0 (hide the panels)
+//   &traffic=0 &routes=0 &grid=1 &route=0 (courier route) &follow=1 (follow the courier)
+//   &ui=0 (hide the panels)
 (function (CityMap) {
   "use strict";
 
@@ -15,7 +16,7 @@
   const minimap = element("minimap");
   const mapSelect = element("mapSelect");
 
-  const viewer = { ready: null, renderer: null, model: null, decorator: null, traffic: null, framesDrawn: 0 };
+  const viewer = { ready: null, renderer: null, model: null, decorator: null, traffic: null, courier: null, framesDrawn: 0 };
   window.cityViewer = viewer;
 
   function fail(message) {
@@ -40,7 +41,7 @@
   for (const map of window.CityMapData) {
     const option = document.createElement("option");
     option.value = String(map.seed);
-    option.textContent = `Seed ${map.seed}`;
+    option.textContent = `${map.label || "Map"} · seed ${map.seed}`;
     mapSelect.appendChild(option);
   }
 
@@ -50,21 +51,25 @@
     const model = new CityMap.CityMapModel(data);
     const decorator = new CityMap.CityDecorator(model).build();
     const traffic = new CityMap.TrafficSimulation(model);
-    Object.assign(viewer, { model, decorator, traffic });
-    renderer.mapSet(model, decorator, traffic);
+    const courier = new CityMap.CourierRunner(model);
+    Object.assign(viewer, { model, decorator, traffic, courier });
+    renderer.mapSet(model, decorator, traffic, courier);
   }
 
   function optionsApply() {
     document.body.classList.toggle("night", renderer.options.night);
     element("nightButton").classList.toggle("active", renderer.options.night);
     element("nightButton").textContent = renderer.options.night ? "Day" : "Night";
+    element("followButton").classList.toggle("active", renderer.options.follow);
   }
 
   function statsRender(fps) {
-    const { model, decorator, traffic } = viewer;
+    const { model, decorator, traffic, courier } = viewer;
+    const courierAt = courier.placement();
     const visibleCars = traffic.cars.filter((car) => car.alpha > 0.01).length;
     stats.innerHTML =
-      `<strong>Seed ${model.seed}</strong> · ${model.width} × ${model.height} tiles<br>` +
+      `<strong>${model.label}</strong> · seed ${model.seed}<br>` +
+      `Courier route: ${courier.length} tiles` + (courierAt ? ` · ${courierAt.tilesLeft} to go` : "") + `<br>` +
       `${decorator.counts.buildings.toLocaleString()} buildings · ${decorator.counts.trees.toLocaleString()} trees<br>` +
       `${decorator.counts.lamps} street lamps · ${model.signalList.length} traffic lights<br>` +
       `${renderer.options.traffic ? visibleCars : 0} vehicles · ${fps} fps`;
@@ -83,6 +88,7 @@
     lastTime = now;
     const time = (now - clockStart) / 1000;
     if (renderer.options.traffic) viewer.traffic.update(delta, time);
+    viewer.courier.update(delta);
     renderer.frame(time);
     renderer.minimapDraw(minimap);
     viewer.framesDrawn += 1;
@@ -106,6 +112,10 @@
   });
   canvas.addEventListener("pointermove", (event) => {
     if (drag) {
+      if (renderer.options.follow && (event.clientX !== drag.x || event.clientY !== drag.y)) {
+        renderer.options.follow = false;
+        optionsApply();
+      }
       renderer.panBy(event.clientX - drag.x, event.clientY - drag.y);
       drag = { x: event.clientX, y: event.clientY };
       tooltip.style.display = "none";
@@ -173,6 +183,12 @@
   element("fitButton").addEventListener("click", () => renderer.fit());
   element("startButton").addEventListener("click", () => goTo(viewer.model.start));
   element("deliveryButton").addEventListener("click", () => goTo(viewer.model.delivery));
+  element("followButton").addEventListener("click", () => {
+    renderer.options.follow = !renderer.options.follow;
+    if (renderer.options.follow) renderer.camera.zoom = Math.max(renderer.camera.zoom, 1.3);
+    optionsApply();
+  });
+  element("routeToggle").addEventListener("change", (event) => (renderer.options.route = event.target.checked));
   element("nightButton").addEventListener("click", () => {
     renderer.options.night = !renderer.options.night;
     optionsApply();
@@ -191,6 +207,7 @@
     else if (key === "-" || key === "_") zoomCentre(1 / 1.25);
     else if (key === "f") renderer.fit();
     else if (key === "n") element("nightButton").click();
+    else if (key === "c") element("followButton").click();
     else if (key === "s" && event.shiftKey) goTo(viewer.model.start);
     else if (key === "d" && event.shiftKey) goTo(viewer.model.delivery);
     else held.add(key);
@@ -218,11 +235,16 @@
       renderer.options.traffic = parameters.get("traffic") !== "0";
       renderer.options.features = parameters.get("routes") !== "0";
       renderer.options.grid = parameters.get("grid") === "1";
+      renderer.options.route = parameters.get("route") !== "0";
+      renderer.options.follow = parameters.get("follow") === "1";
+      element("routeToggle").checked = renderer.options.route;
+      if (renderer.options.follow) renderer.camera.zoom = Number(parameters.get("zoom")) || 1.6;
       element("trafficToggle").checked = renderer.options.traffic;
       element("featuresToggle").checked = renderer.options.features;
       element("gridToggle").checked = renderer.options.grid;
       if (parameters.get("tile")) {
-        const [x, y] = parameters.get("tile").split(",").map(Number);
+        const named = { downtown: viewer.model.downtown, start: viewer.model.start, delivery: viewer.model.delivery }[parameters.get("tile")];
+        const [x, y] = named ? [named.x, named.y] : parameters.get("tile").split(",").map(Number);
         renderer.centreOnTile(x + 0.5, y + 0.5, Number(parameters.get("zoom")) || 1.2);
       } else if (parameters.get("zoom")) {
         renderer.camera.zoom = Number(parameters.get("zoom"));

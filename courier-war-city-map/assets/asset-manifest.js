@@ -818,6 +818,50 @@ window.CityAssetManifest = {
       "nightFile": "vehicles/van-courier-ny-night.svg"
     },
     {
+      "name": "courier-px",
+      "category": "courier",
+      "label": "Courier on a scooter (px)",
+      "file": "courier/courier-px.svg",
+      "width": 80,
+      "height": 80,
+      "anchorX": 40,
+      "anchorY": 56,
+      "nightFile": "courier/courier-px-night.svg"
+    },
+    {
+      "name": "courier-nx",
+      "category": "courier",
+      "label": "Courier on a scooter (nx)",
+      "file": "courier/courier-nx.svg",
+      "width": 80,
+      "height": 80,
+      "anchorX": 40,
+      "anchorY": 56,
+      "nightFile": "courier/courier-nx-night.svg"
+    },
+    {
+      "name": "courier-py",
+      "category": "courier",
+      "label": "Courier on a scooter (py)",
+      "file": "courier/courier-py.svg",
+      "width": 80,
+      "height": 80,
+      "anchorX": 40,
+      "anchorY": 56,
+      "nightFile": "courier/courier-py-night.svg"
+    },
+    {
+      "name": "courier-ny",
+      "category": "courier",
+      "label": "Courier on a scooter (ny)",
+      "file": "courier/courier-ny.svg",
+      "width": 80,
+      "height": 80,
+      "anchorX": 40,
+      "anchorY": 56,
+      "nightFile": "courier/courier-ny-night.svg"
+    },
+    {
       "name": "marker-start",
       "category": "markers",
       "label": "Courier start (depot flag)",

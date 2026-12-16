@@ -1,20 +1,20 @@
 <?php
 declare(strict_types=1);
 
-// Exports city maps from the game's own backend generator into maps/city-maps.js, a compact
-// file the viewer loads with a plain <script> tag (so index.html also works when opened directly).
+// Exports city maps into maps/city-maps.js, a compact file the viewer loads with a plain
+// <script> tag (so index.html also works when opened directly).
 //
 // Run from the repository root:
-//   php courier-war-city-map/tools/export-maps.php                 default seeds
-//   php courier-war-city-map/tools/export-maps.php 20260531 12345  your own seeds
+//   php courier-war-city-map/tools/export-maps.php                     the five default maps
+//   php courier-war-city-map/tools/export-maps.php 12345 777:river     your own seeds (seed or seed:plan)
 //
-// The layout (roads, parks, water, bridges, tunnels, shortcuts, signals, start, delivery) is
-// exactly what the game generates for that seed, so a map that looks good here can be used in
-// the game without changing the rules.
+// Plans: grid, central-park, lake, ring, river (default: chosen from the seed). The maps come from
+// PreviewCityMapBuilder: the game's generator classes with a city plan, a connectivity pass and
+// far-apart start / delivery, and each one passes the game's own CityMapValidator.
 
-require_once __DIR__ . '/../../courier-war-game/backend/map/generation/CityMapGenerationBuilder.php';
+require_once __DIR__ . '/PreviewCityMapBuilder.php';
 
-const DEFAULT_SEEDS = [20260531, 20261216, 880001];
+const DEFAULT_MAPS = ['20260531:grid', '20261216:central-park', '880001:lake', '31415:ring', '77777:river'];
 const OUTPUT_FILE = __DIR__ . '/../maps/city-maps.js';
 
 // one character per tile; the viewer decodes it with the same table (CityMapModel.js)
@@ -48,9 +48,9 @@ function tileCodeGet(array $tile): string
     };
 }
 
-function mapExport(int $seed): array
+function mapExport(int $seed, string $plan): array
 {
-    $map = (new CityMapGenerationBuilder())->cityMapGenerate($seed);
+    $map = (new PreviewCityMapBuilder())->cityMapGenerate($seed, $plan);
     $rows = [];
     $tunnelEntrances = [];
     $bridgeEntrances = [];
@@ -96,6 +96,11 @@ function mapExport(int $seed): array
         'width' => $map['widthTiles'],
         'height' => $map['heightTiles'],
         'valid' => $map['validation']['valid'] ?? null,
+        'warnings' => count($map['validation']['warningList'] ?? []),
+        'plan' => $map['preview']['plan'],
+        'label' => $map['preview']['label'],
+        'downtown' => $map['preview']['downtown'],
+        'routeLength' => $map['preview']['routeLength'],
         'rows' => $rows,
         'zones' => $zones,
         'signals' => $signals,
@@ -107,13 +112,22 @@ function mapExport(int $seed): array
     ];
 }
 
-$seeds = array_slice($argv, 1);
-$seeds = $seeds === [] ? DEFAULT_SEEDS : array_map('intval', $seeds);
+$requests = array_slice($argv, 1);
+$requests = $requests === [] ? DEFAULT_MAPS : $requests;
 
 $maps = [];
-foreach ($seeds as $seed) {
-    $maps[] = mapExport($seed);
-    echo 'exported seed ' . $seed . PHP_EOL;
+foreach ($requests as $request) {
+    [$seedText, $plan] = array_pad(explode(':', $request, 2), 2, null);
+    $seed = (int)$seedText;
+    $plan = $plan ?? PreviewCityPlan::fromSeed($seed);
+    if (!isset(PreviewCityPlan::LABELS[$plan])) {
+        fwrite(STDERR, "unknown plan '$plan'; use one of: " . implode(', ', array_keys(PreviewCityPlan::LABELS)) . PHP_EOL);
+        exit(1);
+    }
+    $map = mapExport($seed, $plan);
+    $maps[] = $map;
+    printf("exported seed %d (%s): start %s, delivery %s, walking route %d tiles, %d warnings%s", $seed, $plan,
+        json_encode($map['start']), json_encode($map['delivery']), $map['routeLength'], $map['warnings'], PHP_EOL);
 }
 
 $json = json_encode($maps, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);

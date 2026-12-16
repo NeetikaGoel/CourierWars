@@ -12,6 +12,7 @@
   const MINIMAP_SCALE = 1.25;
   const OVERVIEW_ZOOM = 0.45;
   const OVERVIEW_SCALE = 0.5;
+  const COURIER_SCALE = 1.6;
 
   function world(x, y) {
     return [(x - y) * HALF_WIDTH, (x + y) * HALF_HEIGHT];
@@ -40,11 +41,15 @@
             new Promise((resolve, reject) => {
               const image = new Image();
               image.onload = () => {
-                const canvas = document.createElement("canvas");
-                canvas.width = asset.width * RASTER_SCALE;
-                canvas.height = asset.height * RASTER_SCALE;
-                canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-                target.set(asset.name, { canvas, width: asset.width, height: asset.height, anchorX: asset.anchorX, anchorY: asset.anchorY });
+                // a sharp copy for zooming in and a small one that is cheaper to draw zoomed out
+                const raster = (scale) => {
+                  const canvas = document.createElement("canvas");
+                  canvas.width = asset.width * scale;
+                  canvas.height = asset.height * scale;
+                  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+                  return canvas;
+                };
+                target.set(asset.name, { canvas: raster(RASTER_SCALE), small: raster(1), width: asset.width, height: asset.height, anchorX: asset.anchorX, anchorY: asset.anchorY });
                 done += 1;
                 if (onProgress) onProgress(done, jobs.length);
                 resolve();
@@ -69,7 +74,7 @@
       this.context = canvas.getContext("2d");
       this.sprites = sprites;
       this.camera = { x: 0, y: 1536, zoom: 0.25 };
-      this.options = { night: false, traffic: true, features: true, grid: false };
+      this.options = { night: false, traffic: true, features: true, grid: false, route: true, follow: false };
       this.chunks = new Map();
       this.chunkPixels = 0;
       this.hover = null;
@@ -77,10 +82,11 @@
       this.resize();
     }
 
-    mapSet(model, decorator, traffic) {
+    mapSet(model, decorator, traffic, courier) {
       this.model = model;
       this.decorator = decorator;
       this.traffic = traffic;
+      this.courier = courier;
       this.painter = new CityMap.GroundPainter(model, decorator);
       this.chunks.clear();
       this.chunkPixels = 0;
@@ -359,25 +365,38 @@
       context.fillStyle = sky;
       context.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
+      const courierAt = this.courier ? this.courier.placement() : null;
+      if (this.options.follow && courierAt) {
+        [this.camera.x, this.camera.y] = world(courierAt.x, courierAt.y);
+      }
+
       context.setTransform(zoom * ratio, 0, 0, zoom * ratio, (this.viewWidth / 2 - this.camera.x * zoom) * ratio, (this.viewHeight / 2 - this.camera.y * zoom) * ratio);
       context.imageSmoothingEnabled = true;
       const view = this.viewRect();
 
-      const cars = this.options.traffic && this.traffic ? this.carsCollect(view) : [];
+      const cars = this.carsCollect(view, courierAt);
 
       if (zoom * ratio <= OVERVIEW_ZOOM) {
         // zoomed out: one cached picture of the still city, cars drawn on top (too small to hide)
         const overview = this.overviewGet();
         context.drawImage(overview.canvas, overview.left, overview.top, overview.canvas.width / OVERVIEW_SCALE, overview.canvas.height / OVERVIEW_SCALE);
+        this.courierGroundDraw(courierAt, time);
         for (const entry of cars) {
           context.globalAlpha = entry.car.alpha;
-          this.spriteDraw(this.sprites.get(entry.sprite, night), entry.wx, entry.wy, 1);
+          this.spriteDraw(this.sprites.get(entry.sprite, night), entry.wx, entry.wy, entry.scale);
         }
         context.globalAlpha = 1;
         if (night) this.nightLightsDraw(view, cars, time, false);
       } else {
-        this.sceneDraw(view, cars, time);
+        this.sceneDraw(view, cars, time, 0, courierAt);
         if (night) this.nightLightsDraw(view, cars, time, true);
+        // the courier again, see-through, so it shows when buildings or a tunnel hide it
+        const courierEntry = cars.find((entry) => entry.car.lane === null);
+        if (courierEntry) {
+          context.globalAlpha = 0.5;
+          this.spriteDraw(this.sprites.get(courierEntry.sprite, night), courierEntry.wx, courierEntry.wy, courierEntry.scale);
+          context.globalAlpha = 1;
+        }
       }
 
       if (this.hover) {
@@ -386,10 +405,87 @@
         context.lineWidth = 2 / zoom;
         context.stroke();
       }
+
+      this.labelsDraw(courierAt, time);
+    }
+
+    // the courier's route (dashed) and a pulsing ring under the courier, drawn on the ground
+    courierGroundDraw(courierAt, time) {
+      if (!this.courier || !courierAt) return;
+      const context = this.context;
+      const zoom = this.camera.zoom;
+      if (this.options.route && this.courier.route.length > 1) {
+        context.beginPath();
+        this.courier.route.forEach((tile, index) => {
+          const [wx, wy] = world(tile.x + 0.5, tile.y + 0.5);
+          if (index === 0) context.moveTo(wx, wy);
+          else context.lineTo(wx, wy);
+        });
+        context.lineJoin = "round";
+        context.lineCap = "round";
+        context.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        context.lineWidth = 7 / zoom;
+        context.stroke();
+        context.setLineDash([12 / zoom, 9 / zoom]);
+        context.lineDashOffset = (-time * 30) / zoom;
+        context.strokeStyle = "#f07c2a";
+        context.lineWidth = 4 / zoom;
+        context.stroke();
+        context.setLineDash([]);
+      }
+      const [wx, wy] = world(courierAt.x, courierAt.y);
+      const pulse = (time * 1.6) % 1;
+      context.beginPath();
+      context.ellipse(wx, wy, 14 + pulse * 26, (14 + pulse * 26) / 2, 0, 0, Math.PI * 2);
+      context.strokeStyle = `rgba(240, 124, 42, ${1 - pulse})`;
+      context.lineWidth = Math.max(2, 3 / zoom);
+      context.stroke();
+      context.beginPath();
+      context.ellipse(wx, wy, 13, 6.5, 0, 0, Math.PI * 2);
+      context.fillStyle = "rgba(245, 197, 24, 0.55)";
+      context.fill();
+    }
+
+    // name tags that keep the same size at every zoom: courier, start, delivery
+    labelsDraw(courierAt, time) {
+      const context = this.context;
+      const ratio = this.pixelRatio;
+      const zoom = this.camera.zoom;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const toScreen = (x, y, lift) => {
+        const [wx, wy] = world(x, y);
+        return [(wx - this.camera.x) * zoom + this.viewWidth / 2, (wy - this.camera.y) * zoom + this.viewHeight / 2 - lift];
+      };
+      const tag = (text, [sx, sy], background, bob = 0) => {
+        if (sx < -80 || sx > this.viewWidth + 80 || sy < -40 || sy > this.viewHeight + 60) return;
+        const y = sy - bob;
+        context.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+        const width = context.measureText(text).width + 16;
+        context.fillStyle = background;
+        context.strokeStyle = "#ffffff";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.roundRect(sx - width / 2, y - 30, width, 21, 10.5);
+        context.fill();
+        context.stroke();
+        context.beginPath();
+        context.moveTo(sx - 6, y - 10);
+        context.lineTo(sx + 6, y - 10);
+        context.lineTo(sx, y - 2);
+        context.closePath();
+        context.fill();
+        context.fillStyle = "#ffffff";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(text, sx, y - 19.5);
+      };
+      tag("START", toScreen(this.model.start.x + 0.5, this.model.start.y + 0.5, 58 * zoom), "#1e9e57");
+      tag("DELIVERY", toScreen(this.model.delivery.x + 0.5, this.model.delivery.y + 0.5, 64 * zoom), "#d63031");
+      if (courierAt) tag("COURIER", toScreen(courierAt.x, courierAt.y, 30 * COURIER_SCALE * zoom), "#f07c2a", Math.abs(Math.sin(time * 3)) * 4);
     }
 
     // ground, overlays and standing sprites for one view; used for the live frame and the overview
-    sceneDraw(view, cars, time, forcedScale) {
+    sceneDraw(view, cars, time, forcedScale, courierAt) {
       const context = this.context;
       this.slabDraw();
       this.groundDraw(view, forcedScale);
@@ -435,6 +531,7 @@
         context.fillStyle = "rgba(255, 255, 255, 0.28)";
         context.fill();
       }
+      if (!forcedScale) this.courierGroundDraw(courierAt, time);
       this.objectsDraw(view, cars, time);
     }
 
@@ -467,22 +564,28 @@
       return this.overview;
     }
 
-    carsCollect(view) {
+    carsCollect(view, courierAt) {
       const list = [];
-      for (const car of this.traffic.cars) {
+      if (courierAt) {
+        const [wx, wy] = world(courierAt.x, courierAt.y);
+        const onBridge = this.model.code(Math.floor(courierAt.x), Math.floor(courierAt.y)) === "=";
+        list.push({ car: { alpha: 1, lane: null }, key: courierAt.x + courierAt.y + 0.01, wx, wy: wy - (onBridge ? CityMap.GroundPainter.BRIDGE_LIFT : 0), sprite: courierAt.sprite, scale: COURIER_SCALE });
+      }
+      for (const car of this.options.traffic && this.traffic ? this.traffic.cars : []) {
         if (car.alpha <= 0.01) continue;
         const placement = this.traffic.carPlacement(car);
         const [wx, wy] = world(placement.x, placement.y);
         if (wx < view.left - 40 || wx > view.right + 40 || wy < view.top - 40 || wy > view.bottom + 40) continue;
         const onBridge = this.model.code(Math.floor(placement.x), Math.floor(placement.y)) === "=";
-        list.push({ car, key: placement.x + placement.y, wx, wy: wy - (onBridge ? CityMap.GroundPainter.BRIDGE_LIFT : 0), sprite: placement.sprite });
+        list.push({ car, key: placement.x + placement.y, wx, wy: wy - (onBridge ? CityMap.GroundPainter.BRIDGE_LIFT : 0), sprite: placement.sprite, scale: 1 });
       }
       list.sort((a, b) => a.key - b.key);
       return list;
     }
 
     spriteDraw(sprite, wx, wy, scale) {
-      this.context.drawImage(sprite.canvas, wx - sprite.anchorX * scale, wy - sprite.anchorY * scale, sprite.width * scale, sprite.height * scale);
+      const image = this.camera.zoom * this.pixelRatio * scale <= 1 ? sprite.small : sprite.canvas;
+      this.context.drawImage(image, wx - sprite.anchorX * scale, wy - sprite.anchorY * scale, sprite.width * scale, sprite.height * scale);
     }
 
     objectsDraw(view, cars, time) {
@@ -491,7 +594,7 @@
       let carIndex = 0;
       const carDraw = (entry) => {
         context.globalAlpha = entry.car.alpha;
-        this.spriteDraw(this.sprites.get(entry.sprite, night), entry.wx, entry.wy, 1);
+        this.spriteDraw(this.sprites.get(entry.sprite, night), entry.wx, entry.wy, entry.scale);
         context.globalAlpha = 1;
       };
       for (const object of this.decorator.objects) {
@@ -516,6 +619,7 @@
       }
       for (const entry of cars) {
         const lane = entry.car.lane;
+        if (!lane) continue;
         const step = 0.55 * lane.dir;
         const [ax, ay] = lane.axis === "x" ? [step, 0] : [0, step];
         const offsetX = (ax - ay) * HALF_WIDTH;
@@ -565,7 +669,10 @@
       context.strokeStyle = this.options.night ? "#ffd56e" : "#d64541";
       context.lineWidth = 1.5;
       context.strokeRect(left, top, right - left, bottom - top);
-      for (const [point, colour] of [[this.model.start, "#2ecc71"], [this.model.delivery, "#e74c3c"]]) {
+      const courierAt = this.courier ? this.courier.placement() : null;
+      const dots = [[this.model.start, "#2ecc71"], [this.model.delivery, "#e74c3c"]];
+      if (courierAt) dots.push([{ x: courierAt.x - 0.5, y: courierAt.y - 0.5 }, "#f07c2a"]);
+      for (const [point, colour] of dots) {
         const [mx, my] = toMinimap(...world(point.x + 0.5, point.y + 0.5));
         context.fillStyle = colour;
         context.beginPath();

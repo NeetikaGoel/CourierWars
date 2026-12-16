@@ -715,6 +715,46 @@ for (const [vehicleName, spec] of Object.entries(VEHICLES)) {
   }
 }
 
+// --- the courier: a rider on a delivery scooter, four directions ---
+
+function courierDraw(s, direction) {
+  const [axis, sign] = DIRECTIONS[direction];
+  const toBox = (aFrom, aTo, bFrom, bTo) => (axis === "x" ? [aFrom, bFrom, aTo, bTo] : [bFrom, aFrom, bTo, aTo]);
+  const at = (a, b) => (axis === "x" ? [a, b] : [b, a]);
+  const front = sign > 0 ? 0.74 : 0.26;
+  const rear = sign > 0 ? 0.26 : 0.74;
+  const parts = [
+    // [position along the scooter, draw function]; drawn far to near (ascending position)
+    [front, () => {
+      s.box(...toBox(Math.min(front, 0.5), Math.max(front, 0.5), 0.45, 0.55), 1.5, 5, "#2b2f36");
+      s.line([...at(front - sign * 0.04, 0.5), 5], [...at(front - sign * 0.02, 0.5), 14], s.color("#3d434b"), 1.4);
+      s.line([...at(front - sign * 0.02, 0.4), 14], [...at(front - sign * 0.02, 0.6), 14], s.color("#3d434b"), 1.4);
+      s.ball(...at(front, 0.5), 6, 1.6, sign > 0 ? "#fff6c8" : "#e03131");
+    }],
+    [0.5, () => {
+      s.box(...toBox(0.43, 0.57, 0.42, 0.58), 4, 8, "#24364f");
+      s.box(...toBox(0.42, 0.58, 0.43, 0.57), 8, 18, "#f5c518", { top: "#ffd84d" });
+      s.ball(...at(0.5, 0.5), 21.5, 4.2, s.color("#f1c7a0"));
+      s.ball(...at(0.5, 0.5), 23, 4.4, s.color("#d63031"));
+      s.ball(...at(0.5 - sign * 0.03, 0.5), 24.5, 1.7, s.color("#ff8a8a"));
+    }],
+    [rear, () => {
+      s.box(...toBox(Math.min(rear, 0.42), Math.max(rear, 0.42), 0.38, 0.62), 5, 12, "#f07c2a", { top: "#ff9a4d" });
+      const z = 8;
+      if (axis === "x") s.polygon([[Math.min(rear, 0.42), 0.62, z], [Math.max(rear, 0.42), 0.62, z], [Math.max(rear, 0.42), 0.62, z + 1.6], [Math.min(rear, 0.42), 0.62, z + 1.6]], s.color("#ffffff"));
+      else s.polygon([[0.62, Math.max(rear, 0.42), z], [0.62, Math.min(rear, 0.42), z], [0.62, Math.min(rear, 0.42), z + 1.6], [0.62, Math.max(rear, 0.42), z + 1.6]], s.color("#ffffff"));
+    }],
+  ];
+  s.groundShadow(...toBox(0.22, 0.78, 0.4, 0.62), 0.04);
+  s.disc(...at(0.3, 0.5), 0, 0.09, s.color("#1b1d21"));
+  s.disc(...at(0.7, 0.5), 0, 0.09, s.color("#1b1d21"));
+  for (const [, draw] of parts.sort((a, b) => a[0] - b[0])) draw();
+}
+
+for (const direction of Object.keys(DIRECTIONS)) {
+  assetDefine(`courier-${direction}`, "courier", `Courier on a scooter (${direction})`, { height: 32, pad: 8 }, (s) => courierDraw(s, direction));
+}
+
 // --- game markers ---
 
 assetDefine("marker-start", "markers", "Courier start (depot flag)", { height: 60 }, (s) => {

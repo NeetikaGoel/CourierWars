@@ -20,15 +20,16 @@ const PAGE = pathToFileURL(join(ROOT, "index.html")).href;
 const channel = process.env.CW_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chrome");
 
 const SHOTS = [
-  { file: "01-whole-city-day.jpg", query: "" },
-  { file: "02-downtown-day.jpg", query: "tile=46,46&zoom=1.1&ui=0" },
-  { file: "03-residential-and-park.jpg", query: "tile=14,84&zoom=1.25&ui=0" },
-  { file: "04-lake-and-bridge.jpg", query: "tile=55,55&zoom=1.6&ui=0" },
-  { file: "05-whole-city-night.jpg", query: "night=1" },
-  { file: "06-downtown-night.jpg", query: "tile=46,46&zoom=1.1&night=1&ui=0" },
-  { file: "07-start-street-level.jpg", query: "tile=15,15&zoom=2.2&ui=0" },
-  { file: "08-industrial-and-routes.jpg", query: "tile=80,80&zoom=1.15&ui=0" },
-  { file: "10-another-seed.jpg", query: "seed=880001" },
+  { file: "01-grid-city.jpg", query: "seed=20260531" },
+  { file: "02-central-park.jpg", query: "seed=20261216" },
+  { file: "03-lake-city.jpg", query: "seed=880001" },
+  { file: "04-ring-road.jpg", query: "seed=31415" },
+  { file: "05-river-city.jpg", query: "seed=77777" },
+  { file: "06-courier-close-up.jpg", query: "seed=77777&follow=1&zoom=2&ui=0" },
+  { file: "07-central-park-downtown.jpg", query: "seed=20261216&tile=downtown&zoom=0.95&ui=0" },
+  { file: "08-lake-city-downtown.jpg", query: "seed=880001&tile=downtown&zoom=0.95&ui=0" },
+  { file: "09-ring-road-night.jpg", query: "seed=31415&night=1" },
+  { file: "11-start-street-level.jpg", query: "seed=20260531&tile=start&zoom=1.6&ui=0" },
 ];
 
 mkdirSync(OUTPUT, { recursive: true });
@@ -53,8 +54,8 @@ try {
   gallery.on("pageerror", (error) => errors.push(error.message));
   await gallery.goto(pathToFileURL(join(ROOT, "assets.html")).href);
   await gallery.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0), null, { timeout: 30000 });
-  await gallery.screenshot({ path: join(OUTPUT, "09-asset-gallery.jpg"), fullPage: true, type: "jpeg", quality: 85 });
-  console.log("saved 09-asset-gallery.jpg");
+  await gallery.screenshot({ path: join(OUTPUT, "10-asset-gallery.jpg"), fullPage: true, type: "jpeg", quality: 85 });
+  console.log("saved 10-asset-gallery.jpg");
 } finally {
   await browser.close();
 }

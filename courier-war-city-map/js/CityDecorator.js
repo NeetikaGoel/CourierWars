@@ -130,7 +130,7 @@
     buildingPlace(x, y, district, front) {
       const model = this.model;
       let table;
-      if (district === "downtown") table = model.centrality(x, y) > 0.78 ? BUILDINGS.downtownCore : BUILDINGS.downtownOuter;
+      if (district === "downtown") table = model.downtownDistance(x, y) < model.downtownRadius * 0.55 ? BUILDINGS.downtownCore : BUILDINGS.downtownOuter;
       else if (district === "midtown") table = front ? BUILDINGS.midtownFront : BUILDINGS.midtownInner;
       else if (district === "industrial") table = front ? BUILDINGS.industrialFront : BUILDINGS.industrialInner;
       else table = front ? BUILDINGS.residentialFront : BUILDINGS.residentialInner;
@@ -260,10 +260,13 @@
       for (let y = 0; y < model.height; y += 1) {
         for (let x = 0; x < model.width; x += 1) {
           if (model.code(x, y) !== "=") continue;
-          const axis = model.pathAxis(x, y, ["="]);
+          const axis = model.bridgeAxis(x, y);
           const base = x + y;
-          this.objectAdd(`bridge-rail-back-${axis}`, x + 0.5, y + 0.5, { kind: "rail", key: base + 0.55 });
-          this.objectAdd(`bridge-rail-front-${axis}`, x + 0.5, y + 0.5, { kind: "rail", key: base + 1.45 });
+          // rails only on the outer sides of a bridge that is several tiles wide
+          const backOpen = axis === "x" ? model.code(x, y - 1) !== "=" : model.code(x - 1, y) !== "=";
+          const frontOpen = axis === "x" ? model.code(x, y + 1) !== "=" : model.code(x + 1, y) !== "=";
+          if (backOpen) this.objectAdd(`bridge-rail-back-${axis}`, x + 0.5, y + 0.5, { kind: "rail", key: base + 0.55 });
+          if (frontOpen) this.objectAdd(`bridge-rail-front-${axis}`, x + 0.5, y + 0.5, { kind: "rail", key: base + 1.45 });
         }
       }
     }

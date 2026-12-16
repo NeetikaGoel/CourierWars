@@ -5,100 +5,108 @@ window.CityMapData = [
         "width": 96,
         "height": 96,
         "valid": true,
+        "warnings": 0,
+        "plan": "grid",
+        "label": "Grid city",
+        "downtown": [
+            52,
+            51
+        ],
+        "routeLength": 174,
         "rows": [
             "################################################################################################",
             "################################################################################################",
-            "#######DD########DD#########################DD######SSSSSSS###############DD########DD##########",
-            "#######DD########DD#########################DD######S####DD###############DD########DD##########",
-            "####DDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDDDDDDDDDDDAAA#S####DD##############AAA#LLLLLLLDDLLLLL#####",
-            "####DDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDDDDDDDDDDDAAADSDDDDDDDDDD###LLLLLLLAAALLppppppppppppL#####",
-            "#######DD########DD###AAA#########DDDDDDDDDDDDDDAAADSDDDDDDDDDD##########AAA#LppppppppppppL#####",
-            "#######DD########DD###AAA###################DD##AAA######DD##############AAA#LppppppppppppL#####",
-            "#######DDL#######DD###AAA###################DD##AAA######DD##############AAA#LppppppppppppL#####",
-            "#######DDL#######DD###AAA###################DD##AAA######DD##############AAA#LppppppppppppL#####",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD###########LLDDLLAAALL####DD##############AAA#LLLLLLLDDLLLLL#####",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD#############DD##AAA######DD#########L####AAA########DD##########",
-            "#######DDL#######DD###AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#####L####AAA########DD##########",
-            "#######DDL#######DD###AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD###DDDDDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "#######DDL#######DD###AAA###################DD##AAA######DD#######DDDDDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD#############DD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD#############DD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "#######DDL#######DD###AAA###################DD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "#######DDL#######DD###AAA############LLLLLLLDD##AAA######DD#########L####AAAD========D##########",
-            "#######DDL#######DD###AAA############LpppppppD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "#######DDL#######DD###AAA############LpppppppD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "#######DDL#######DD###AAA############LpppppppD##AAA######DD#########L####AAAL~~~~~~~~D##########",
-            "#######DD#LLLLLLLDD###AAA############LpppppppD##AAA######DD#######DDDDDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "#######DD########DD###AAA############LpppppppD##AAA#L####DD#######DDDDDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "#######DD########DD###AAA############LpppppppD##AAA#L####DD##############AAA########DD##########",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "#######DD########DD###AAA###############S###DD##AAA#L####DD##############AAA########DD##########",
-            "#######DD########DD###AAA###############S###DD##AAA#L####DD##############SAA########DD##########",
-            "#######DD########DD###AAA###############S###DD##AAA######DD##############SAA########DD##########",
-            "######################AAA###############S#######AAA######################SAA####################",
-            "######################AAA###############S#######AAA######################SAA####################",
-            "######################AAA###############S#######AAA######################SAA####################",
-            "######DD###########DD#AAA##############DS######DAAA##################DDSSSAA####################",
-            "######DD###########DD#AAA##############DS######DAAALLLLLLL###########DDD#AAA####################",
-            "######DD###########DD#AAA##############DS######DAAAppppppL########LLLDDDLAAAL###################",
-            "######DD###########SSSSSA##############DS######DAAAppppppL###########DDD#AAALLLLLLLLLLLLL#######",
-            "##DDDDDDDDDDDDDDDDDSDDAAADDDDDD########DD######DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD########DD######DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########TDDDDDDSDDDDDDAAAppppppDDDDDD###DDDDDDDAAADpppppppppppDDDDDDD#",
-            "######DD###LpppppppDD#AAA#########TDDTDDDSDDDDDDAAAppppppDDDDDD###DDDDDDDAAADpppppppppppDDDDDDD#",
-            "######DD###LpppppppDD#AAA#########U##U#DDS#####DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########U##T#DDS##L##DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########U##T#DDS##L##DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########U##T#DDS##L##DAAAppppppL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########U##TLDDSLLLLLDAAALLLLLLL###########DDD#AAALpppppppppppL#######",
-            "######DD###LpppppppDD#AAA#########U##T#DDS##L##DAAA##################DDD#AAALpppppppppppL#######",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAATSSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAASSSSSSSSAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "######DD#######L###DD#AAA#S#######DDDTDDDDDDDDDDAAA~~~~=~~~DDDD######DDD#AAA######LpppppppLDD###",
-            "######DD#######L###DD#AAA#S##########T#DD######DAAA~~~~=~~~L#########DDD#AAA######LpppppppLDD###",
-            "######DD#######L###DD#AAA#S##########T#DD######DAAA~~~~=~~~L#########DDD#AAALLLLLLLpppppppLDD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADSDDDD######T#DD######DAAA~~~~=~~~L#########DDD#AAA######LpppppppLDD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD######T#DD######DAAA========D#########DDD#AAA######LpppppppLDD###",
-            "######DD###########DD#AAA############T#DD######DAAA~~~~=~~~L######DDDDDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "######DD###########DD#AAA############L#DD######DAAA~~~~=~~~L######DDDTDDDAAADDDDDDDDDDDDDDDDDDD#",
-            "######DD###########DD#AAA############L#DD######DAAA~~~~=~~~L#########TTD#AAA###############DD###",
-            "######DD###########DD#AAA##############DD######DAAALLLLDLLLL#########TTD#AAA###############DD###",
-            "######DD###########DD#AAA##############DD######DAAA##################TTD#AAA###############DD###",
-            "######DD###########DD#AAA##############DD######DAAA##################TTD#AAA###############DD###",
-            "######DD###########DD#AAA##############DD######DAAA##################TTD#AAA###############DD###",
-            "######################AAA#######################AAA##################UU##AAA###############DD###",
-            "######################AAA#######################AAA##################UU##AAA###############DD###",
-            "######################AAA#######################AAA##################UU##AAA###############DD###",
-            "#############DDDD#####AAA##L##############DDD##LAAA##################TT#DAAA###############DD###",
-            "#############DDDD#####AAA##L##############DDD##LAAA##################TT#DAAA###############DD###",
-            "#############DDDD#####AAA##L##############DDD##LAAA##################DT#DAAA###############DD###",
-            "#############DDDD#####AAA##L##############DDD##LAAA##################DT#DAAA###############DD###",
-            "#############DDDD#####AAA##L##############DDD##LAAA###############DDDDTDDAAADDDDDDDDDDDDDDDDDDD#",
-            "#############DDDD#####AAA##L##############DDD##LAAALLLLLLLLLLL####DDDDTDDAAADDDDDDDDDDDDDDDDDDD#",
-            "#############DDDD#####AAA##L##############DDD##LAAA##################DD#DAAA###############DD###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAASSSSSSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "#############DDDD#####AAA##L########S#####SSSSSSSAA##################DD#DAAA###LppppppL####DD###",
-            "##LLLLLLLLLLLDDDD#####AAA###########S#####SDD##LAAA#######L##########DD#DAAA###LppppppL####DD###",
-            "#############DDDD#####AAA###########S#####SDD###AAA#######L##########DD#DAAA###LppppppL#LLLDDL##",
-            "#############DDDD#####AAA###########S#####SDD###AAA#######L##########DD#DAAA###LppppppL####DD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD###DDSDDDDDSDDDDDAAADDDDDDDDDDDD###DDDDDDDAAADDDDppppppDDDDDDDDD#",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD###DDDDDDDDSDDDDDAAADDDDDDDDDDDD###DDDDDDDAAADDDDppppppDDDDDDDDD#",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD###########SDD###AAA#######L##########DD#DAAA###LppppppL####DD###",
-            "##DDDppppppppDDDDDDDDDAAADDDDDD###########SDD###AAA#######L##########DD#DAAA###LppppppL####DD###",
-            "####LppppppppDDDD#####AAA#################DDD###AAA#######L##########DD#DAAA###LppppppL####DD###",
-            "####LppppppppDDDD#####AAA#################DDD###AAA#######L##########DD#DAAA###LppppppL####DD###",
-            "####LppppppppDDDD#####AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD######DD#DAAA###LppppppL####DD###",
-            "####LppppppppDDDD#####AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD######DD#DAAA###LppppppL####DD###",
-            "####LppppppppDDDD#####AAA#################DDD###AAA##################DD#DAAA###LLLLLLLL####DD###",
-            "####LppppppppDDDD#####AAA#################DDD###AAA##################DD#DAAA###############DD###",
-            "####LppppppppDDDD#####AAA#################DDD###AAA##################DD#DAAA###############DD###",
-            "####LLLLLTTTTTTTTUUUUUTAA#################DDD###AAA##################DD#DAAA###############DD###",
-            "#############DDDD#####AAA#################DDD###AAA##################DD#DAAA###############DD###",
+            "#######DD########DD#########################DD###########DD###############DD########DD##########",
+            "#######DDLLLLDLLLDD#########################DD###########DD###############DD########DD##########",
+            "#######DD~~~~=~~~DDAAA######################DD#####AAA###DD###############TTUTTTTTTTTTTTTLLL####",
+            "#######DD~~~~=~~~DDAAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD###LLLLLLLLDDLAAALppppppppppL####",
+            "#######DD~~~~=~~~DDAAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD###########DD#AAALppppppppppL####",
+            "#######DD========DDAAA######################DD#####AAA###DD###############DD#AAALppppppppppL####",
+            "#######DD~~~~=~~~DDAAA######################DD#####AAA###DD###############DD#AAALppppppppppL####",
+            "#######DD~~~~=~~~DDAAA######################DD#####AAA###DD###############DD#AAALppppppppppL####",
+            "##DDDDDDDDDDDDDDDDDAAADDDDDDDDD###########LLDDLLLLLAAA###DD###############DD#AAALppppppppppL####",
+            "##DDSSSSSSSSSSDDDDDAAADDSSSSSSS#############DD#####AAA###DD#########L#####DD#AAALLLLDDLLLLLL####",
+            "####S##DDL#######DDAAA########S###DDDDDDDDDDDDDDDDDAAADDDDDDDDD#####L#####DD#AAA####DD##########",
+            "####S##DDL#######DDAAA########S###DDDDDDDDDDDDDDDDDAAADDDDDDDDD###DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "####S##DDL#######DDAAA########S#############DD#####AAA###DD#######DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "##DDSDDDDDDDDDDDDDDAAADDDDDDDDS######LLLLLLLDDLLLLLAAA###DD#########L#####DD#AAA####DD##########",
+            "##DDDDDDDDDDDDDDDDDAAADDDDDDDDD######LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDL#######DDAAA###############LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDL#######DDAAA###############LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDL#######DDAAA###############LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDL#######DDAAA###############LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDS#######DDAAA###############LppppppppppppLAAA###DD#########L#####DD#AAA####DD##########",
+            "#######DDSLLLLLLLDDAAA###############LppppppppppppLAAA###DD#######DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "#######DDS#######DDAAA###############LppppppppppppLAAA###DD#######DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "#######DDS#######DDAAA###############LppppppppppppLAAA###DD###############DD#AAA####DD##########",
+            "#######DDS#######DDAAA###############LppppppppppppLAAA###DD###############DD#AAA####DD##########",
+            "####AAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AASSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "#######DD######U#DDAAA###############U######TD#S###AAA###DD###############DD#AAA####DD##########",
+            "#######DD######U#DDAAA###############U######TD#S###AAA###DD###############DD#AAA####DD##########",
+            "###############U###AAA###############U######U##S###AAA#######################AAA################",
+            "###############U###AAA###############U######U##S###AAA#######################AAA################",
+            "###############U###AAA###############U######U##S###AAA#######################AAA################",
+            "######DD#######U###AAA###############U#DD###U##SD##AAA###############DDD#####AAA################",
+            "######DD#######U###AAA###############U#DD###U##DD##AAA###############DDD#####AAA################",
+            "######DD#######U###AAA###############U#DD###U##DD##AAA############LLLDDDLLLLLAAA################",
+            "######DD#######U###AAA###############U#DD###U##DD##AAA###############DDD#####AAA################",
+            "##DDDDDDDDDDDDDTDDDAAADDDDDDDDD######U#DD###U##DD##AAA###############DDD#####AAA################",
+            "##DDDDDDDDDDDDDTDDDAAADDDDDDDDD######U#DD###U##DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA############DDDTDDDDDDTTDDDDDAAADDDDDDDDD###DDDDDDDDDSDAAADDDDDDDDDDDDDDD#",
+            "######DDLLLLLLLLLLLAAA############DDDDDDDDDDDTDDDDDAAADDDDDDDDD###DDDDDDDDDSDAAADppppppppppDDDD#",
+            "######DpppppppppppLAAA#################DD####U#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############LLDDLLLLTLDDLLAAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "######DpppppppppppLAAA###############L#DD###LU#DD##AAA###############DDD###S#AAALppppppppppL####",
+            "####SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAA###",
+            "####SAAASSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSAAAAAAAAAAAAAAA###",
+            "####SAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####S#DDS######L###AAA###############L#DD######DD##AAA###############DDD###LLAAALLLLLLLLL#######",
+            "##DDSDDDSDDDDDDDDDDAAADDDDDDDDD######L#DD######DD##AAA###############DDD#####AAA################",
+            "##DDSSSDSDDDDDDDDDDAAADDDDDDDDD######L#DD######DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA###############L#DD######DD##AAA############DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "######DD###########AAA###############L#DD######DD##AAA############DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "######DD###########AAA###############L#DD######DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA#################DD######DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA#################DD######DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA#################DD######DD##AAA###############DDD#####AAA################",
+            "######DD###########AAA#################DD######DD##AAA###############DDD#####AAA################",
+            "###################AAA#############################AAA#######################AAA################",
+            "###################AAA#############################AAA#######################AAA################",
+            "###################AAA#############################AAA#######################AAA################",
+            "#############DDDD##AAA#####L##############DDD##L###AAA###############DD#DD###AAA################",
+            "#############DDDD##AAA#####L##############DDD##L###AAA###############DD#DD###AAA################",
+            "#############DDDD##AAA#####L##############DDD##L###AAA###############DD#DD###AAA################",
+            "#############DDDD##AAA#####L##############DDD##L###AAA###############DD#DD###AAA################",
+            "#####LLLLLLLLDDDD##AAA#####L#######LLLLLLLDDD##L###AAA############DDDDDDDDDSSAAADDDDDDDDDDDDDDD#",
+            "#####LppppppLDDDD##AAA#####L#######LpppppppDD##L###AAALLLLLLLL####DDDDDDDDDSDAAADDDDDDDDDDDDDDD#",
+            "#####LppppppLDDDD##AAA#####L#######LpppppppDD##L###AAA###############DD#DD#S#AAA################",
+            "#####LppppppLDDDD##AAA#####L#######LpppppppDTUUTUUUTTT###############DDLDDLSLAAALLLLLL##########",
+            "#####LppppppLDTTTUUTTTUUUUUT#######LpppppppDD##L###AAA###############DD#DD#S#AAA################",
+            "#####LppppppLDDDD##AAA#####L#######LpppppppDD##L###AAA###############DD#DD#S#AAA################",
+            "####AAAASSSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAA###",
+            "##LLAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAA###",
+            "####AAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL##",
+            "########S####DDDD##AAA####################DDD######AAA####L##########DD#DD###AAA################",
+            "##DDDDDDSDDDDDDDDDDAAADDDDDDDDD###DDDDDDDDDDDDDDDDDAAADDDDDDDDD###DDDDDDDDDDDAAADDDDDDDDDDDDDDD#",
+            "##DDDDDDSDDDDDDDDDDAAADDDDDDDDD###DDDDDDDDDDDDDDDDDAAADDDDDDDDD###DDDDSDDDDDDAAADDDDDDDDDDDDDDD#",
+            "##DDDDDDSDDDDDDDDDDAAADDDDDDDDD###########DDD######AAA####L##########DS#DD###AAA################",
+            "##DDDppppppppDDDDDDAAADDDDDDDDD###########DDD######AAA####L##########DS#DD###AAA################",
+            "####LppppppppDDDD##AAA####################DDD######AAA####L##########DSSSSSSSSSS################",
+            "####LppppppppDDDD##AAA####################DDD######AAA####L##########DD#DD###AAALLLLLLLLLLL#####",
+            "####LppppppppDDDD##AAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD######DD#DD###AAAppppppppppL#####",
+            "####LppppppppDDDD##AAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD######DD#DD###AAAppppppppppL#####",
+            "####LppppppppDDDD##AAA####################DDD######AAA###############DD#DD###AAAppppppppppL#####",
+            "####LppppppppDDDD##AAA####################DDD######AAA###############DD#DD###AAAppppppppppL#####",
+            "####LppppppppDDDD##AAA####################DDD######AAA###############DD#DD###AAAppppppppppL#####",
+            "####LLLLLLLLLDDDD##AAA####################DDD######AAA###############DD#DD###AAALLLLLLLLLLL#####",
+            "#############DDDD##AAA####################DDD######AAA###############DD#DD###AAA################",
             "#############DDDD#########################DDD########################DD#DD######################",
             "#############DDDD#########################DDD########################DD#DD######################",
             "################################################################################################"
@@ -188,307 +196,331 @@ window.CityMapData = [
         ],
         "signals": [
             [
-                47,
-                46,
-                "intersection-407"
-            ],
-            [
-                76,
-                22,
-                "intersection-168"
-            ],
-            [
-                91,
-                51,
-                "intersection-554"
-            ],
-            [
-                84,
-                27,
-                "intersection-300"
-            ],
-            [
-                48,
-                87,
-                "intersection-973"
-            ],
-            [
-                24,
-                55,
-                "intersection-587"
-            ],
-            [
-                24,
-                82,
-                "intersection-923"
-            ],
-            [
-                72,
-                81,
-                "intersection-904"
-            ],
-            [
-                41,
-                50,
-                "intersection-523"
-            ],
-            [
-                48,
                 13,
-                "intersection-94"
-            ],
-            [
                 75,
-                41,
-                "intersection-379"
+                "intersection-682"
             ],
             [
-                42,
-                73,
-                "intersection-714"
-            ],
-            [
-                45,
-                25,
-                "intersection-188"
-            ],
-            [
-                71,
-                50,
-                "intersection-539"
-            ],
-            [
-                24,
-                5,
-                "intersection-13"
-            ],
-            [
-                24,
-                39,
-                "intersection-352"
-            ],
-            [
-                16,
-                75,
-                "intersection-808"
-            ],
-            [
-                72,
-                71,
-                "intersection-692"
-            ],
-            [
-                22,
-                16,
-                "intersection-130"
-            ],
-            [
-                75,
-                57,
-                "intersection-611"
-            ],
-            [
-                57,
-                27,
-                "intersection-295"
-            ],
-            [
-                7,
-                25,
-                "intersection-180"
-            ],
-            [
-                73,
-                90,
-                "intersection-995"
+                21,
+                54,
+                "intersection-569"
             ],
             [
                 19,
-                48,
-                "intersection-423"
+                18,
+                "intersection-136"
+            ],
+            [
+                79,
+                22,
+                "intersection-172"
+            ],
+            [
+                43,
+                79,
+                "intersection-810"
+            ],
+            [
+                18,
+                28,
+                "intersection-289"
+            ],
+            [
+                70,
+                49,
+                "intersection-436"
+            ],
+            [
+                77,
+                57,
+                "intersection-592"
+            ],
+            [
+                19,
+                81,
+                "intersection-846"
+            ],
+            [
+                79,
+                40,
+                "intersection-370"
+            ],
+            [
+                57,
+                26,
+                "intersection-207"
+            ],
+            [
+                70,
+                78,
+                "intersection-801"
+            ],
+            [
+                51,
+                41,
+                "intersection-377"
+            ],
+            [
+                19,
+                6,
+                "intersection-14"
+            ],
+            [
+                53,
+                87,
+                "intersection-928"
+            ],
+            [
+                19,
+                39,
+                "intersection-351"
+            ],
+            [
+                53,
+                12,
+                "intersection-69"
+            ],
+            [
+                77,
+                81,
+                "intersection-866"
+            ],
+            [
+                75,
+                28,
+                "intersection-299"
+            ],
+            [
+                77,
+                14,
+                "intersection-100"
             ],
             [
                 48,
-                56,
-                "intersection-594"
+                52,
+                "intersection-542"
             ],
             [
-                48,
-                35,
-                "intersection-319"
+                51,
+                5,
+                "intersection-8"
             ],
             [
-                59,
+                84,
+                28,
+                "intersection-303"
+            ],
+            [
+                79,
+                71,
+                "intersection-668"
+            ],
+            [
+                39,
                 50,
-                "intersection-533"
+                "intersection-445"
+            ],
+            [
+                45,
+                28,
+                "intersection-293"
             ],
             [
                 6,
                 50,
-                "intersection-512"
+                "intersection-439"
             ],
             [
-                18,
-                27,
-                "intersection-285"
+                51,
+                80,
+                "intersection-823"
             ],
             [
-                47,
-                5,
-                "intersection-27"
+                51,
+                19,
+                "intersection-145"
             ],
             [
-                75,
-                14,
-                "intersection-111"
+                83,
+                52,
+                "intersection-554"
             ],
             [
-                74,
-                4,
-                "intersection-6"
+                53,
+                71,
+                "intersection-661"
+            ],
+            [
+                37,
+                26,
+                "intersection-204"
             ]
         ],
         "tunnelEntrances": [
             [
-                34,
+                74,
+                4
+            ],
+            [
+                88,
+                4
+            ],
+            [
+                15,
+                28
+            ],
+            [
+                37,
+                28
+            ],
+            [
+                44,
+                29
+            ],
+            [
+                15,
+                39
+            ],
+            [
+                37,
                 40
             ],
             [
-                37,
-                41
+                44,
+                40
             ],
             [
-                34,
-                49
+                45,
+                40
             ],
             [
-                37,
-                56
+                45,
+                50
             ],
             [
-                69,
-                57
+                44,
+                73
             ],
             [
-                70,
-                58
+                53,
+                73
             ],
             [
-                69,
-                67
+                14,
+                74
             ],
             [
-                70,
-                71
-            ],
-            [
-                9,
-                91
-            ],
-            [
-                22,
-                91
+                27,
+                74
             ]
         ],
         "bridgeEntrances": [
             [
-                77,
-                18
+                13,
+                4
             ],
             [
-                84,
-                18
+                9,
+                7
             ],
             [
-                55,
-                51
+                16,
+                7
             ],
             [
-                51,
-                55
-            ],
-            [
-                58,
-                55
-            ],
-            [
-                55,
-                58
+                13,
+                9
             ]
         ],
         "shortcutEntrances": [
             [
-                58,
-                2
+                13,
+                11
             ],
             [
-                52,
-                6
+                24,
+                11
             ],
             [
-                42,
-                26
+                4,
+                15
             ],
             [
-                73,
-                29
+                30,
+                15
             ],
             [
-                71,
+                9,
+                21
+            ],
+            [
+                6,
+                27
+            ],
+            [
+                51,
+                27
+            ],
+            [
+                47,
                 34
             ],
             [
-                23,
-                37
-            ],
-            [
-                40,
-                37
-            ],
-            [
-                19,
-                38
-            ],
-            [
-                41,
+                75,
                 40
             ],
             [
-                38,
-                48
-            ],
-            [
-                33,
+                4,
                 50
             ],
             [
-                26,
-                54
+                11,
+                51
             ],
             [
-                29,
-                74
+                77,
+                51
             ],
             [
-                48,
+                6,
+                55
+            ],
+            [
+                8,
+                55
+            ],
+            [
+                76,
+                70
+            ],
+            [
+                12,
                 76
             ],
             [
-                36,
-                80
+                75,
+                77
             ],
             [
-                42,
-                83
+                70,
+                81
+            ],
+            [
+                8,
+                82
+            ],
+            [
+                79,
+                84
             ]
         ],
         "start": [
-            15,
-            15
+            4,
+            91
         ],
         "delivery": [
-            79,
-            79
+            91,
+            4
         ]
     },
     {
@@ -496,100 +528,108 @@ window.CityMapData = [
         "width": 96,
         "height": 96,
         "valid": true,
+        "warnings": 0,
+        "plan": "central-park",
+        "label": "Central park",
+        "downtown": [
+            49,
+            45
+        ],
+        "routeLength": 171,
         "rows": [
             "################################################################################################",
             "################################################################################################",
             "####################DD###DD##########DD#####DD########################LDD#######DD##############",
-            "####################DD###DD##########DD#####DD########################LDD#######DD##############",
-            "####DDDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDDDDDDDDDDDAAA#################AAAD#######DD##############",
-            "####DDDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDSSSSDDDDDDAAA#################AAAD#######DD##############",
-            "#####L~~~~=~~~L#####DD#AAAD##########DDS####DD##DAAA#################AAAD#######DD##############",
-            "#####L~~~~=~~~L#####DD#AAAD##########DDS####DD##DAAA#################AAAD#######DD##############",
-            "#####L~~~~=~~~LLLL##DD#AAAD#######DDDDDSDDDDDDDDDAAADDDDDDDDDDD###DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
-            "#####D========DTLLLLDDLAAADLL#####DDDDDDDDDDDDDDDAAADDDDDDDDDDD###DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
-            "#####L~~~~=~~~LU####DD#AAAD##########DD#####DD##DAAAppppppL##########AAAD#######DD#LppppppL#####",
-            "#####L~~~~=~~~LU####DD#AAAD##########DD#####DD##DAAAppppppL#######DDDAAADDDDDDDDDDDDppppppDDDDD#",
-            "#####LLLLLDLLLLT####DD#AAAD##########DD#####DD##DAAAppppppL#######DDDAAADDDDDDDDDDDDppppppDDDDD#",
-            "#######LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADLLLLLLLDD#LppppppL#####",
-            "#######LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "#######LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "#######LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "#####L#LpppppppT####DD#AAAD##########DDLLLLLDD##DAAAppppppL##########AAADpppppppDDLLppppppL#####",
-            "#####L#LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "#####L#LpppppppT####DD#AAAD##########DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "##DDDDDDDDDDDDDTDDDDDDDAAADDDDD######DD#####DD##DAAAppppppL##########AAADpppppppDD#LppppppL#####",
-            "##DDDDDDDDDDDDDTDDDDDDDAAADDDDD######DD#####DD##DAAAppppppL##########AAADLLLLLLLDD#LLLLLLLL#####",
-            "##DDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "#####L##############DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD#L############",
-            "#####L##############DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD#L############",
-            "#####L##############DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD#L############",
-            "#####L##############DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD#L############",
-            "#####L##############DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD#L############",
-            "####################DD#AAAD##########DD#####DD##DAAA#################AAAD#######DD##############",
-            "#######################AAA######################DAAA#################AAA########################",
-            "#######################AAA######################DAAA#################AAA########################",
-            "#######################AAA######################DAAA#################AAA########################",
-            "########LDD#####DD#####AAA#############DD#DD#L##DAAA#################AAA#######DD########DD#####",
-            "########LDD#####DD#####AAA#############DD#DD#L##DAAA#################AAA##LLLLLDDLLLLL###DD#####",
-            "########LDD#####DD#####AAA#############DD#DD#L##DAAA##############LLLAAA##LppppppppppL###DD#####",
-            "########LDD#####DD#####AAA#############DD#DD#L##DAAA#################AAA##LppppppppppL###DD#####",
-            "########LDD#####DD#####AAA#############DD#DD#L##DAAA#################AAA##LppppppppppL###DD#####",
-            "########LDD#####DD#####AAA#############DD#DD####DAAA#################AAA##LppppppppppL###DD#####",
-            "########LDD#####DD#####AAA#############DD#DD####DAAA#################AAA##LppppppppppL###DD#####",
-            "##DDDDDDDDDDDDDDDDDDDDDAAADDDDD########DD#DD####DAAA#################AAA##LppppppppppL###DD#####",
-            "##DDDDDDDDDDDDDDDDDDDDDAAADDDDD########DD#DD####DAAA#################AAA##LLLLLDDLLLLL###DD#####",
-            "#########DD#####DD#####AAA#############DD#DD####DAAA#################AAA#######DD########DD#####",
-            "#########DD#####DD#####AAA#############DD#DD####DAAA#################AAA#######DD########DD#####",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAA###",
-            "#########DD#####DD#####AAA#############DD#DD####DAAADDDDDDDDSDDDDDDDDAAADDDDDDDDDDDDDDDTDDDDD###",
-            "#########DD#####DD#####AAA#############DD#DD####DAAADDDDDDDDSDDDDDDDDAAADDDDDDDDDDDDDDDTDDDDD###",
-            "##DDDDDDDDDDDDDDDDDDDDDAAADDDDD###DDDDDDDDDDDDDDDAAADDDDDDDDSDD######AAA#######DD######U#DDDD###",
-            "##DDDDDDDDDDDDDDDDDDDDDAAADDDDD###DDDDDDDDDDDDDDDAAADDDDDDDDSDD###DDDAAADDDDDDDDDDDDDDDTDDDDDDD#",
-            "#########DD#####DD#####AAA#############DD#DD#####AAA#######LS#####DDDAAADDDDDDDDDDDDDDDTDDDDDDD#",
-            "#########DD#####DD#####AAA########DDDDDDDDDDDDDDDAAADDDDDDDDSDD###DDDAAADDDDDDDDDDDDDDDTDDDDDDD#",
-            "#########DD#####DD#####AAA########DDDDDDDDDDDDDDDAAADDDDDDDDSDD######AAA#######DD######T#DDDD###",
-            "#########DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######T#DDDD###",
-            "#########DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######T#DDDD###",
-            "######L##DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD#####LTLDDDDL##",
-            "######L##DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######T#DDDD###",
-            "######L##DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######T#DDDD###",
-            "######L##DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######T#DDDD###",
-            "######L##DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD######L#DDDD###",
-            "#########DT#####DD#####AAA#############DD#DD#####AAA#################AAA#######DD########DDDD###",
-            "##########U############AAA#######################AAA#################AAA###################DD###",
-            "##########U############AAA#######################AAA#################AAA###################DD###",
-            "##########U############AAA#######################AAA#################AAA###################DD###",
-            "##########U########DD##AAA#################DDDD##AAA#######L#########AAA###L#DD#DD#######L#DD###",
-            "##########U########DD##AAA#################DDDD##AAA#######L#########AAA###L#DD#DD#######L#DD###",
-            "##########U########DD##AAA#################DDDD##AAA#######L#########AAA###L#DD#DD#######L#DD###",
-            "####AAAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAA###",
-            "####AAAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSSSSSAAAAAAAAAAAAAAAAAASAAAAAATAAAAAA###",
-            "##DDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAASAAAAAATAAAAAA###",
-            "##DDDDDDDDDDDDDDDDDDDDDAAADDDDD#####L######DDDD##AAA##S####L#########AAA#####DDSDD####U####DD###",
-            "###############LLLLDDLLAAAL#########L######DDDD##AAA##S####L#########AAA#####DDSTTUUUUUUUUUTD###",
-            "################L##DD##AAA########DDDDDDDDDDDDDDDAAADDSTTTTTTTTUUUTTTTTADDSDDDDSDDDDDDTDDDDDDDD#",
-            "##LLLLLLTL######L##DD##AAA########DDDDDDDDDDDDDDDAAADDDDDDDDDDD###DDDAAADDSDDDDSDDDDDDTDDDDDDDS#",
-            "########U#######L##DD##AAA##########L######DDDD##AAA#################ASSSSS##DDSDD####U####DD#S#",
-            "##DDDDDDTDDDDDDDDDDDDDDAAADDDDD#####L######DDDD##AAA#################AAA#####DDSDD####U####DD#S#",
-            "##DDDDDDTDDDDDDDDDDDDDDAAADDDDD#####L######DDDD##AAA#################AAA#####DDSDD####U####DD#S#",
-            "########U#######L##DD##AAA##########L######DDDD##AAA##############DDDAAADDDDDSSSDDDDDDTDDDDDDDS#",
-            "########TLLLLLLLLL#DD##AAA##########LLLLLLLDDDD##AAA##############DDDAAADDDDDDDDDD~~~~=~~~DDDDS#",
-            "########TppppppppL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD#S#",
-            "########TppppppppL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD#S#",
-            "########TppppppppL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD#S#",
-            "########TppppppppL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD#S#",
-            "########TppppppppL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD========DDD#S#",
-            "########LLLLLLLLLL#DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDSSS#",
-            "###################DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD###",
-            "###################DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD###",
-            "###################DD##AAA##########LppppppDDDD##AAA#################AAA#####DD#DD~~~~=~~~LDD###",
-            "###################DD##AAA##########LLLLLLLDDDD##AAA#################AAA#####DD#DDLLLLDLLLLDD###",
-            "###################DD##AAA#################DDDD##AAA#################AAA#####DD#DD#########DD###",
-            "###################DD##AAA#################DDDD##AAA#################AAA#####DD#DD#########DD###",
+            "####################DD###DD##########DD#####DD##LLLLLLLL##############LDD#######DD##############",
+            "#####LLLLLLDLLLLL###DD###DDAAA#######DD#####DD##LppppppL#############SAAD#######DD##############",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL#############SAAD#######DD##############",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL#############SAAD#######DD##############",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL#############SAAD#######DD##############",
+            "#####L~~~~~=~~~~LL##DD###DDAAA####DDDDDDDDDDDDDDDppppppDDDDDDDD###DDDSAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#####L~~~~~=~~~~LLLLDDLLLDDAAA####DDDDDDDDDDDDDDDppppppDDDDDDSSSSSSSSSAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL#############AAAD#######DD##############",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL##########DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#####L~~~~~=~~~~L###DD###DDAAA#######DD#####DD##LppppppL##########DDDAAADDDDDDDDDD~~~~=~~~~DDDD#",
+            "####LLLLLLLDLLLLLL##DD###DDAAA#######DD#####DD##LppppppL#############AAAD#######DD~~~~=~~~~L####",
+            "####L~~~~~~=~~~~~L##DD###DDAAA#######DD#####DD##LppppppL#############AAAD#######DD~~~~=~~~~L####",
+            "####L~~~~~~=~~~~~L##DD###DDAAA#######DD#####DD##LppppppLLLL##########AAAD#######DD~~~~=~~~~L####",
+            "####L~~~~~~=~~~~~L##DD###DDAAA#######DD#####DD##LpppppppppL##########AAAD#######DD~~~~=~~~~L####",
+            "####D============D##DD###DDAAA#######DDLLLLLDD##LpppppppppL##########AAAD####LLLDD~~~~=~~~~L####",
+            "####L~~~~~~=~~~~~L##DD###DDAAA#######DD#####DD##LpppppppppL##########AAAD#######DD~~~~=~~~~L####",
+            "####L~~~~~~=~~~~~L##DD###DDAAA#######DD#####DD##LpppppppppL##########AAAD#######DD~~~~=~~~~L####",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD######DD#####DD##SpppppppppL##########AAAD#######DD~~~~=~~~~L####",
+            "##SSSSSDDDDDDDDDDDDDDDDDDDDAAAD######DD#####DD##SLLLLLLLLLL##########AAAD#######DD~~~~=~~~~L####",
+            "##DDDDSDDDDDDDDDDDDDDDDDDDDAAAD######DD#####DD##S####################AAAD#######DD~~~~=~~~~L####",
+            "#####LS#############DD###DDAAA#######DD#####DD##S####################AAAD#######DD~~~~=~~~~L####",
+            "####AASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSSSSSSSAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "#####L##############DD###DDAAA#######DD#####DD###########S###########AAAD#######DD#L############",
+            "#####L##############DD###DDAAA#######DD#####DD###########S###########AAAD#######DD#L############",
+            "#####L##############DD###DDAAA#######DD#####DD###########S###########AAAD#######DD#L############",
+            "####################DD###DDATTUUUUUUUTD#####DD###########S###########AAAD#######DD##############",
+            "###########################AAA###########################S###########AAA########################",
+            "###########################AAA###########################S###########AAA########################",
+            "###########################AAA###########################S###########AAA########################",
+            "########LDD#####DD#########AAA#########DD#DD#L###########S###########AAA#######DD########DD#####",
+            "########LDD#####DD#########AAA#########DD#DD#L###########S###########AAA#######DD########DD#####",
+            "########LDD#####DD#########AAA#########DD#DD#L###########S########LLLAAA#######DD########DD#####",
+            "########LDD#####DD#########AAA#########DDLDDLLLLLLLLLLLLLSL##########AAA#######DD########DD#####",
+            "########LDD#####DD#########ASSSSSSSSSSSSppppppppppppppppppL##########AAA#LLLLLLDDLLL#####DD#####",
+            "########LDD#####DD#########AAA#########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "########LDD#####DD#########AAA#########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppL##########AAA#LpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppLL#########AAA#LpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppTTUUUUUUUUUTTTUTpppppppppL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppLL#########AAA#LLLLLLDDLLL#####DD#####",
+            "#########DD#####DD#########AAA#########DppppppppppppppppppLL#########AAA#######DD########DD#####",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD###DDDDDDppppppppppppppppppDDDDD######AAA#######DD########DD#####",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD###DDDDDDppppppppppppppppppDDDDD###DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#########DD#####DppppppppL#AAA#########DDLDDLLLLLLLLLLLLLLLL######DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#########DD#####DppppppppL#AAA####DDDSDDDDDDDDDDDDDDDDDDDDDDDDD###DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "#########DD#####DppppppppL#AAA####DDTSDDDDDDDDDDDppppppppppDDDD######AAA#######DD######SSSS#####",
+            "#########DD#####DppppppppL#AAA######US#DD#DD####LppppppppppL#########AAA#######DD######S#DD#####",
+            "#########DD#####DppppppppL#AAA######USSSS#DD####LppppppppppL#########AAA#######DT######S#DD#####",
+            "######LLLDD#####DDLLLLLLLL#AAA######U##DD#DD####LppppppppppT#########AAA#######DT#####LSLDDLLL##",
+            "######L##DD#####DD#########AAA######U##DD#DD####LppppppppppT#########AAA#######DT######S#DD#####",
+            "######L##DD#####DD#########AAA######U##DD#DD####LLLLLLLLLLTT#########AAA#######DT######S#DD#####",
+            "######L##DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT######L#DD#####",
+            "######L##DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT######L#DD#####",
+            "#########DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT########DD#####",
+            "###########################AAA######U#####################UU#########AAA########U###############",
+            "###########################AAA######U#####################UU#########AAA########U###############",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATTAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATTAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATAAAASAAAAAAA###",
+            "###################DD##DD##AAA#############DDDD############L#########AAA###L#DD#TD###S###L######",
+            "###################DD##DD##AAA####DDDDDDDDSDDDDDDDDDDDDDDDDDDDD######AAA###L#DD#DD###SSSSS######",
+            "###################DD##DD##TTTUUUUTTTTTTTTSDDDDDDDDDDDDDDDDDDDD######AAA###L#DD#DD#######L######",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD#####L#####SDDDD############L#########AAA###L#DD#DD#######L######",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD#####L#####SDDDD############L#########AAA#####DD#DD##############",
+            "###############LLLLDDLLDDLLAAA######L#####SDDDD############L#########AAA#####DD#DD##############",
+            "################TUUTTUUTTUUTAA####DDDDDDDDSDDDDDDDDDDDDDDDDDDDD###DDDAAADDDDDDDDDDDDDDDDDDDDDDD#",
+            "##LLLLLLLL######L##DD##DD##AAA####DDDDDDDDSDDDDDDDDDDDDDDDDDDDD###DDDAAADSSSSSDDDDDDDDDDDDDDDDD#",
+            "##L#############L##DD##DD##AAA######L#####SDDDDLppppppL##############AAA#S###DD#DD##############",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD#####L#####SSSSSLppppppL##############AAA#S###DD#DD##############",
+            "##DDDDDDDDDDDDDDDDDDDDDDDDDAAAD#####L######DDDDLppppppL##############AAA#S###DD#DD##############",
+            "################L##DD##DD##AAA######L######DDDDLppppppL###########DDDAAADSDDDDDDDDDDDDDDDDDDDDD#",
+            "########LLLLLLLLLL#DD##DD##AAA######L######DDDDLppppppL###########DDDAAADSDDDDDDDD~~~~=~~~DDDDD#",
+            "########LppppppppL#DD##DD##AAA######L######DDDDLppppppL##############AAA#####DD#DD~~~~=~~~L#####",
+            "########LppppppppL#DD##DD##AATUUUUUUTUUUUUUTTDDLppppppL##############AAA#####DD#DD~~~~=~~~L#####",
+            "########LppppppppL#DD##DD##AAA######L######DDDDLppppppL##############AAA#####DD#DD~~~~=~~~L#####",
+            "########LppppppppL#DD##DD##AAA######L######DDDDLppppppL##############AAA#####DD#DD~~~~=~~~L#####",
+            "########LppppppppL#DD##DD##AAA#############DDDDLppppppL##############AAA#####DD#DD========D#####",
+            "########LLLLLLLLLL#DD##DD##AAA#############DDDDLLLLLLLL##############AAA#####DD#DD~~~~=~~~L#####",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DD~~~~=~~~L#####",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DD~~~~=~~~L#####",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DD~~~~=~~~L#####",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DDLLLLDLLLL#####",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DD##############",
+            "###################DD##DD##AAA#############DDDD######################AAA#####DD#DD##############",
             "###################DD##DD##################DDDD##############################DD#DD##############",
             "###################DD##DD##################DDDD##############################DD#DD##############",
             "################################################################################################"
@@ -679,240 +719,272 @@ window.CityMapData = [
         ],
         "signals": [
             [
-                18,
-                72,
-                "intersection-984"
-            ],
-            [
-                72,
-                21,
-                "intersection-197"
-            ],
-            [
                 71,
                 3,
                 "intersection-0"
             ],
             [
                 26,
-                9,
-                "intersection-59"
+                72,
+                "intersection-552"
             ],
             [
-                7,
-                22,
-                "intersection-202"
-            ],
-            [
-                9,
-                45,
-                "intersection-476"
-            ],
-            [
-                64,
-                48,
-                "intersection-640"
-            ],
-            [
-                40,
-                45,
-                "intersection-484"
-            ],
-            [
-                48,
-                24,
-                "intersection-353"
-            ],
-            [
-                82,
-                48,
-                "intersection-658"
-            ],
-            [
-                71,
-                30,
-                "intersection-399"
-            ],
-            [
-                46,
-                69,
-                "intersection-858"
-            ],
-            [
-                25,
-                18,
-                "intersection-146"
-            ],
-            [
-                91,
-                48,
-                "intersection-664"
-            ],
-            [
-                6,
-                71,
-                "intersection-943"
-            ],
-            [
-                25,
-                28,
-                "intersection-383"
-            ],
-            [
-                49,
-                10,
-                "intersection-79"
-            ],
-            [
-                23,
-                78,
-                "intersection-1046"
-            ],
-            [
-                80,
-                69,
-                "intersection-868"
-            ],
-            [
-                49,
-                39,
-                "intersection-439"
-            ],
-            [
-                20,
-                22,
-                "intersection-214"
-            ],
-            [
-                54,
-                47,
-                "intersection-596"
+                29,
+                50,
+                "intersection-327"
             ],
             [
                 26,
-                71,
-                "intersection-962"
-            ],
-            [
-                72,
                 12,
-                "intersection-100"
+                "intersection-54"
             ],
             [
-                25,
-                51,
-                "intersection-716"
+                27,
+                42,
+                "intersection-306"
+            ],
+            [
+                38,
+                26,
+                "intersection-244"
+            ],
+            [
+                43,
+                67,
+                "intersection-509"
+            ],
+            [
+                21,
+                26,
+                "intersection-237"
             ],
             [
                 71,
-                52,
-                "intersection-739"
-            ],
-            [
-                51,
-                75,
-                "intersection-1025"
-            ],
-            [
-                25,
-                41,
-                "intersection-454"
-            ],
-            [
-                30,
-                22,
-                "intersection-224"
-            ],
-            [
-                91,
-                71,
-                "intersection-980"
+                80,
+                "intersection-623"
             ],
             [
                 69,
-                79,
-                "intersection-1057"
+                11,
+                "intersection-48"
             ],
             [
+                72,
+                26,
+                "intersection-250"
+            ],
+            [
+                29,
+                20,
+                "intersection-107"
+            ],
+            [
+                71,
                 51,
-                53,
-                "intersection-766"
+                "intersection-340"
+            ],
+            [
+                19,
+                67,
+                "intersection-502"
+            ],
+            [
+                71,
+                18,
+                "intersection-94"
+            ],
+            [
+                77,
+                67,
+                "intersection-517"
+            ],
+            [
+                81,
+                24,
+                "intersection-162"
+            ],
+            [
+                27,
+                29,
+                "intersection-265"
+            ],
+            [
+                29,
+                78,
+                "intersection-604"
+            ],
+            [
+                89,
+                67,
+                "intersection-519"
+            ],
+            [
+                69,
+                36,
+                "intersection-282"
+            ],
+            [
+                91,
+                24,
+                "intersection-163"
+            ],
+            [
+                59,
+                25,
+                "intersection-203"
+            ],
+            [
+                28,
+                64,
+                "intersection-418"
+            ],
+            [
+                28,
+                91,
+                "intersection-669"
+            ],
+            [
+                70,
+                61,
+                "intersection-413"
+            ],
+            [
+                11,
+                25,
+                "intersection-167"
+            ],
+            [
+                65,
+                66,
+                "intersection-479"
+            ],
+            [
+                52,
+                66,
+                "intersection-470"
+            ],
+            [
+                5,
+                66,
+                "intersection-426"
+            ],
+            [
+                49,
+                25,
+                "intersection-196"
+            ],
+            [
+                70,
+                89,
+                "intersection-663"
             ]
         ],
         "tunnelEntrances": [
             [
-                15,
-                9
+                28,
+                30
             ],
             [
-                15,
-                21
+                37,
+                30
             ],
             [
-                87,
+                58,
                 47
             ],
             [
-                10,
-                55
+                73,
+                47
             ],
             [
-                87,
-                60
-            ],
-            [
-                86,
-                69
-            ],
-            [
-                10,
-                70
+                36,
+                54
             ],
             [
                 80,
-                73
+                56
             ],
             [
-                91,
-                73
+                59,
+                57
             ],
             [
-                55,
+                58,
+                59
+            ],
+            [
+                36,
+                66
+            ],
+            [
+                59,
+                66
+            ],
+            [
+                58,
+                67
+            ],
+            [
+                80,
+                68
+            ],
+            [
+                27,
+                70
+            ],
+            [
+                41,
+                70
+            ],
+            [
+                16,
                 74
             ],
             [
-                70,
+                27,
                 74
             ],
             [
-                8,
-                75
+                29,
+                82
             ],
             [
-                86,
-                79
-            ],
-            [
-                8,
-                85
+                44,
+                82
             ]
         ],
         "bridgeEntrances": [
             [
-                10,
-                6
+                11,
+                5
             ],
             [
-                6,
-                9
+                11,
+                12
             ],
             [
-                13,
-                9
+                86,
+                12
             ],
             [
-                10,
-                11
+                11,
+                14
+            ],
+            [
+                5,
+                17
+            ],
+            [
+                16,
+                17
+            ],
+            [
+                11,
+                19
+            ],
+            [
+                86,
+                23
             ],
             [
                 86,
@@ -933,61 +1005,93 @@ window.CityMapData = [
         ],
         "shortcutEntrances": [
             [
-                42,
-                5
+                69,
+                4
+            ],
+            [
+                61,
+                9
+            ],
+            [
+                48,
+                20
+            ],
+            [
+                2,
+                21
+            ],
+            [
+                40,
+                24
+            ],
+            [
+                57,
+                24
+            ],
+            [
+                6,
+                26
+            ],
+            [
+                57,
+                37
+            ],
+            [
+                28,
+                38
             ],
             [
                 39,
-                8
+                38
             ],
             [
-                62,
-                46
+                37,
+                53
             ],
             [
-                60,
+                90,
                 54
             ],
             [
-                60,
-                70
+                40,
+                56
             ],
             [
-                79,
-                70
+                87,
+                59
             ],
             [
-                54,
-                74
+                85,
+                67
             ],
             [
-                74,
-                74
+                42,
+                69
             ],
             [
-                94,
-                75
-            ],
-            [
-                70,
-                76
+                89,
+                69
             ],
             [
                 77,
-                79
+                75
             ],
             [
-                92,
-                86
+                46,
+                77
+            ],
+            [
+                73,
+                80
             ]
         ],
         "start": [
-            12,
-            12
+            5,
+            4
         ],
         "delivery": [
-            80,
-            80
+            90,
+            90
         ]
     },
     {
@@ -995,102 +1099,110 @@ window.CityMapData = [
         "width": 96,
         "height": 96,
         "valid": true,
+        "warnings": 0,
+        "plan": "lake",
+        "label": "Lake city",
+        "downtown": [
+            47,
+            27
+        ],
+        "routeLength": 169,
         "rows": [
             "################################################################################################",
             "################################################################################################",
-            "########DD#DD##########################DD###DD####################################DD##DD########",
-            "########DD#DD##########################DD###DSSSSS################################DD##DD########",
-            "####DDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDDDDDDDDDDDASA#####################AAA#######DD##DD########",
-            "####SDDDDDDDDDDDDDDDDDAAADDDDDDDDDDDDDDDDDDDDDDDASA#####################AAALLLLLLLDDLLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASALLLLDLLLL############AAAppppppppppLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASA~~~~=~~~L############AAAppppppppppLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASA~~~~=~~~L############AAAppppppppppLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASA~~~~=~~~L############AAAppppppppppLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASA~~~~=~~~L############AAAppppppppppLDD########",
-            "####S###DD#DDL~~~~=~~~AAA##############DDL##DD##ASA~~~~=~~~L############AAAppppppppppSSS########",
-            "##DDSSSSDDDDDDDDDDDDDDAAADDDDDD########DD###DD##ASA~~~~=~~~L############AAAppppppppppSDD########",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD########DD###DD##AAA~~~~=~~~L############AAAppppppppppSDD########",
-            "########DD#DDppppppppLAAA##############DD###DD##AAA~~~~=~~~L############AAAppppppppppSDD########",
-            "########DD#DDppppppppLAATUUUUUUUUUTTTDDDDDDDDDDDAAA~~~~=~~~DDDD#########AAAppppppppppSDD########",
-            "########DD#DDppppppppLAAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#####L###AAALLLLLLLDDLSDD########",
-            "########DD#DDppppppppLAAA##############DD###DD##AAA###############DDDDDDAAADDDDDDDDDDSDDDDDDDDD#",
-            "########DD#DDppppppppLAAA##############DD###DD##AAA###############DSDDDDAAADDDDDDDDDDSDDDDDDDDD#",
-            "########DD#DDppppppppLAAA##############DD###DD##AAA################SL###AAA#######DD#SDD########",
-            "########DD#DDppppppppLAAA##############DDLLLDDLLAAA###############DSDDDDAAADDDDDDDDDDSDDDDDDDDD#",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSSSSSSSSAAAAAAAAAAAAAAAAAAAAAAAAADD#",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "########DD#DD###L#L###AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#####L###AAA#######DD##DD########",
-            "########DD#DD#####L###AAA##############DD###DD##AAA####L############L###AAA#######DD##DD########",
-            "########TTUTTUUUUUUUUUTTA##############DD###DD##AAA####L############L###AAA#######DD##DD########",
-            "########DD#DD#########AAA##############DD###DD##AAA####L############L###AAA#######DD##DD########",
-            "########DD#DD#########AAA##############DD###DD##AAA####L################AAA#######DD##DD########",
-            "########DD#DD#########AAA##############DD###DD##AAA####L################AAA#######DD##DD########",
-            "########DD#DD#########AAA##############DD###DD##AAA#####################AAA#######DD##DD########",
-            "######################AAA#######################AAA#####################AAA#####################",
-            "######################AAA#######################AAA#####################AAA#####################",
-            "######################AAA#######################AAA#####################AAA#####################",
-            "###############DDDD###AAA######################DAAAD####################AAA####DDD##############",
-            "#######LLLLLLLLDDDD###AAA######################DAAAD####################AAA####DDDLLLLDLLLL#####",
-            "#######LpppppppDDDD###AAA######################DAAAD####################AAA####DDD~~~~=~~~L#####",
-            "#######LpppppppDDDD###AAA######################DAAAD####################AAA####DDD~~~~=~~~L#####",
-            "#######LpppppppDDDDL##AAA######################DAAAD####################AAA####DDD~~~~=~~~L#####",
-            "#######LpppppppDDDDL##AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAA####DDD========D#####",
-            "#######LpppppppDDDDL##AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAALLLLDDD~~~~=~~~L#####",
-            "#######LLLLLLLLDDDDL##AAA######################DAAAD####################AAA####DDD~~~~=~~~L#####",
-            "###############DDDDL##AAA######################DAAAD####################AAA####DDDLLLLDLLLL#####",
-            "###############DDDDL##AAA###############LLLLLLSSAAAD####################AAA####DDD##############",
-            "###############DDDDL##AAA#####################SDAAAD##############DDDDDDAAADDDDDDDDDDDDDDDDDDDD#",
-            "###############DDDDL##AAA#####################SDASSSS#############DDDDDDAAADDDDDDDDDDDDDDDDDDDD#",
-            "##LLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAASAAATAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAASAAATAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAASAAATAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
-            "###############DDDDL##AAA##########L~~~~=~~~LLSDAAADDDDDTDDDDTDDDDDDDDDDAAADDDDDDDDDDDDDDDDDD###",
-            "###############DDDDL##AAA##########L~~~~=~~~L#SDAAAD####U####U##########AAA####DDD#########DD###",
-            "###############DDDDL##AAA##########L~~~~=~~~L#SDAAAD####U####U##########AAA####DDD#########DD###",
-            "###############DDDDL##AAA##########D========D#SDAAAD####UL###U##########AAA####DDDLLLLLLLLLDD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD####L~~~~=~~~L#SDAAAD####UL###U##########AAA####DDD#########DD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD####L~~~~=~~~L#SDAAAD####UL###U##########AAA####DDD#########DD###",
-            "##DDDDDDDDDDDDDDDDDDDDAAADDDDDD###DDDDDDDDDDDDSDAAADDDDDTDDDDTD#########AAALLLLDDDL########DD###",
-            "#############L#DDDD###AAA#########DDDDDDDDDDDDDDAAADDDDDTDDDDTD#########AAA####DDD#########DD###",
-            "#############L#DDDD###AAA######################DAAAD#####L########DDDDDDAAADDDDDDDDDDDDDDDDDDDD#",
-            "#############L#DDDD###AAA######################DAAAD#####L########DDDDDDAAATDDDDDDDDDDDDDDDDDDD#",
-            "#############L#DDDD###AAA######################DAAAD#####L##############AAAU###DDD#########DD###",
-            "#############L#DDDD###AAA######################DAAAD#####L##############AAAU###DDD#########DD###",
-            "#############L#DDDD###AAA######################DAAAD#####L##############AAAU###DDD#########DD###",
-            "###############DDDD###AAA######################DAAAD####################AAAU###DDD#########DD###",
-            "######################AAA#######################AAA#####################AAAU###############DD###",
-            "######################AAA#######################AAA#####################AAAU###############DD###",
-            "######################AAA#######################AAA#####################AAAU###############DD###",
-            "#######L####DD########AAA#################DD####AAA#DD#################LAAAU############DDDDD###",
-            "#######L####DD########AAA#################DD####AAA#DD#################LAAAU############DDDDD###",
-            "#######L####DD########AAA#################DD####AAA#DD#################LAAAU############DDDDD###",
-            "#######L####DD########AAA#################DD####AAA#DD#################LAAAU############DDDDD###",
-            "#######L####DD########AAA#################DD####AAA#DD############DDDDDDAAATDDDDDDDDSSSSSSSDDDD#",
-            "#######L####DD########AAA#################DTUUUUTTTUTD############DDDDDDAAATDDDDDDDDSDDDDDDDDDD#",
-            "#######L####DD########AAA#################DD####AAA#DD#################LAAAU########S###DDDDD###",
-            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAASAAAAAAAADD#",
-            "##DDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAADD#",
-            "##DDAAAAAAAAAAAAAAAAAAAAAASSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAA###",
-            "#######L####DD#L######AAA##S##############DD####AAA#DD##################AAA#############DDDDD###",
-            "############DD#L######AAA##S##############DDLLLLAAALDDL#################AAALLLLDLLLL####DDDDD###",
-            "########LLLLDDLLLLLLL#AAA##S##############DD####AAA#DD##################AAA~~~~=~~~L####DDDDD###",
-            "########LpppppppppppL#AAA#LSLL####DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAA~~~~=~~~L####DDDDD###",
-            "########LpppppppppppL#AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAA~~~~=~~~LLLLLDDDDD###",
-            "########LpppppppppppL#AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAA~~~~=~~~ppppppDDDD###",
-            "########LpppppppppppL#AAA#########DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########AAA~~~~=~~~ppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DD##################AAA~~~~=~~~ppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DDLLLLLL############AAALLLLDLLLppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LpppppppppppL#AAA#################DD####AAA#DppppppL############AAA#######LppppppDDDD###",
-            "########LLLLDDLLLLLLL#AAA#################DTUUUUTTTUTTTTTLLL############AAA#######LLLLLLDDDDD###",
-            "############DD########AAA#################DD####AAA#DD##################AAA#######TUUUUUTTTTD###",
-            "############DD########DD##################DD########DD############################L#####DDD#####",
-            "############DD########DD##################DD########DD##################################DDD#####",
+            "#######DD##DD########L######################DD########DD#########################DDD############",
+            "#######DD##DD########L#############LLLLLLLLLDD########DD#########################DDD############",
+            "#######DD##DD####AAALL#############L~~~~~~~~~D##LLLLLLDD####################AAA##DDD############",
+            "#####LLDDLLDDLL##AAA#L#############L~~~~~~~~~D##LppppppD###########LLLLLDLLLAAA##DDD############",
+            "#######DD##DD####AAA#L#############L~~~~~~~~~D##LppppppD###########L~~~~=~~~AAA##DDD############",
+            "#######DD##DD####AAA#L#############D=========D##LppppppD###########L~~~~=~~~AAA##DDD############",
+            "#######DD##DD####AAA###############L~~~~~~~~~D##LppppppD###########L~~~~=~~~AAA##DDDLLLDLLLL####",
+            "#######DD##DD####AAA###############L~~~~~~~~~D##LppppppD###########L~~~~=~~~AAA##DD~~~~=~~~L####",
+            "#######DD##DD####AAA###############LLLLLLLLLDD##LppppppD###########L~~~~=~~~AAA##DD~~~~=~~~L####",
+            "#######DD##DD####AAA########################DD##LLLLLLDD###########L~~~~=~~~AAA##DD~~~~=~~~L####",
+            "##DDDDDDDDDDDDDDDAAADDDDDDDDDDD#####LLLLLLLLDDLLLTLLL#DD###########L~~~~=~~~AAA##DD~~~~=~~~L####",
+            "##DTDDDDDDDDDDDDDAAADDDDDDDDDDD#############DD###U####DD###########L~~~~=~~~AAA##DD~~~~=~~~L####",
+            "###U###DD##DD####AAA########################DD###U####DDLLLLLL#####LLLLLDLLLAAA##DD~~~~=~~~L####",
+            "###U###DD##DD####AAA##############DDDDDDDDDDDDDDDTDDDDDDDDDDDDD#############AAA##DDDLLLDLLLL####",
+            "###U###DD##DD####AAA##############DDDDDDDDDDDDDDDTDDDDDDDDDDDDD#############AAA##DDD############",
+            "###U###DD##DD####AAA########################DD###U####DD##########DDDDDDDDDDAAASDDDDDDDDSDDDDDD#",
+            "###U###DD##DD####AAA########################DD###U####DD##########DDDDDDDDDDAAASDDDDDDDDSDDDDDD#",
+            "###U###DD##DD####AAA########################DD###U####DD####################AAAS#DDD####S#######",
+            "###U###DD##DD####AAA##############DDDDDDDDDDDDDDDTDDDDDDDDDDDDD#######L#####AAAS#DDD####S#######",
+            "###UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAASAAAA###",
+            "###UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAASAAAADD#",
+            "##DTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAAAAAASSSSAAAAASAAAADD#",
+            "##DTDDDDDDDDDDDDDAAADDDDDDDDDDD#############DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD##############L#####AAA##DDD############",
+            "#######DD##DD####AAA########################DDAAA####UDD####################AAA##DDD############",
+            "#################AAA##########################AAA####U######################AAA#################",
+            "#################AAA##########################AAA####U######################AAA#################",
+            "#################AAA##########################AAA####U######################AAA#################",
+            "###############DDAAA##########################AAAD###U######################AAADD#####DD########",
+            "###############DDAAA##########################AAAD###U######################AAADD#####DD########",
+            "########LLLLLLLDDAAA###L###########LLLLLLLLLLLAAADLLLTLLLLL#################AAADD#####DD########",
+            "########LppppppDDAAA###L###########L~~~~~~~~~~===~~~~~~~~~L#################AAADD#####DD########",
+            "########LppppppDDAAA###L###########L~~~~~~~~~~===~~~~~~~~~L#######LLLLLLLL##AAADD#####DD########",
+            "########LppppppDDAAA###L##########DD~~~~~~~~~~===~~~~~~~~~DSSSSSSSSSSS######AAADD#####DD########",
+            "########LppppppDDAAA###L##########DD~~~~~~~~~~===~~~~~~~~~DDDDD#####LSLLLLLLSSSSSSS###DD########",
+            "########LppppppDDAAA###L###########L~~~~~~~~~~===~~~~~~~~~L#################AAADD#S###DD########",
+            "########LLLLLLLDDAAA###L###########L~~~~~~~~~~===~~~~~~~~~L#######DDDDDDDDDDAAADDDSDDDDDDDDDDDD#",
+            "############L##DDAAA###L##########LL~~~~~~~~~~===~~~~~~~~~L#######DDDDDDDDDDAAADDDDDDDDDDDDDDDD#",
+            "############L##DDAAAAAAAAAAAAAAAAAAA======================AAAAAAAAAAAAAAAAAAAAADD#####DD########",
+            "####LLLLLLLLL##DDAAAAAAAAAAAAAAAAAAA======================AAAAAAAAAAAAAAAAAAAAADD#####DD########",
+            "####LpppppppL##DDAAAAAAAAAAAAAAAAAAA======================AAAAAAAAAAAAAAAAAAAAADD#####DD########",
+            "####LpppppppL##DDAAA###L###########L~~~~~~~~~~===~~~~~~~~~L#######LLLLLLTTTTTTTTTUUUUUTD########",
+            "####LpppppppL##DDAAA###############L~~~~~~~~~~===~~~~~~~~~L#################AAADD#####DD########",
+            "####LpppppppL##DDAAA###############L~~~~~~~~~~===~~~~~~~~~L#################AAADDLLLLLDDLLL#####",
+            "####LpppppppL##DDAAA###############L~~~~~~~~~~===~~~~~~~~~L#################AAADDpppppppppL#####",
+            "####LpppppppL##DDAAA###############L~~~~~~~~~~===~~~~~~~~~L#########LLLLLLLLAAADDpppppppppL#####",
+            "####LLLLLLLLL##DDAAA###############L~~~~~~~~~~===~~~~~~~~~L#########LpppppppAAADDpppppppppL#####",
+            "##DDDDDDDDDDDDDDDAAADDDDDDDDDDTUUUUTTTTTTTTTTTAAADLLLLLLLLL#########LpppppppAAADDpppppppppL#####",
+            "##DDDDDDDDDDDDDDDAAADDDDDDDDDDD###############AAAD##################LpppppppAAADDpppppppppL#####",
+            "##DDDDDDDDDDDDDDDAAADDDDDDDDDDD###############AAAD##################LpppppppAAADDpppppppppL#####",
+            "##DDDDDDDDDDDDDDDAAADDDDDDDDDDD###############AAAD##################LpppppppAAADDLLLLLDDLLL#####",
+            "###############DDAAAL#########################AAAD################DDDDDDDDDDAAADDDDDDDDDDDDDDDD#",
+            "###############DDAAAL#########################AAAD################DDDDDDDDDDAAADDDDDDDDDDDDDDDD#",
+            "###############DDAAAL#########################AAAD##########################AAADD#####DD########",
+            "###############DDAAAL#########################AAAD##########################AAADD#####DD########",
+            "###############DDAAAL#########################AAAS##########################AAADD#####DD########",
+            "###############DDAAA##########################AAAS##########################AAADD#####DD########",
+            "#################AAA##########################AAAS##########################AAA#################",
+            "#################AAA##########################AAAS##########################AAA#################",
+            "#################AAA##########################AAAS##########################AAA#################",
+            "############DD###AAADD####################DD##AAAS#######DD#################AAA#########DD######",
+            "############DD###AAADD####################DD##AAAS#######DD#################AAA#########DD######",
+            "############DD###AAADD####################DD##AAAS#######DD#################AAA#########DD######",
+            "############DD###AAADD####################DD##AAAS#######DD#################AAA#########DD######",
+            "############DD###AAADD############DDDDDDDDDDDDAAASDDDDDDDDDDDDD#############AAA#########DD######",
+            "############DDLLLAAADDLLLLL#######DDDDDSSDDDDDAAASDDDDDDDDDDDDD#############AAA#######L#DD######",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD#",
+            "##DDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADD#",
+            "##DDDTDDDDDDDDDDDAAADDDDDDDDDDD########S##D~~~~~=~~~~L###DD#######L#########AAALppppppL#DD######",
+            "#####U######DD###AAADD#################S##D~~~~~=~~~~L###DD#######L#########AAALppppppL#DD######",
+            "#####U######DD###AAADD#################S##D~~~~~=~~~~L###DD#######LLLLLLLL##AAALppppppL#DD######",
+            "#####U######DD###AAADD#################S##D~~~~~=~~~~L###DD#################AAALppppppL#DD######",
+            "##DDDTDDDDDDDDDDDAAADDDDDDDDDDD########S##D~~~~~=~~~~L###DD#################AAALppppppLLDD######",
+            "##DDDTDDDDDDDDDDDAAADDDDDDDDDDD########S##D~~~~~=~~~~SSSSSD#################AAALLLSLLLLLDD######",
+            "#####U######DD###AAADD############DDDDDSDDDDDDDDDDDDDDDDDSDDDDD#############AAA###S###LLDD######",
+            "#####U######DD###AAADD############DDDDDSDDDDDDDDDDDDDDDDDSDDDDD###DDDDDDDDDDAAADDDSDDDDDDDDDDDD#",
+            "####LTLLLDLLDD###AAADD################L###DD####LpppppppLSD#######DDDDDDDDDDAAADDDSSSSSSSSSSSDD#",
+            "####L~~~~=~~~D###AAADD################L###DD####LpppppppLSD########L~~~~=~~~AAALLLLLDLLLDD######",
+            "####L~~~~=~~~D###AAADD################L###DD####LpppppppLSD########L~~~~=~~~AAAL~~~~=~~~DD######",
+            "####L~~~~=~~~D###AAADD################L###DD####LpppppppLSD########L~~~~=~~~AAAL~~~~=~~~DD######",
+            "####L~~~~=~~~D###AAADD################L###DD####LpppppppLSD########L~~~~=~~~AAAL~~~~=~~~DD######",
+            "####L~~~~=~~~D###AAADD################L###DD####LLLLLLLLLDD########L~~~~=~~~AAAL~~~~=~~~DD######",
+            "####L~~~~=~~~D###AAADDLLLLLLLL########L###DD#############DD########L~~~~=~~~AAAL~~~~=~~~DD######",
+            "####LLLLLDLLDD###AAADD################L###DD#############DD########LLLLLDLLLAAAL~~~~=~~~DD######",
+            "############DD###AAADD################L###DD#############DD#################AAALLLLLDLLLDD######",
+            "############DD###AAADD################L###DD#############DD#################AAA#########DD######",
+            "############DD######DD################L###DD#############DD#############################DD######",
+            "############DD######DD####################DD#############DD#############################DD######",
             "################################################################################################"
         ],
         "zones": [
@@ -1178,363 +1290,1553 @@ window.CityMapData = [
         ],
         "signals": [
             [
-                71,
-                70,
-                "intersection-830"
+                79,
+                84,
+                "intersection-934"
             ],
             [
-                18,
-                45,
-                "intersection-439"
-            ],
-            [
-                40,
                 20,
-                "intersection-123"
+                56,
+                "intersection-554"
             ],
             [
                 21,
-                13,
-                "intersection-63"
+                71,
+                "intersection-670"
             ],
             [
-                55,
-                24,
-                "intersection-308"
+                78,
+                35,
+                "intersection-305"
             ],
             [
-                75,
-                17,
-                "intersection-98"
+                78,
+                60,
+                "intersection-612"
+            ],
+            [
+                16,
+                49,
+                "intersection-442"
             ],
             [
                 48,
-                49,
-                "intersection-626"
+                35,
+                "intersection-303"
+            ],
+            [
+                13,
+                74,
+                "intersection-828"
+            ],
+            [
+                7,
+                23,
+                "intersection-206"
+            ],
+            [
+                46,
+                21,
+                "intersection-108"
+            ],
+            [
+                70,
+                44,
+                "intersection-375"
+            ],
+            [
+                42,
+                72,
+                "intersection-712"
+            ],
+            [
+                19,
+                89,
+                "intersection-956"
+            ],
+            [
+                58,
+                21,
+                "intersection-116"
+            ],
+            [
+                23,
+                23,
+                "intersection-222"
+            ],
+            [
+                58,
+                71,
+                "intersection-687"
+            ],
+            [
+                76,
+                17,
+                "intersection-68"
+            ],
+            [
+                48,
+                58,
+                "intersection-588"
+            ],
+            [
+                19,
+                79,
+                "intersection-886"
+            ],
+            [
+                81,
+                21,
+                "intersection-124"
+            ],
+            [
+                17,
+                62,
+                "intersection-622"
+            ],
+            [
+                16,
+                35,
+                "intersection-299"
+            ],
+            [
+                34,
+                21,
+                "intersection-96"
+            ],
+            [
+                19,
+                12,
+                "intersection-31"
+            ],
+            [
+                79,
+                50,
+                "intersection-454"
+            ],
+            [
+                27,
+                74,
+                "intersection-842"
             ],
             [
                 92,
-                74,
-                "intersection-949"
+                22,
+                "intersection-203"
             ],
             [
-                51,
-                80,
-                "intersection-1024"
-            ],
-            [
-                12,
-                21,
-                "intersection-137"
-            ],
-            [
-                50,
-                61,
-                "intersection-788"
-            ],
-            [
-                86,
-                48,
-                "intersection-616"
-            ],
-            [
-                43,
-                73,
-                "intersection-853"
-            ],
-            [
-                50,
-                41,
-                "intersection-405"
-            ],
-            [
-                12,
-                73,
-                "intersection-847"
-            ],
-            [
-                24,
-                55,
-                "intersection-718"
-            ],
-            [
-                63,
-                48,
-                "intersection-593"
-            ],
-            [
-                77,
-                45,
-                "intersection-451"
-            ],
-            [
-                82,
-                23,
-                "intersection-296"
-            ],
-            [
-                70,
-                21,
-                "intersection-155"
-            ],
-            [
-                47,
-                23,
-                "intersection-276"
-            ],
-            [
-                89,
-                21,
-                "intersection-173"
-            ],
-            [
-                24,
-                5,
-                "intersection-14"
-            ],
-            [
+                88,
                 72,
-                49,
-                "intersection-630"
-            ],
-            [
-                48,
-                15,
-                "intersection-77"
+                "intersection-734"
             ],
             [
                 4,
                 74,
-                "intersection-867"
+                "intersection-820"
             ],
             [
-                72,
-                58,
-                "intersection-760"
-            ],
-            [
-                34,
-                23,
-                "intersection-263"
-            ],
-            [
-                92,
                 45,
-                "intersection-466"
+                29,
+                "intersection-275"
+            ],
+            [
+                66,
+                74,
+                "intersection-850"
             ],
             [
                 23,
-                92,
-                "intersection-1123"
-            ],
-            [
-                48,
-                34,
-                "intersection-335"
-            ],
-            [
-                53,
-                73,
-                "intersection-858"
+                46,
+                "intersection-429"
             ]
         ],
         "tunnelEntrances": [
             [
-                24,
-                15
+                49,
+                12
             ],
             [
-                36,
-                15
+                3,
+                13
             ],
             [
-                8,
-                26
+                49,
+                20
             ],
             [
-                23,
-                26
+                53,
+                21
             ],
             [
-                56,
-                46
+                3,
+                24
             ],
             [
-                61,
-                46
+                53,
+                36
             ],
             [
-                56,
-                56
+                72,
+                47
             ],
             [
-                61,
-                56
+                86,
+                47
             ],
             [
-                75,
-                58
+                30,
+                53
             ],
             [
-                43,
-                71
+                45,
+                53
             ],
             [
-                52,
-                71
+                5,
+                75
             ],
             [
-                75,
-                73
-            ],
-            [
-                43,
-                91
-            ],
-            [
-                56,
-                91
-            ],
-            [
-                82,
-                92
-            ],
-            [
-                91,
-                92
+                5,
+                83
             ]
         ],
         "bridgeEntrances": [
+            [
+                72,
+                6
+            ],
+            [
+                36,
+                7
+            ],
+            [
+                44,
+                7
+            ],
+            [
+                87,
+                9
+            ],
+            [
+                72,
+                13
+            ],
+            [
+                87,
+                14
+            ],
+            [
+                46,
+                37
+            ],
+            [
+                47,
+                37
+            ],
+            [
+                48,
+                37
+            ],
+            [
+                36,
+                44
+            ],
+            [
+                57,
+                44
+            ],
+            [
+                36,
+                45
+            ],
+            [
+                57,
+                45
+            ],
+            [
+                36,
+                46
+            ],
+            [
+                57,
+                46
+            ],
+            [
+                46,
+                52
+            ],
+            [
+                47,
+                52
+            ],
+            [
+                48,
+                52
+            ],
+            [
+                48,
+                75
+            ],
+            [
+                48,
+                80
+            ],
+            [
+                9,
+                84
+            ],
+            [
+                72,
+                84
+            ],
+            [
+                84,
+                85
+            ],
+            [
+                9,
+                89
+            ],
+            [
+                72,
+                89
+            ],
+            [
+                84,
+                90
+            ]
+        ],
+        "shortcutEntrances": [
+            [
+                79,
+                17
+            ],
+            [
+                88,
+                17
+            ],
+            [
+                82,
+                23
+            ],
+            [
+                88,
+                23
+            ],
+            [
+                59,
+                39
+            ],
+            [
+                69,
+                40
+            ],
+            [
+                76,
+                40
+            ],
+            [
+                82,
+                42
+            ],
+            [
+                49,
+                61
+            ],
+            [
+                40,
+                71
+            ],
+            [
+                49,
+                72
+            ],
+            [
+                53,
+                80
+            ],
+            [
+                82,
+                80
+            ],
+            [
+                39,
+                82
+            ],
+            [
+                92,
+                83
+            ],
+            [
+                57,
+                87
+            ]
+        ],
+        "start": [
+            91,
+            8
+        ],
+        "delivery": [
+            4,
+            90
+        ]
+    },
+    {
+        "seed": 31415,
+        "width": 96,
+        "height": 96,
+        "valid": true,
+        "warnings": 0,
+        "plan": "ring",
+        "label": "Ring road",
+        "downtown": [
+            48,
+            49
+        ],
+        "routeLength": 175,
+        "rows": [
+            "################################################################################################",
+            "################################################################################################",
+            "#######DD#DD###########################################DDD############################DDD#######",
+            "#######DD#DD##################################LLLLLLLLLDDD############################DDD#######",
+            "#######DD#DD#AAALLLLDLLLL############AAA######LppppppppDDD############################DDD#######",
+            "#######DD#DD#AAA~~~~=~~~L############TTTUUUUUUTppppppppDDD########DDDDDDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "#######DD#DD#AAA~~~~=~~~L#########DDDAAADDDDDDDppppppppDDDDDDDD###DDDDDDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "#######DD#DD#AAA~~~~=~~~L#########DDDAAADDDDDDDppppppppDDDDDDDD#######################DDD#######",
+            "#######DD#DD#AAA~~~~=~~~L############AAA######LppppppppDDD############################DDD#######",
+            "#######DD#DD#AAA~~~~=~~~L############AAALLLLLLLppppppppDDD#########LLLLLLLLLL#########DDD#######",
+            "#######DD#DD#AAA========D############AAAppppppLppppppppDDD#########LppppppppL#########DDD#######",
+            "#######DD#DD#AAA~~~~=~~~L############AAAppppppLppppppppDDD#########LppppppppL#########DDD#######",
+            "#######DD#DD#AAA~~~~=~~~L############AAAppppppLppppppppDDD#########LppppppppL#########DDD#######",
+            "#######DD#DS#AAA~~~~=~~~L#########LLLAAAppppppLppppppppDDD########DDppppppppDDDDDDDDDDDDDDDDDDD#",
+            "#######DD#DS#AAA~~~~=~~~L############AAAppppppLppppppppDDD########DDppppppppDDDDDDDDDDDDDDDDDDD#",
+            "#######DD#DS#AAA~~~~=~~~L############AAAppppppLppppppppDDD#########LppppppppL#########DDD#######",
+            "#######DD#DS#AAALLLLDLLLL############AAALLLLLLLLLLLLLLLDDD#########LppppppppL#########DDD#######",
+            "##DDDDDDDDDSDAAADDDDDDDDDDDDDDD######AAA#LLLLLLLLLLLL##DDD#########LppppppppL#########DDD#######",
+            "##DDDDDDDDDSDAAADDDDDDDDDDDDDDD######AAA#LppppppppppL##DDD#########LppppppppLLLLLDLLLLDDD#######",
+            "#######DD#DSSSSA##L##################AAA#LppppppppppL##DDD#########LLLLLLLLL~~~~~=~~~~DDD#######",
+            "##DDDDDDDDDDDAAASDDDDDDDDDDDDDD######AAA#LppppppppppL##DDD#################L~~~~~=~~~~DDD#######",
+            "##DDDDDDDDDDDAAASDDDDDDDDDDDDDD######AAA#LppppppppppL##DDD#############LLLLL~~~~~=~~~~DDDLLLLL##",
+            "#######DD#DD#AAAS#L##################AAA#LppppppppppL##DDD#################L~~~~~=~~~~DDD#######",
+            "#######DD#DD#AAAS#L##################AAA#LppppppppppL##DDD#################D==========DDD#######",
+            "#######DD#DD#AAAS#L###############DDDAAADDDDDDDDDDDDDDDDDDDDDDD############L~~~~~=~~~~DDD#######",
+            "#######DSSSSSSSSS#L###############DDDAAADDDDDDDDDDDDDDDDDDDDDDD############L~~~~~=~~~~DDD#######",
+            "#######DD#DD#AAAL#L##################AAA###############DDSSS###############L~~~~~=~~~~DDD#######",
+            "#######DD#DD#AAAL#L##################AAA#######LLLLLLLLDDDLSLL#############LLLLLLDLLLLDDD#######",
+            "#######DD#DD#AAAL#L##################AAA###############DDD#S##########################DDD#######",
+            "#######DD#DD#AAAL####################AAA###############DDD#S##########################DDD#######",
+            "#######DD#DD#AAA#####################AAA###############DDD#S##########################DDD#######",
+            "#############AAA#####################AAA###################S############################L#######",
+            "#############AAA#############AAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAA##################L#######",
+            "#############AAA############AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAA##################L#######",
+            "####L########AAA#####DD###DDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###DD#############L#######",
+            "####L########AAA#####DD###DDAAA############DD#############DD#######AAA###DD#############L#######",
+            "####L########AAA#####DD###DDAAA############DD#############DD#######AAA###DD#############L#######",
+            "####L########AAA#####DD###DDAAA############DD#############DD#######AAA###DD#############L#######",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDAAA############DD#############DD#######AAA###DD#############L#######",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDAAA############DD#############DD#######AAA###DD#############L#######",
+            "####L########AAA#####DD###DDAAA############DD#############DD#######AAA###DD#LLLLLLLLLLLLL#######",
+            "####LLLLLLLLLAAA#####DD###DDAAA############DD##########L##DD#######AAA###DD###########L#########",
+            "####L########AAA#####DD###DDAAA############DD##########L##DD#######AAA###DD###########L#########",
+            "####L########AAA#####DD###DDAAA####LLLLLLLLDDLLLL######L##DD#######AAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "#############AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "#############AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####LLLLLLLLLAAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#LLLLLLLDLLLLLL######",
+            "####L~~~~~~~~AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "####L~~~~~~~~AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "####L~~~~~~~~AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "####D========AAA#####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "####L~~~~~~~~AAAL####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#D============D######",
+            "####L~~~~~~~~AAAL####DD###DDAAA####LppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDAASSSSSLppppppppppppL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDAAA###SLLSLLLLLDDLLLL######L##DD#######AAA###DD#L~~~~~~=~~~~~L######",
+            "#############AAAL####DD###DDAAA###SDDSDDDDDDDDDDDDDDDDDDDDDDDDD###DAAADDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAA###SDDSDDDDDDDDDDDDDDDDDDDDDDDDD###DAAADDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAA###S##S#####TTUUUUUUUUUUT##DD######DAAADDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "####AAAAAAAATAAAAAAAAAAAAAAAAAA###SDDSSSSSSDDDDDDDDDDDDDDDDDDDD###DAAADDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "############UAAA#####DD###DDAAA###SDDDDDDDDDDDDDDDDDDDDDDDDDDDD####AAA###DD#####################",
+            "############UAAA#####DD###DDAAA############DD#############DD#######AAA###DD#####################",
+            "############UAAA#####DD###DDATTUUUUUUUUUUUUTT#############DD#######AAA###DD#####################",
+            "############UAAA#####DD###DDAAA############DD#############DD#######AAA###DD#####################",
+            "############UAAA############AAA####################################AAA##########################",
+            "############UAATUUUUUUUUUUUUTTA####################################AAA##########################",
+            "############UAAA############AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA##########################",
+            "############TAAA######DD####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA##DD####DD################",
+            "############TAAA######DD####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA##DDLLLLDDLLLLLL##########",
+            "####LLLLLLLLTAAA######DD#####################DD######AAA################DDLppppppppppL##########",
+            "############TAAA######DD#####################DD######AAA################DDLppppppppppL##########",
+            "##LLLLLLLLLLTAAA######DD#####################DD######AAA################DDLppppppppppL##########",
+            "############TAAA######DD#####################DD######AAA###############LDDLppppppppppL##########",
+            "##########LLTAAALLLLLLDD################LLLLLDDLLLL##AAA###############LDDLppppppppppL##########",
+            "############DAAA######DD#####################DD######AAA###############LDDLLLLDDLLLLLL##########",
+            "############DAAA######DD#####################DD######AAA##########LLLLLLDD####DD#LLLLLTLLLL#####",
+            "############DAAA######DD#####################DD######AAA###############LDD####DD######U#########",
+            "############DAAA######DD#####################DD######AAA###############LDD####DD######U#########",
+            "############DAAA######DD#####################DD######AAA###############LDD####DD######U#########",
+            "############DAAA######DD#############L#######DD######AAA###############LDD####DD######U#########",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDDDD######L#######DD######AAA###############LDD####DD######U#########",
+            "##DDDDDDDDDDDAAADDDDDDDDDDDDDDD######L#######DD######AAA###############LDD####DD######U#########",
+            "############DAAA######DD#############L#######DD######AAA###############LDD####DD######U#########",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAADD#",
+            "####AASAAAAAASSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAADD#",
+            "####AASAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAA###",
+            "######S#####DAAAS#####DD##########DDDDDDDDDDDDDDDDDDDAAADDDDDDD########LDD####DD################",
+            "######S#####DAAAS#####DD##########DDDDDDDDDDDDDDDDDDDAAADDDDDDD########LDD####DD################",
+            "######S#####DAAAS#####DD#############L#######DD######AAA###############LDD####DD################",
+            "##DDDDSDDDDDDAAASDDDDDDDDDDDDDD######LLLLLLLLDDLLLLL#AAA################DD####DD################",
+            "##DDDDSSSSSDDAAASDDDDDDDDDDDDDD##############DD######TTTUUUUUUUUUUTDDDDDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "############DAAA######DD#####################DD######AAA##########DDDDDDDDDDDDDDDDDDDDDDDDDDDDD#",
+            "############DAAA######DD#####################DD######AAA################DD####DD################",
+            "############DAAA######DD#####################DD######AAA################DD####DD################",
+            "############DD########DD#####################DD######DD#################DD####DD################",
+            "############DD########DD#####################DD######DD#################DD####DD################",
+            "################################################################################################"
+        ],
+        "zones": [
+            {
+                "id": "zone-0",
+                "row": 0,
+                "column": 0,
+                "startX": 0,
+                "startY": 0,
+                "endX": 31,
+                "endY": 31
+            },
+            {
+                "id": "zone-1",
+                "row": 0,
+                "column": 1,
+                "startX": 32,
+                "startY": 0,
+                "endX": 63,
+                "endY": 31
+            },
+            {
+                "id": "zone-2",
+                "row": 0,
+                "column": 2,
+                "startX": 64,
+                "startY": 0,
+                "endX": 95,
+                "endY": 31
+            },
+            {
+                "id": "zone-3",
+                "row": 1,
+                "column": 0,
+                "startX": 0,
+                "startY": 32,
+                "endX": 31,
+                "endY": 63
+            },
+            {
+                "id": "zone-4",
+                "row": 1,
+                "column": 1,
+                "startX": 32,
+                "startY": 32,
+                "endX": 63,
+                "endY": 63
+            },
+            {
+                "id": "zone-5",
+                "row": 1,
+                "column": 2,
+                "startX": 64,
+                "startY": 32,
+                "endX": 95,
+                "endY": 63
+            },
+            {
+                "id": "zone-6",
+                "row": 2,
+                "column": 0,
+                "startX": 0,
+                "startY": 64,
+                "endX": 31,
+                "endY": 95
+            },
+            {
+                "id": "zone-7",
+                "row": 2,
+                "column": 1,
+                "startX": 32,
+                "startY": 64,
+                "endX": 63,
+                "endY": 95
+            },
+            {
+                "id": "zone-8",
+                "row": 2,
+                "column": 2,
+                "startX": 64,
+                "startY": 64,
+                "endX": 95,
+                "endY": 95
+            }
+        ],
+        "signals": [
+            [
+                16,
+                54,
+                "intersection-376"
+            ],
+            [
+                72,
+                85,
+                "intersection-811"
+            ],
+            [
+                16,
+                17,
+                "intersection-74"
+            ],
+            [
+                12,
+                84,
+                "intersection-745"
+            ],
+            [
+                27,
+                51,
+                "intersection-352"
+            ],
+            [
+                28,
+                41,
+                "intersection-257"
+            ],
+            [
+                61,
+                84,
+                "intersection-775"
+            ],
+            [
+                21,
+                58,
+                "intersection-501"
+            ],
+            [
+                23,
+                82,
+                "intersection-657"
+            ],
+            [
+                45,
+                85,
+                "intersection-794"
+            ],
+            [
+                36,
+                85,
+                "intersection-785"
+            ],
+            [
+                37,
+                25,
+                "intersection-132"
+            ],
+            [
+                67,
+                55,
+                "intersection-402"
+            ],
+            [
+                28,
+                60,
+                "intersection-525"
+            ],
+            [
+                13,
+                74,
+                "intersection-614"
+            ],
+            [
+                73,
+                45,
+                "intersection-308"
+            ],
+            [
+                13,
+                39,
+                "intersection-239"
+            ],
+            [
+                53,
+                86,
+                "intersection-817"
+            ],
+            [
+                46,
+                67,
+                "intersection-583"
+            ],
+            [
+                92,
+                83,
+                "intersection-744"
+            ],
+            [
+                39,
+                7,
+                "intersection-19"
+            ],
+            [
+                78,
+                82,
+                "intersection-667"
+            ],
+            [
+                44,
+                34,
+                "intersection-208"
+            ],
+            [
+                58,
+                34,
+                "intersection-209"
+            ],
+            [
+                83,
+                45,
+                "intersection-317"
+            ],
+            [
+                13,
+                92,
+                "intersection-850"
+            ],
+            [
+                15,
+                28,
+                "intersection-148"
+            ],
+            [
+                39,
+                16,
+                "intersection-64"
+            ],
+            [
+                33,
+                33,
+                "intersection-170"
+            ],
+            [
+                68,
+                63,
+                "intersection-534"
+            ],
+            [
+                54,
+                66,
+                "intersection-566"
+            ],
+            [
+                9,
+                57,
+                "intersection-452"
+            ]
+        ],
+        "tunnelEntrances": [
+            [
+                37,
+                5
+            ],
+            [
+                46,
+                5
+            ],
+            [
+                43,
+                57
+            ],
+            [
+                55,
+                57
+            ],
+            [
+                12,
+                58
+            ],
+            [
+                29,
+                61
+            ],
+            [
+                44,
+                61
+            ],
+            [
+                15,
+                64
+            ],
+            [
+                29,
+                64
+            ],
+            [
+                12,
+                72
+            ],
+            [
+                86,
+                74
+            ],
+            [
+                86,
+                84
+            ],
+            [
+                53,
+                89
+            ],
+            [
+                66,
+                89
+            ]
+        ],
+        "bridgeEntrances": [
+            [
+                20,
+                5
+            ],
+            [
+                16,
+                10
+            ],
+            [
+                23,
+                10
+            ],
+            [
+                20,
+                15
+            ],
+            [
+                81,
+                19
+            ],
+            [
+                76,
+                23
+            ],
+            [
+                85,
+                23
+            ],
+            [
+                81,
+                26
+            ],
+            [
+                83,
+                47
+            ],
+            [
+                5,
+                50
+            ],
+            [
+                12,
+                50
+            ],
+            [
+                77,
+                51
+            ],
+            [
+                88,
+                51
+            ],
+            [
+                83,
+                54
+            ]
+        ],
+        "shortcutEntrances": [
+            [
+                11,
+                13
+            ],
+            [
+                14,
+                19
+            ],
+            [
+                16,
+                20
+            ],
+            [
+                8,
+                25
+            ],
+            [
+                57,
+                26
+            ],
+            [
+                59,
+                33
+            ],
+            [
+                30,
+                53
+            ],
+            [
+                37,
+                54
+            ],
+            [
+                42,
+                58
+            ],
+            [
+                34,
+                59
+            ],
+            [
+                6,
+                83
+            ],
+            [
+                13,
+                83
+            ],
+            [
+                10,
+                89
+            ],
+            [
+                16,
+                89
+            ]
+        ],
+        "start": [
+            94,
+            90
+        ],
+        "delivery": [
+            7,
+            2
+        ]
+    },
+    {
+        "seed": 77777,
+        "width": 96,
+        "height": 96,
+        "valid": true,
+        "warnings": 0,
+        "plan": "river",
+        "label": "River city",
+        "downtown": [
+            50,
+            30
+        ],
+        "routeLength": 178,
+        "rows": [
+            "################################################################################################",
+            "################################################################################################",
+            "#####L###DD############DD#####################L##TTUUUUUUTT##################DD##DD#############",
+            "#####L###DD############DD#####################L##DD######DD##################DD##DD#############",
+            "#####L###DD#####AAA####DD#####################L##AAA#####DD###############AAADD##DD#############",
+            "#####L###DD#####AAA####DD#####################L##AAA#####DD#######DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#####TUUUTTUUUUUTTT####DD#####################L##AAA#####DD#######DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#########DD###LLAAALLLSDD#############LLLLLLLLL##AAA#####DD###############AAADD##DD#############",
+            "#########DD#####AAA###SDD#############LpppppppL##AAA#####DD###############AAADD##DDLLLLLLLLL####",
+            "#########DD#####AAA###SDD#############LpppppppL##AAA#####DD###############AAADD##DD~~~~~~~~L####",
+            "##DDDDDDDDDDDDDDAAADDDSSSSSSSSD#######LpppppppL##AAA#####DD###############AAADD##DD~~~~~~~~L####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDSDD#######LpppppppL##AAA#####DD###############AAADD##DD~~~~~~~~L####",
+            "##LLLLLLLDDLLLLLAAA####DD###S#########LpppppppL##AASSSSSSSD###############AAADD##DD~~~~~~~~L####",
+            "#########DD#####AAA####DD###S#####DDDDDpppppppDDDAASDDDDDDDDDDD###########AAADD##DD========D####",
+            "#########DD#####AAA####DD###SSSSSSSSSSDpppppppDDDAASDDDDDDDDDDD###########AAADD##DD~~~~~~~~L####",
+            "#########DD#####AAA####DD#############LpppppppL##AAS#####DD###############AAADD##DD~~~~~~~~LLL##",
+            "#########DD#####AAA####DD#############LpppppppL##AAS#####DD###############AAADD##DD~~~~~~~~L####",
+            "#########DD#####AAA####DD#############LpppppppL##AAA#####DD#######DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#########DD#####AAA####DD#############LpppppppL##AAA#####DD#######DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#########DD#####AAA####DD#############LLLLLLLLL##AAA#####DD###############AAADD##DD#############",
+            "#########DD#####AAA####DD###############LLLLLLLLLAAA#####DD###############AAADD##DD#############",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########LpppppppLAAA#####DD#############LLAAADDS#DD#############",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD#########LpppppppLAAA#####DD###############AAADDS#DD#############",
+            "#########DD#####AAA####DD###############LpppppppLAAA#####DD###############AAADDS#DD#############",
+            "#########DD#####AAA####DD###############LpppppppLAAA#####DD###############AAADDS#DD#############",
+            "#########DD#####AAA####DD###############LpppppppLAAA#####DD###############AAADDS#DD#############",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAASAAAAAAAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASSSSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAASSSSSSSAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAA###",
+            "#########DD#####AAA####DD################S#######ATTUUUUUTT#############U#AAADD##DD####L########",
+            "#########DD#####AAA####DD################S#######AAA#####DD#############U#AAADD##DD#############",
+            "#########L######AAA######################S#######AAA####################U#AAA###################",
+            "#########L######AAA######################S#######AAA####################U#AAA###################",
+            "#########L######AAA######################S#######AAA####################U#AAA###################",
+            "######DDLDD#####AAA######################S#######AAA###DD###############U#AAADD#################",
+            "######DD#DD#####AAA######################S#######AAA###DD###############U#AAADD#################",
+            "######DD#DD#####AAA######################S#######AAA###DD###############U#AAADD#################",
+            "######DD#DD#####AAA###############DDDDDDDSDDDDDDDAAADDDDDDDDDDD#########U#AAADD#################",
+            "######DD#DD#####AAA###############DDDDDDDDDDDDDDDAAADDDDDDDDDDD#########U#AAADD#################",
+            "######DD#DD#####AAA##############################AAA###DD###############T#AAADD#################",
+            "######DD#DD#####AAA##############################AAA###DD###############L#AAADD#################",
+            "######DD#DD#####AAA##############################AAA###DD###############L#AAADD#################",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
+            "#####LDD#DD#####AAA##################L###########AAA###DD###############LLAAADDLLLLLLDLLLLL#####",
+            "#####LDD#DD#####AAA###############DDDDDDDDDDDDDDDAAADDDDDDDDDDD#########L#AAADDL~~~~~=~~~~L#####",
+            "#####LDD#DD#####AAA###############DDDDDDDDDDDDDDDAAADDDDDDDDDDD#########L#AAADDL~~~~~=~~~~L#####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD######L#LpppppppppAAA###DD#################AAADDL~~~~~=~~~~L#####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD######L#LpppppppppAAA###DD#################AAADDL~~~~~=~~~~L#####",
+            "#####LDD#DD#####AAA##################L#LpppppppppAAA###DD#################AAADDL~~~~~=~~~~L#####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD######L#LpppppppppAAA###DD#################AAADDL~~~~~=~~~~L#####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDTDDDD######L#LpppppppppAAA###DD#########DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#####LDD#DD#####AAA#######U##########L#LLLLLLLLLLAAA###DD#########DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#####LDD#DD#####AAA#######U#################L####AAA###DD#########LLLLLLLLAAADDLLL##############",
+            "####AAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL##",
+            "####AAAAAAAAAAAAAAAAASAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "####AAAAAAAAAAAAAAAAASAAAATAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA###",
+            "######DD#DD#####AAA##S####U#################L####AAA###DD#################AAADD#################",
+            "######DD#DD#####AAA##S####U######################AAA###SD#################AAADD#################",
+            "################AAA##S####U######################AAA###S##################AAA###################",
+            "################AAA##S####U######################AAA###S##################AAA###################",
+            "################SSSSSS####U######################AAA###S##################AAA###################",
+            "################AAA######DT##################DDDDAAA###S##################AAADD###########DD####",
+            "################AAA######DT#########LLLLLDLLLDDDDAAA###S##################AAADDLLLLLDLLLLLDD####",
+            "################AAA######DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "################AAALL####DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "#######LLLLLDLLLAAA#L####DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "#######L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "#######L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "#######L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA###S##################AAADD~~~~~=~~~~LDD####",
+            "#######L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA###S##########DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "##LLLLLL~~~~=~~~AAA#L####DD#######DDDDDDDDDDDDDDDAAADDDSDDDDDDD###DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
+            "#####L#D========AAA#L####DD#######DDD~~~~=~~~DDDDAAADDDDDDDDDDD###########AAADDLLLLLLLL###DD####",
+            "#####L#L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA######################AAADppppppppL###DD####",
+            "#####L#L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA######################AAADppppppppL###DD####",
+            "#####L#L~~~~=~~~AAA#L####DD#########L~~~~=~~~DDDDAAA######################AAADppppppppL###DD####",
+            "#####L#L~~~~=~~~AAA######DD#########L~~~~=~~~DDDDAAA######################AAADppppppppL###DD####",
+            "#####L#L~~~~=~~~AAA######DD#########L~~~~=~~~DDDDAAA######################AAADppppppppL###DD####",
+            "#####L#LLLLLDLLLAAA######DD#########L~~~~=~~~DDDDAAA###################SSSSSADppppppppL###DD####",
+            "################AAA######DD#########L~~~~=~~~DDDDAAA###################S##AAADDLLLLLLLL###DD####",
+            "################AAA######DD#########L~~~~=~~~DDDDAAA##############DDDDDSDDAAADDDDDDDDDDDDDDDDDD#",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDSDD#####L~~~~=~~~DDDDAAA##############DDDDDDDDAAADDDDDppppppppDDDDD#",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDSDD#####LLLLLDLLLDDDDAAA######################AAADD##LppppppppDD####",
+            "################AAA######DD#S#######L########DDDDAAA######################AAADD##LppppppppDDLL##",
+            "################AAA######DD#S#######L###SSSSSSDDDAAA######################AAADD##LppppppppDD####",
+            "################AAA######DD#S#######L###S####DDDDAAA######################AAADD##LppppppppDD####",
+            "##DDDDDDDDDDDDDDAAADDSSSSSSSSDD###DDDDDDSDDDDDDDDAAADDDDDDDDDDD###########AAADD##LLLLLLLLLDD####",
+            "##DDDDDDDDDDDDDDAAADDDDDDDDDDDD###DDDDDDSDDDDDDDDAAADDDDDDDDDDD###########AAADD###########DD####",
+            "################AAA######DD#########L########DDDDAAA######################AAADD###########DD####",
+            "#################DD######DD#########L########DDDD############################DD###########DD####",
+            "#################DD######DD##################DDDD############################DD###########DD####",
+            "################################################################################################"
+        ],
+        "zones": [
+            {
+                "id": "zone-0",
+                "row": 0,
+                "column": 0,
+                "startX": 0,
+                "startY": 0,
+                "endX": 31,
+                "endY": 31
+            },
+            {
+                "id": "zone-1",
+                "row": 0,
+                "column": 1,
+                "startX": 32,
+                "startY": 0,
+                "endX": 63,
+                "endY": 31
+            },
+            {
+                "id": "zone-2",
+                "row": 0,
+                "column": 2,
+                "startX": 64,
+                "startY": 0,
+                "endX": 95,
+                "endY": 31
+            },
+            {
+                "id": "zone-3",
+                "row": 1,
+                "column": 0,
+                "startX": 0,
+                "startY": 32,
+                "endX": 31,
+                "endY": 63
+            },
+            {
+                "id": "zone-4",
+                "row": 1,
+                "column": 1,
+                "startX": 32,
+                "startY": 32,
+                "endX": 63,
+                "endY": 63
+            },
+            {
+                "id": "zone-5",
+                "row": 1,
+                "column": 2,
+                "startX": 64,
+                "startY": 32,
+                "endX": 95,
+                "endY": 63
+            },
+            {
+                "id": "zone-6",
+                "row": 2,
+                "column": 0,
+                "startX": 0,
+                "startY": 64,
+                "endX": 31,
+                "endY": 95
+            },
+            {
+                "id": "zone-7",
+                "row": 2,
+                "column": 1,
+                "startX": 32,
+                "startY": 64,
+                "endX": 63,
+                "endY": 95
+            },
+            {
+                "id": "zone-8",
+                "row": 2,
+                "column": 2,
+                "startX": 64,
+                "startY": 64,
+                "endX": 95,
+                "endY": 95
+            }
+        ],
+        "signals": [
+            [
+                78,
+                57,
+                "intersection-442"
+            ],
+            [
+                15,
+                11,
+                "intersection-54"
+            ],
+            [
+                69,
+                57,
+                "intersection-433"
+            ],
+            [
+                6,
+                57,
+                "intersection-428"
+            ],
+            [
+                76,
+                81,
+                "intersection-754"
+            ],
+            [
+                49,
+                49,
+                "intersection-325"
+            ],
+            [
+                77,
+                90,
+                "intersection-856"
+            ],
+            [
+                16,
+                54,
+                "intersection-385"
+            ],
+            [
+                18,
+                86,
+                "intersection-804"
+            ],
+            [
+                76,
+                69,
+                "intersection-624"
+            ],
+            [
+                78,
+                28,
+                "intersection-261"
+            ],
+            [
+                48,
+                71,
+                "intersection-641"
+            ],
+            [
+                56,
+                60,
+                "intersection-568"
+            ],
+            [
+                48,
+                88,
+                "intersection-828"
+            ],
+            [
+                77,
+                20,
+                "intersection-119"
+            ],
+            [
+                77,
+                4,
+                "intersection-1"
+            ],
+            [
+                49,
+                14,
+                "intersection-76"
+            ],
+            [
+                77,
+                40,
+                "intersection-321"
+            ],
+            [
+                16,
+                22,
+                "intersection-135"
+            ],
+            [
+                49,
+                79,
+                "intersection-736"
+            ],
+            [
+                9,
+                26,
+                "intersection-163"
+            ],
+            [
+                24,
+                26,
+                "intersection-169"
+            ],
+            [
+                57,
+                26,
+                "intersection-174"
+            ],
+            [
+                50,
+                4,
+                "intersection-0"
+            ],
+            [
+                49,
+                38,
+                "intersection-304"
+            ],
+            [
+                76,
+                50,
+                "intersection-344"
+            ],
+            [
+                76,
+                12,
+                "intersection-67"
+            ],
+            [
+                44,
+                60,
+                "intersection-563"
+            ],
+            [
+                49,
+                25,
+                "intersection-158"
+            ],
+            [
+                18,
+                69,
+                "intersection-617"
+            ],
+            [
+                87,
+                28,
+                "intersection-262"
+            ],
+            [
+                89,
+                59,
+                "intersection-553"
+            ]
+        ],
+        "tunnelEntrances": [
+            [
+                49,
+                2
+            ],
+            [
+                58,
+                2
+            ],
+            [
+                5,
+                6
+            ],
             [
                 18,
                 6
             ],
             [
-                55,
-                7
+                72,
+                26
+            ],
+            [
+                50,
+                29
+            ],
+            [
+                58,
+                29
+            ],
+            [
+                72,
+                39
+            ],
+            [
+                26,
+                55
+            ],
+            [
+                26,
+                67
+            ]
+        ],
+        "bridgeEntrances": [
+            [
+                83,
+                13
+            ],
+            [
+                90,
+                13
+            ],
+            [
+                16,
+                42
+            ],
+            [
+                17,
+                42
             ],
             [
                 18,
-                11
+                42
             ],
             [
-                55,
-                15
+                49,
+                42
             ],
             [
-                86,
-                36
+                50,
+                42
             ],
             [
-                82,
-                39
+                51,
+                42
             ],
             [
-                89,
-                39
+                74,
+                42
             ],
             [
-                86,
-                41
+                75,
+                42
             ],
             [
-                40,
+                76,
+                42
+            ],
+            [
+                16,
+                47
+            ],
+            [
+                17,
+                47
+            ],
+            [
+                18,
+                47
+            ],
+            [
+                49,
+                47
+            ],
+            [
+                50,
+                47
+            ],
+            [
+                51,
+                47
+            ],
+            [
+                74,
+                47
+            ],
+            [
+                75,
+                47
+            ],
+            [
+                76,
+                47
+            ],
+            [
+                85,
                 49
             ],
             [
-                36,
-                52
-            ],
-            [
-                43,
-                52
-            ],
-            [
-                40,
+                85,
                 54
             ],
             [
-                79,
-                78
+                41,
+                68
             ],
             [
-                79,
-                83
+                84,
+                68
+            ],
+            [
+                12,
+                71
+            ],
+            [
+                84,
+                73
+            ],
+            [
+                41,
+                74
+            ],
+            [
+                8,
+                76
+            ],
+            [
+                15,
+                76
+            ],
+            [
+                41,
+                76
+            ],
+            [
+                12,
+                81
+            ],
+            [
+                41,
+                85
             ]
         ],
         "shortcutEntrances": [
             [
-                45,
-                3
+                22,
+                7
             ],
             [
-                4,
-                5
+                29,
+                10
             ],
             [
-                87,
+                28,
                 11
             ],
             [
-                7,
+                57,
                 12
             ],
             [
-                49,
-                12
+                37,
+                14
             ],
             [
-                67,
-                18
+                51,
+                16
             ],
             [
-                85,
-                20
-            ],
-            [
-                58,
+                79,
                 21
             ],
             [
-                47,
-                43
+                38,
+                27
             ],
             [
-                49,
-                45
+                85,
+                27
             ],
             [
-                52,
-                48
+                41,
+                37
             ],
             [
-                46,
-                55
+                21,
+                59
             ],
             [
-                90,
-                70
+                55,
+                62
             ],
             [
-                26,
+                16,
+                65
+            ],
+            [
+                55,
                 75
             ],
             [
-                84,
-                75
+                75,
+                82
             ],
             [
-                27,
-                79
+                71,
+                84
+            ],
+            [
+                28,
+                85
+            ],
+            [
+                45,
+                88
+            ],
+            [
+                21,
+                90
+            ],
+            [
+                40,
+                91
             ]
         ],
         "start": [
-            13,
-            13
+            5,
+            2
         ],
         "delivery": [
-            81,
-            77
+            91,
+            94
         ]
     }
 ];

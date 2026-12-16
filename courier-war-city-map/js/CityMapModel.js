@@ -38,6 +38,9 @@
   class CityMapModel {
     constructor(data) {
       this.seed = data.seed;
+      this.plan = data.plan || "grid";
+      this.label = data.label || `Seed ${data.seed}`;
+      this.downtown = { x: (data.downtown || [48, 48])[0], y: (data.downtown || [48, 48])[1] };
       this.width = data.width;
       this.height = data.height;
       this.rows = data.rows;
@@ -61,7 +64,17 @@
       this.parkPath = new Array(count).fill("");
       this.parkCentres = [];
 
-      this.industrialCorner = [[0, 0], [0, 2], [2, 0], [2, 2]][Math.abs(this.seed) % 4];
+      // the corner zone farthest from downtown is industrial
+      const corners = [[0, 0], [0, 2], [2, 0], [2, 2]].map(([row, column]) => {
+        const zone = this.zones.find((candidate) => candidate.row === row && candidate.column === column);
+        const centreX = (zone.startX + zone.endX) / 2;
+        const centreY = (zone.startY + zone.endY) / 2;
+        return { row, column, distance: Math.hypot(centreX - this.downtown.x, centreY - this.downtown.y) + hash3(row, column, this.seed) * 4 };
+      });
+      corners.sort((a, b) => b.distance - a.distance);
+      this.industrialCorner = [corners[0].row, corners[0].column];
+      this.downtownRadius = this.plan === "central-park" || this.plan === "lake" ? 18 : 14;
+      this.districtCache = new Array(count).fill("");
       this.roadSurfaceCompute();
       this.roadShapeCompute();
       this.streetDistanceCompute();
@@ -271,23 +284,72 @@
       return this.zones.find((zone) => x >= zone.startX && x <= zone.endX && y >= zone.startY && y <= zone.endY) || this.zones[0];
     }
 
+    // distance from the plan's downtown centre, roughened per 3 x 3 block so edges are not circles
+    downtownDistance(x, y) {
+      const noise = (hash3(Math.floor(x / 3), Math.floor(y / 3), this.seed) - 0.5) * 5;
+      return Math.hypot(x + 0.5 - this.downtown.x, y + 0.5 - this.downtown.y) + noise;
+    }
+
     district(x, y) {
+      const index = this.index(x, y);
+      if (this.districtCache[index]) return this.districtCache[index];
+      const distance = this.downtownDistance(x, y);
       const zone = this.zoneAt(x, y);
-      if (zone.row === 1 && zone.column === 1) return "downtown";
-      if (zone.row === 1 || zone.column === 1) return "midtown";
-      if (zone.row === this.industrialCorner[0] && zone.column === this.industrialCorner[1]) return "industrial";
-      return "residential";
+      let district = "residential";
+      if (distance < this.downtownRadius) district = "downtown";
+      else if (distance < this.downtownRadius + 17) district = "midtown";
+      else if (zone.row === this.industrialCorner[0] && zone.column === this.industrialCorner[1]) district = "industrial";
+      this.districtCache[index] = district;
+      return district;
+    }
+
+    // tiles the courier can walk on in the game: everything except buildings, water and parks
+    walkable(x, y) {
+      const code = this.code(x, y);
+      return code !== "#" && code !== "~" && code !== "p" && code !== " ";
+    }
+
+    // shortest walking route from start to delivery (fewest tiles), as a list of {x, y}
+    courierRoute() {
+      const startIndex = this.index(this.start.x, this.start.y);
+      const goal = this.index(this.delivery.x, this.delivery.y);
+      const previous = new Int32Array(this.width * this.height).fill(-2);
+      previous[startIndex] = -1;
+      const queue = [startIndex];
+      for (let head = 0; head < queue.length && previous[goal] === -2; head += 1) {
+        const index = queue[head];
+        const x = index % this.width;
+        const y = (index - x) / this.width;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!this.inside(nx, ny) || !this.walkable(nx, ny)) continue;
+          const next = this.index(nx, ny);
+          if (previous[next] !== -2) continue;
+          previous[next] = index;
+          queue.push(next);
+        }
+      }
+      if (previous[goal] === -2) return [];
+      const route = [];
+      for (let index = goal; index !== -1; index = previous[index]) route.push({ x: index % this.width, y: Math.floor(index / this.width) });
+      return route.reverse();
+    }
+
+    // direction of a bridge: the longer run of bridge tiles through this tile
+    bridgeAxis(x, y) {
+      let runX = 1;
+      let runY = 1;
+      for (let step = 1; this.code(x + step, y) === "="; step += 1) runX += 1;
+      for (let step = 1; this.code(x - step, y) === "="; step += 1) runX += 1;
+      for (let step = 1; this.code(x, y + step) === "="; step += 1) runY += 1;
+      for (let step = 1; this.code(x, y - step) === "="; step += 1) runY += 1;
+      if (runX !== runY) return runX > runY ? "x" : "y";
+      return this.isSurface(x - 1, y) || this.isSurface(x + 1, y) ? "x" : "y";
     }
 
     districtName(x, y) {
       return DISTRICT_NAMES[this.district(x, y)];
-    }
-
-    // 1 at the centre of the map, 0 at the corners
-    centrality(x, y) {
-      const dx = x + 0.5 - this.width / 2;
-      const dy = y + 0.5 - this.height / 2;
-      return Math.max(0, 1 - Math.hypot(dx, dy) / (this.width * 0.5));
     }
 
     // direction of a bridge or tunnel through a tile

@@ -12,12 +12,14 @@
   <header class="panel toolbar" id="toolbar">
     <h1>Courier War <span>city map preview</span></h1>
     <label class="toggle">Map
-      <select id="mapSelect" title="Each map is the game's own generator output for one seed"></select>
+      <select id="mapSelect" title="Five city plans, each built with the game's own generator classes"></select>
     </label>
     <button type="button" id="nightButton" title="Day or night (N)">Night</button>
     <label class="toggle"><input type="checkbox" id="trafficToggle" checked> Traffic</label>
     <label class="toggle"><input type="checkbox" id="featuresToggle" checked> Game routes</label>
+    <label class="toggle"><input type="checkbox" id="routeToggle" checked> Courier route</label>
     <label class="toggle"><input type="checkbox" id="gridToggle"> Grid</label>
+    <button type="button" id="followButton" title="Camera follows the courier (C)">Follow courier</button>
     <span class="spacer"></span>
     <button type="button" id="zoomOutButton" title="Zoom out (-)">−</button>
     <button type="button" id="zoomInButton" title="Zoom in (+)">+</button>
@@ -43,7 +45,7 @@
       <li><span class="swatch" style="background:rgba(20,170,210,0.8)"></span>Shortcut</li>
       <li><span class="swatch" style="background:#2ecc71"></span>Start / <span class="swatch" style="background:#e74c3c"></span>Delivery</li>
     </ul>
-    <p>Drag to move, scroll to zoom, hover a tile for details. Keys: arrows / WASD, + and −, F, N.</p>
+    <p>The courier (orange tag) rides the shortest route from START to DELIVERY. Drag to move, scroll to zoom, hover a tile for details. Keys: arrows / WASD, + and −, F, N, C (follow).</p>
   </aside>
 
   <aside class="panel minimap" id="minimapPanel"><canvas id="minimap" title="Click to jump"></canvas></aside>
@@ -56,6 +58,7 @@
   <script src="js/CityDecorator.js"></script>
   <script src="js/GroundPainter.js"></script>
   <script src="js/TrafficSimulation.js"></script>
+  <script src="js/CourierRunner.js"></script>
   <script src="js/CityRenderer.js"></script>
   <script src="js/main.js"></script>
 </body>

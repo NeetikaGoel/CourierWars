@@ -349,25 +349,29 @@
 
     bridgePaint(context, x, y) {
       const model = this.model;
-      const axis = model.pathAxis(x, y, ["="]);
+      const axis = model.bridgeAxis(x, y);
       const z = BRIDGE_LIFT;
+      // a bridge several tiles wide is one deck: no edge (and no side wall) between its tiles
+      const backEdge = (axis === "x" ? model.code(x, y - 1) : model.code(x - 1, y)) === "=" ? 0 : 0.1;
+      const frontEdge = (axis === "x" ? model.code(x, y + 1) : model.code(x + 1, y)) === "=" ? 1 : 0.9;
       if (axis === "x") {
-        quadFill(context, x, y, 0.44, 0.88, 0.56, 0.92, COLOURS.pier);
-        const a = corner(x, y, 0, 0.9, 0);
-        const b = corner(x, y, 1, 0.9, 0);
-        const c = corner(x, y, 1, 0.9, z);
-        const d = corner(x, y, 0, 0.9, z);
-        this.polygonFill(context, [a, b, c, d], COLOURS.deckSide);
-        quadFill(context, x, y, 0, 0.1, 1, 0.9, COLOURS.deck, z);
-        lineAlongUAt(context, x, y, 0.5, 0.25, 0.75, 0.03, COLOURS.laneYellow, z);
+        quadFill(context, x, y, 0.44, frontEdge - 0.02, 0.56, frontEdge + 0.02, COLOURS.pier);
+        if (frontEdge < 1) {
+          this.polygonFill(context, [corner(x, y, 0, 0.9, 0), corner(x, y, 1, 0.9, 0), corner(x, y, 1, 0.9, z), corner(x, y, 0, 0.9, z)], COLOURS.deckSide);
+        }
+        quadFill(context, x, y, 0, backEdge, 1, frontEdge, COLOURS.deck, z);
+        if (backEdge > 0 && frontEdge < 1) lineAlongUAt(context, x, y, 0.5, 0.25, 0.75, 0.03, COLOURS.laneYellow, z);
       } else {
-        const a = corner(x, y, 0.9, 0, 0);
-        const b = corner(x, y, 0.9, 1, 0);
-        const c = corner(x, y, 0.9, 1, z);
-        const d = corner(x, y, 0.9, 0, z);
-        this.polygonFill(context, [a, b, c, d], shade(COLOURS.deckSide));
-        quadFill(context, x, y, 0.1, 0, 0.9, 1, COLOURS.deck, z);
-        lineAlongVAt(context, x, y, 0.5, 0.25, 0.75, 0.03, COLOURS.laneYellow, z);
+        if (frontEdge < 1) {
+          this.polygonFill(context, [corner(x, y, 0.9, 0, 0), corner(x, y, 0.9, 1, 0), corner(x, y, 0.9, 1, z), corner(x, y, 0.9, 0, z)], shade(COLOURS.deckSide));
+        }
+        quadFill(context, x, y, backEdge, 0, frontEdge, 1, COLOURS.deck, z);
+        if (backEdge > 0 && frontEdge < 1) lineAlongVAt(context, x, y, 0.5, 0.25, 0.75, 0.03, COLOURS.laneYellow, z);
+      }
+      // lane markings on a wide bridge, like the road it carries
+      if (backEdge === 0 && frontEdge < 1) {
+        if (axis === "x") lineAlongUAt(context, x, y, 0.03, 0.25, 0.75, 0.03, COLOURS.laneWhite, z);
+        else lineAlongVAt(context, x, y, 0.03, 0.25, 0.75, 0.03, COLOURS.laneWhite, z);
       }
     }
 

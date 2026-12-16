@@ -50,11 +50,11 @@ These describe the project as it is now. They are updated whenever the code chan
 
 ## City map preview (courier-war-city-map)
 
-A standalone isometric city with hand-made SVG assets, built from the backend map generator's output. Not used by the game yet.
+A standalone isometric city with hand-made SVG assets. It has five maps with different city plans (grid, central park, lake, ring road, river), made by a preview generator built on the backend map generator, and a courier riding from start to delivery on opposite sides of the map. Not used by the game yet; the game's own generator is unchanged.
 
 | Document | What is in it |
 | --- | --- |
-| [README.md](courier-war-city-map/README.md) | Screenshots, how to open it, controls, what is real vs decoration, how to change assets, merge plan |
+| [README.md](courier-war-city-map/README.md) | Screenshots, the five maps, the courier, how to open it, controls, where the maps come from, how to change assets, merge plan |
 | [index.html](courier-war-city-map/index.html), [assets.html](courier-war-city-map/assets.html) | The map viewer and the asset gallery (open directly in a browser) |
 
 ## Prototype (courier-war-poc)
