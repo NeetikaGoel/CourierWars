@@ -4,10 +4,12 @@ import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatus
 import { pageErrorShow } from "../../shared/PageErrorBox";
 import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
 import { difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
-import { confirmPanelOpen, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
-import { howToPlayHtml } from "../../shared/GameGuideContent";
-import { featuresPanelOpen, settingsPanelOpen } from "../../shared/SettingsFeaturesPanel";
+import { confirmPanelOpen, infoNoticeShow } from "../../shared/InfoPanel";
 import { cityRuntimeLoad, citySpritesLoad } from "../../../game/city/CityScriptLoader";
+import { cityDisplaySettingsGet } from "../../../game/city/CityMatchGameController";
+import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
+import { roleBriefGet, roleBriefItemsHtml } from "../../shared/ui/RoleBrief";
 
 export interface MatchLoadingPageMatchState {
   status?: number;
@@ -51,16 +53,8 @@ export interface MatchLoadingPageDependencies {
 
 // the server starts the round after a short countdown, so loading covers the real downloads:
 // match state, the city map, the city renderer and its sprites (shared with the match screen)
-const MATCH_LOADING_MIN_VISIBLE_MS = 1400;
+const MATCH_LOADING_MIN_VISIBLE_MS = 2200; // long enough for the city to finish assembling
 const MATCH_LOADING_FINAL_PAUSE_MS = 320;
-
-const CITY_LABEL: Record<string, string> = {
-  grid: "Grid City",
-  "central-park": "Central Park",
-  lake: "Lake City",
-  ring: "Ring Road",
-  river: "River City",
-};
 
 const BOT_LABEL: Record<string, string> = { casual: "Casual Bot", steady: "Steady Bot", intense: "Intense Bot" };
 
@@ -159,13 +153,11 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   let cancelled = false;
   const loadingStartedAtMs = Date.now();
 
-  root.innerHTML = matchLoadingPageHtml;
+  root.innerHTML = matchLoadingPageHtml.replace("<!--app-header-->", appHeaderHtml(null));
 
   const selfRole = deps.launchData?.assignedRole ?? "courier";
   const opponentRole = deps.launchData?.opponentRole ?? oppositeRoleGet(selfRole);
 
-  const homeButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-loading-home-button], [data-loading-home-nav]"));
-  const inactiveNavButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-loading-inactive-nav]"));
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-loading-cancel-button]");
 
   // the opponent is already in this match, so leaving it counts as a forfeit
@@ -191,22 +183,9 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
     })();
   };
 
-  const showPrototypeMessage = (event: Event): void => {
-    const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    const label = button?.textContent?.trim().toLowerCase() ?? "";
-
-    if (label.includes("setting")) settingsPanelOpen();
-    else if (label.includes("feature")) featuresPanelOpen();
-    else if (label.includes("how to play") && loadedConfig) infoPanelOpen("How To Play", howToPlayHtml(loadedConfig), "Every number here comes from the live game rules.");
-    else infoNoticeShow(label.includes("stat") ? "Your stats are on the home screen after the match." : "The match is about to start.", "info");
-  };
-
-  let loadedConfig: GameConfigResponse | null = null;
-
   deps.gameInfoApi
     ?.gameConfigGet()
     .then((config) => {
-      loadedConfig = config;
       const profile = config.difficulties.find((entry) => entry.id === deps.launchData?.difficulty);
 
       if (cancelled || !profile) {
@@ -234,14 +213,30 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
       // tips keep their default text
     });
 
-  homeButtonList.forEach((button) => button.addEventListener("click", goHome));
-  inactiveNavButtonList.forEach((button) => button.addEventListener("click", showPrototypeMessage));
   cancelButton?.addEventListener("click", goHome);
+  // leaving now is a forfeit, so Home and Play ask first; the panels open over the loading screen
+  const headerCleanup = appHeaderBind(root, {
+    home: goHome,
+    play: goHome,
+    profile: () => infoNoticeShow("The match is about to start. Your profile is one click away afterwards.", "info"),
+  });
 
   setText(root, "[data-loading-profile-name]", deps.launchData?.playerName ?? "Player");
   setText(root, "[data-loading-profile-status]", deps.launchData?.sessionType === "guest" ? "GUEST ONLINE" : "ONLINE");
   roleCardSet(root, selfRole, true);
   roleCardSet(root, opponentRole, false);
+  setText(root, "[data-loading-brief-title]", roleBriefGet(selfRole).title);
+  const briefList = root.querySelector<HTMLElement>("[data-loading-brief]");
+  if (briefList) briefList.innerHTML = roleBriefItemsHtml(selfRole);
+  // the city assembles with the real phases: roads with the map, buildings with the sprites
+  const cityStage = (stage: "roads" | "buildings" | "ready"): void => {
+    const svg = root.querySelector<SVGElement>("[data-loading-city-art] .cp");
+    svg?.classList.add(`cp-stage-${stage}`);
+    if (stage !== "ready") return;
+    root.querySelector(".loading")?.classList.add("is-ready");
+    root.querySelector('[data-loading-step="4"]')?.classList.replace("match-loading-step-active", "match-loading-step-complete");
+  };
+
   const phaseSet = (index: number, label: string, progress: number): void => {
     if (cancelled) return;
     setActiveStep(root, index);
@@ -253,9 +248,8 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   // who and where: the opponent (or bot), the mode and the city preview
   const matchInfoRender = (state: MatchLoadingPageMatchState): void => {
     const opponentName = opponentRole === "courier" ? state.courierName : state.saboteurName;
-    const city = state.cityPlan && CITY_LABEL[state.cityPlan] ? state.cityPlan : null;
-    const image = root.querySelector<HTMLImageElement>("[data-loading-city-image]");
-    const badge = root.querySelector<HTMLElement>("[data-loading-city-badge]");
+    const city = cityPlanInfoGet(state.cityPlan);
+    const art = root.querySelector<HTMLElement>("[data-loading-city-art]");
 
     setText(root, "[data-loading-opponent-heading]", state.opponentIsBot ? "Bot Opponent" : "Opponent");
 
@@ -263,16 +257,14 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
       setText(root, "[data-loading-opponent-role-title]", `${roleTitleGet(opponentRole)} · ${opponentName}`);
     }
 
-    if (city && image) {
-      image.src = `/assets/homepage/cities/${city}.jpg`;
-      image.classList.add("match-loading-city-image-shown");
+    if (art) {
+      // a pool map has no plan; the grid plan stands in for its picture
+      art.innerHTML = cityPreviewSvg(city?.id ?? "grid", { cells: 26, night: cityDisplaySettingsGet().night, build: true });
     }
 
-    setText(root, "[data-loading-city-name]", city ? CITY_LABEL[city] : "Generated City");
+    setText(root, "[data-loading-city-name]", city?.name ?? "Generated city");
     setText(root, "[data-loading-mode-label]", modeLabelGet(state));
-    setText(root, "[data-loading-title]", city ? `Loading ${CITY_LABEL[city]}` : "Loading The City");
-
-    if (badge) badge.hidden = false;
+    setText(root, "[data-loading-title]", city ? `Building ${city.name}` : "Building The City");
   };
 
   phaseSet(0, "Match Details", 6);
@@ -286,11 +278,15 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
 
       phaseSet(1, "City Map", 22);
       const mapPayload = await deps.matchApi.getMatchMap(deps.matchId);
+      cityStage("roads");
+      // let the roads fade in before the buildings rise; it counts toward the minimum visible time
+      await delay(500);
 
       phaseSet(2, "City Engine", 48);
       await cityRuntimeLoad();
 
       phaseSet(3, "Buildings & Props", 56);
+      cityStage("buildings");
       await citySpritesLoad((done, total) => {
         setText(root, "[data-loading-sprite-count]", `${done} / ${total} sprites`);
         if (!cancelled) setProgress(root, 56 + Math.round((done / Math.max(1, total)) * 40));
@@ -312,6 +308,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
       }
 
       phaseSet(4, "Ready", 100);
+      cityStage("ready");
 
       window.setTimeout(() => {
         if (cancelled) {
@@ -337,8 +334,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
 
   return () => {
     cancelled = true;
-    homeButtonList.forEach((button) => button.removeEventListener("click", goHome));
-    inactiveNavButtonList.forEach((button) => button.removeEventListener("click", showPrototypeMessage));
     cancelButton?.removeEventListener("click", goHome);
+    headerCleanup();
   };
 }

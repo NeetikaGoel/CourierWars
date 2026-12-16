@@ -1,431 +1,188 @@
-<section class="home-setup-page">
-  <div class="home-setup-shell">
-    <div class="home-setup-grid" aria-hidden="true"></div>
-    <div class="home-setup-vignette" aria-hidden="true"></div>
-    <div class="home-setup-scanline" aria-hidden="true"></div>
-    <div class="home-setup-center-glow" aria-hidden="true"></div>
+<div class="cw-app home">
+  <!--app-header-->
 
-    <header class="home-setup-header">
-      <button class="home-setup-brand" type="button" data-home-back-button aria-label="Courier War home">
-        <span class="home-setup-brand-logo-frame">
-          <img
-            class="home-setup-brand-logo"
-            src="/assets/brand/courier-war-logo.png"
-            alt=""
-            aria-hidden="true"
-          />
-        </span>
+  <main class="cw-main home-main">
+    <section class="home-side">
+      <div class="home-block cw-rise" style="--cw-i: 0">
+        <p class="cw-label"><b>01</b> Choose your side</p>
 
-        <span class="home-setup-brand-text">
-          <span>Courier</span>
-          <strong>War</strong>
-        </span>
-      </button>
-
-      <nav class="home-setup-nav" aria-label="Home setup navigation">
-        <button class="home-setup-nav-item" type="button" data-home-nav-home>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/home.png" alt="" />
-          </span>
-          <span>Home</span>
-        </button>
-
-        <button class="home-setup-nav-item home-setup-nav-item-active" type="button" data-home-nav-play>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/gameplay.png" alt="" />
-          </span>
-          <span>Play</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-home-nav-stats>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/stats.png" alt="" />
-          </span>
-          <span>Stats</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-home-nav-features>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/features.png" alt="" />
-          </span>
-          <span>Features</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-home-nav-how-to-play>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/features.png" alt="" />
-          </span>
-          <span>How To Play</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-home-nav-settings>
-          <span class="home-setup-nav-icon" aria-hidden="true">
-            <img src="/assets/navbar/support.png" alt="" />
-          </span>
-          <span>Settings</span>
-        </button>
-      </nav>
-
-      <section class="home-setup-player-card" aria-label="Current player">
-        <span class="home-setup-player-avatar" aria-hidden="true">
-          <img src="/assets/login/ghost.png" alt="" />
-        </span>
-
-        <span class="home-setup-player-info">
-          <strong data-home-profile-name>Player</strong>
-
-          <small>
-            <i class="home-setup-online-dot"></i>
-            <span data-home-profile-status>ONLINE</span>
-          </small>
-
-          <button class="home-setup-session-button" type="button" data-session-end-button>Logout</button>
-        </span>
-      </section>
-    </header>
-
-    <main class="home-setup-layout">
-      <aside class="home-setup-sidebar">
-        <section class="home-setup-user-panel">
-          <span class="home-setup-user-avatar" aria-hidden="true">
-            <img src="/assets/login/ghost.png" alt="" />
-          </span>
-
-          <div class="home-setup-user-copy">
-            <small>Welcome Back!</small>
-            <strong data-home-sidebar-name>Player</strong>
-            <em data-home-sidebar-role>Courier</em>
-            <p data-home-member-since>Member since 2026</p>
-          </div>
-        </section>
-
-        <section class="home-setup-stat-panel home-setup-career-panel">
-          <h2>Career Stats</h2>
-
-          <div class="home-setup-stat-row">
-            <span>▣</span>
-            <strong>Total Matches</strong>
-            <em data-home-stat-total-matches>0</em>
-          </div>
-
-          <div class="home-setup-stat-row">
-            <span>↗</span>
-            <strong>Total Wins</strong>
-            <em data-home-stat-total-wins>0</em>
-          </div>
-
-          <div class="home-setup-stat-row">
-            <span>△</span>
-            <strong>Total Losses</strong>
-            <em data-home-stat-total-losses>0</em>
-          </div>
-
-          <div class="home-setup-stat-row">
-            <span>◷</span>
-            <strong>Win Rate</strong>
-            <em data-home-stat-win-rate>0%</em>
-          </div>
-        </section>
-
-        <section class="home-setup-stat-panel home-setup-role-performance-panel">
-          <h2>Role Performance</h2>
-
-          <div class="home-setup-stat-row home-setup-stat-row-blue">
-            <span>♟</span>
-            <strong>Courier Wins</strong>
-            <em data-home-stat-courier-wins>0</em>
-          </div>
-
-          <div class="home-setup-stat-row">
-            <span>☠</span>
-            <strong>Courier Losses</strong>
-            <em data-home-stat-courier-losses>0</em>
-          </div>
-
-          <div class="home-setup-stat-row home-setup-stat-row-red">
-            <span>♜</span>
-            <strong>Saboteur Wins</strong>
-            <em data-home-stat-saboteur-wins>0</em>
-          </div>
-
-          <div class="home-setup-stat-row">
-            <span>☣</span>
-            <strong>Saboteur Losses</strong>
-            <em data-home-stat-saboteur-losses>0</em>
-          </div>
-        </section>
-
-        <section class="home-setup-stat-panel home-setup-best-panel">
-          <h2>Best Performance</h2>
-
-          <div class="home-setup-performance-row">
-            <span>✥</span>
-            <strong>
-              Fastest Delivery
-              <small>As Courier</small>
-            </strong>
-            <em data-home-stat-fastest-delivery>--:--</em>
-          </div>
-
-          <div class="home-setup-performance-row">
-            <span>☠</span>
-            <strong>
-              Best Saboteur Delay
-              <small>Delay Achieved</small>
-            </strong>
-            <em data-home-stat-best-saboteur-delay>--:--</em>
-          </div>
-        </section>
-
-        <button class="home-setup-back-button" type="button" data-home-back-button-secondary>
-          <span>←</span>
-          <strong>Back To Home</strong>
-        </button>
-      </aside>
-
-      <section class="home-setup-main">
-        <section class="home-setup-role-section">
-          <div class="home-setup-section-heading home-setup-role-heading">
-            <h2>1. Select Role</h2>
-            <p>Choose the role you want to play in this match</p>
-          </div>
-
-          <div class="home-setup-role-grid">
-            <button
-              class="home-setup-choice-card home-setup-role-card home-setup-role-card-courier"
-              type="button"
-              data-home-role-option="courier"
-              aria-pressed="false"
-            >
-              <span class="home-setup-choice-light"></span>
-
-              <span class="home-setup-role-image" aria-hidden="true">
-                <img src="/assets/homepage/courier.png" alt="" />
-              </span>
-
+        <div class="home-roles">
+          <button class="home-role home-role-courier" type="button" data-home-role-option="courier" aria-pressed="false">
+            <span class="home-role-art"><img src="/assets/homepage/courier.png" alt="" /></span>
+            <span class="home-role-text">
               <strong>Courier</strong>
+              <small>Ride the roads and deliver before the clock hits zero.</small>
+              <span class="home-role-keys"><i>Q Boost</i><i>W Shield</i><i>E Route</i></span>
+            </span>
+          </button>
 
-              <p>
-                Deliver the package before time runs out.
-                Find the best route and reach the destination.
-              </p>
-
-              <em>Play As Courier</em>
-            </button>
-
-            <button
-              class="home-setup-choice-card home-setup-role-card home-setup-role-card-saboteur"
-              type="button"
-              data-home-role-option="saboteur"
-              aria-pressed="false"
-            >
-              <span class="home-setup-choice-light"></span>
-
-              <span class="home-setup-role-image" aria-hidden="true">
-                <img src="/assets/homepage/saboteur.png" alt="" />
-              </span>
-
+          <button class="home-role home-role-saboteur" type="button" data-home-role-option="saboteur" aria-pressed="false">
+            <span class="home-role-art"><img src="/assets/homepage/saboteur.png" alt="" /></span>
+            <span class="home-role-text">
               <strong>Saboteur</strong>
+              <small>Read the radar and drop hurdles where the Courier goes next.</small>
+              <span class="home-role-keys"><i>5 hurdles</i><i>Energy</i><i>Radar</i></span>
+            </span>
+          </button>
 
-              <p>
-                Predict the Courier's moves and place hurdles.
-                Delay the delivery.
-              </p>
-
-              <em>Play As Saboteur</em>
-            </button>
-
-            <button
-              class="home-setup-choice-card home-setup-role-card home-setup-role-card-any home-setup-choice-selected"
-              type="button"
-              data-home-role-option="any"
-              aria-pressed="true"
-            >
-              <span class="home-setup-choice-light"></span>
-
-              <span class="home-setup-role-image home-setup-role-image-any" aria-hidden="true">
-                <img src="/assets/homepage/any.png" alt="" />
-              </span>
-
+          <button class="home-role home-role-any" type="button" data-home-role-option="any" aria-pressed="false">
+            <span class="home-role-art">{shuffle}</span>
+            <span class="home-role-text">
               <strong>Any Role</strong>
-
-              <p>
-                Let matchmaking assign whichever role gets you into a match faster.
-              </p>
-
-              <em>Play Any Role</em>
-            </button>
-          </div>
-        </section>
-
-        <section class="home-setup-difficulty-section">
-          <div class="home-setup-section-heading">
-            <h2 class="home-setup-heading-with-icon">
-              <img
-                class="home-setup-heading-icon"
-                src="/assets/homepage/timer.png"
-                alt=""
-                aria-hidden="true"
-              />
-              <span>3. Select Difficulty</span>
-            </h2>
-            <p>Difficulty changes the timer, route help, radar and hurdle strength</p>
-          </div>
-
-          <div class="home-setup-difficulty-grid">
-            <button
-              class="home-setup-choice-card home-setup-difficulty-card home-setup-difficulty-card-easy"
-              type="button"
-              data-home-difficulty-option="easy"
-              aria-pressed="false"
-            >
-              <span class="home-setup-difficulty-copy">
-                <strong>Easy</strong>
-                <em data-home-difficulty-timer="easy">--:--</em>
-                <small data-home-difficulty-timer-label="easy">Loading rules</small>
-                <b data-home-difficulty-route-help="easy">Route Help</b>
-                <p data-home-difficulty-summary="easy"></p>
-              </span>
-            </button>
-
-            <button
-              class="home-setup-choice-card home-setup-difficulty-card home-setup-difficulty-card-medium home-setup-choice-selected"
-              type="button"
-              data-home-difficulty-option="medium"
-              aria-pressed="true"
-            >
-              <span class="home-setup-difficulty-copy">
-                <strong>Medium</strong>
-                <em data-home-difficulty-timer="medium">--:--</em>
-                <small data-home-difficulty-timer-label="medium">Loading rules</small>
-                <b data-home-difficulty-route-help="medium">Route Help</b>
-                <p data-home-difficulty-summary="medium"></p>
-              </span>
-            </button>
-
-            <button
-              class="home-setup-choice-card home-setup-difficulty-card home-setup-difficulty-card-hard"
-              type="button"
-              data-home-difficulty-option="hard"
-              aria-pressed="false"
-            >
-              <span class="home-setup-difficulty-copy">
-                <strong>Hard</strong>
-                <em data-home-difficulty-timer="hard">--:--</em>
-                <small data-home-difficulty-timer-label="hard">Loading rules</small>
-                <b data-home-difficulty-route-help="hard">Route Help</b>
-                <p data-home-difficulty-summary="hard"></p>
-              </span>
-            </button>
-          </div>
-        </section>
-
-        <section class="home-setup-start-section">
-          <div class="home-setup-error" data-page-error hidden></div>
-          <div class="home-setup-loading" data-page-loading hidden></div>
-
-          <button class="home-setup-start-button" type="button" data-home-start-match>
-            <span>Start Match</span>
-            <strong>›</strong>
+              <small>Fastest match: take whichever side is open.</small>
+            </span>
           </button>
+        </div>
+      </div>
 
-          <p>
-            <span>⚠</span>
-            <span data-home-queue-text>Make your choice wisely. Every second counts.</span>
-          </p>
-        </section>
-      </section>
-
-      <aside class="home-setup-rightbar">
-        <section class="home-setup-map-section">
-          <div class="home-setup-section-heading">
-            <h2>2. Select City</h2>
-            <p data-home-city-caption>Any city: a random map from the city pool</p>
+      <article class="home-player cw-panel cw-rise" style="--cw-i: 1">
+        <div class="home-player-head">
+          <span class="home-player-avatar" data-home-player-initial>P</span>
+          <div>
+            <strong data-home-profile-name>Player</strong>
+            <small><span data-home-player-rank>Rookie</span> · Level <span data-home-player-level>1</span></small>
           </div>
+        </div>
 
-          <div class="home-setup-city-preview">
-            <img data-home-city-image src="/assets/homepage/map.png" alt="City preview" />
-            <span class="home-setup-city-name" data-home-city-name>Any City</span>
-            <button class="home-setup-map-info-button" type="button" data-home-map-info>
-              <b>Map Info</b>
-              <i>i</i>
-            </button>
-          </div>
+        <div class="home-player-xp" title="Level comes from matches played and won">
+          <span data-home-player-xp-fill></span>
+        </div>
+        <small class="home-player-xp-text" data-home-player-xp-text>0 / 100 XP</small>
 
-          <div class="home-setup-city-grid" role="radiogroup" aria-label="City">
-            <button class="home-setup-city-chip home-setup-choice-selected" type="button" data-home-city-option="any" aria-pressed="true">Any</button>
-            <button class="home-setup-city-chip" type="button" data-home-city-option="grid" aria-pressed="false">Grid</button>
-            <button class="home-setup-city-chip" type="button" data-home-city-option="central-park" aria-pressed="false">Park</button>
-            <button class="home-setup-city-chip" type="button" data-home-city-option="lake" aria-pressed="false">Lake</button>
-            <button class="home-setup-city-chip" type="button" data-home-city-option="ring" aria-pressed="false">Ring</button>
-            <button class="home-setup-city-chip" type="button" data-home-city-option="river" aria-pressed="false">River</button>
-          </div>
-        </section>
+        <dl class="home-player-stats">
+          <div><dt>Matches</dt><dd data-home-stat-total-matches>0</dd></div>
+          <div><dt>Wins</dt><dd data-home-stat-total-wins>0</dd></div>
+          <div><dt>Win rate</dt><dd data-home-stat-win-rate>0%</dd></div>
+        </dl>
 
-        <section class="home-setup-match-settings">
-          <h2>Match Settings</h2>
+        <div class="home-player-form">
+          <small>Recent</small>
+          <span class="cw-form" data-home-player-form></span>
+        </div>
 
-          <div class="home-setup-segment" role="radiogroup" aria-label="Opponent">
-            <button type="button" class="home-setup-segment-option home-setup-choice-selected" data-home-mode-option="online" aria-pressed="true">Online</button>
-            <button type="button" class="home-setup-segment-option" data-home-mode-option="bot" aria-pressed="false">Vs Bot</button>
-            <button type="button" class="home-setup-segment-option" data-home-mode-option="practice" aria-pressed="false">Practice</button>
-          </div>
-          <p class="home-setup-mode-hint" data-home-mode-hint>Play a real opponent. If nobody turns up, switch to a bot from the waiting screen.</p>
+        <button class="cw-btn cw-btn-ghost home-player-button" type="button" data-nav="profile">View Profile</button>
+      </article>
+    </section>
 
-          <div class="home-setup-bot-options" data-home-bot-options hidden>
-            <span class="home-setup-option-label">Bot Strength</span>
-            <div class="home-setup-segment home-setup-segment-small" role="radiogroup" aria-label="Bot strength">
-              <button type="button" class="home-setup-segment-option" data-home-intensity-option="casual" aria-pressed="false">Casual</button>
-              <button type="button" class="home-setup-segment-option home-setup-choice-selected" data-home-intensity-option="steady" aria-pressed="true">Steady</button>
-              <button type="button" class="home-setup-segment-option" data-home-intensity-option="intense" aria-pressed="false">Intense</button>
-            </div>
+    <section class="home-stage cw-rise" style="--cw-i: 1">
+      <div class="home-stage-board">
+        <div class="home-stage-map" data-home-stage-map></div>
 
-            <label class="home-setup-timer-row" data-home-timer-row>
-              <span class="home-setup-option-label">Time Limit</span>
-              <input type="range" min="45" max="600" step="15" value="90" data-home-timer-input aria-label="Time limit in seconds" />
-              <output data-home-timer-value>1:30</output>
-            </label>
-            <label class="home-setup-check-row" data-home-timer-custom-row>
-              <input type="checkbox" data-home-timer-custom />
-              <span>Custom time limit (otherwise the difficulty's timer)</span>
-            </label>
-          </div>
+        <div class="home-stage-info">
+          <p class="cw-label"><b>02</b> The city</p>
+          <h1 class="cw-title" data-home-city-name>Any City</h1>
+          <p data-home-city-caption>A random city plan for every match.</p>
+          <div class="home-stage-traits" data-home-city-traits></div>
+        </div>
 
-          <button class="home-setup-setting-row" type="button" data-home-setting-traffic aria-pressed="true">
-            <span>🚦</span>
-            <strong>City Traffic</strong>
-            <em data-home-traffic-value>On</em>
+        <div class="home-stage-toggles">
+          <button class="home-toggle" type="button" data-home-night aria-pressed="false">
+            <span data-home-night-icon></span><span data-home-night-label>Day</span>
           </button>
-
-          <button class="home-setup-setting-row" type="button" data-home-setting-lives>
-            <span>♥</span>
-            <strong>Lives (Courier)</strong>
-            <em data-home-setting-lives-value>-</em>
+          <button class="home-toggle" type="button" data-home-setting-traffic aria-pressed="true">
+            {car}Traffic <b data-home-traffic-value>On</b>
           </button>
+        </div>
 
-          <button class="home-setup-setting-row" type="button" data-home-setting-cooldown>
-            <span>◷</span>
-            <strong>Saboteur Deck</strong>
-            <em data-home-setting-deck-value>-</em>
-          </button>
-        </section>
+        <dl class="home-stage-rules">
+          <div><dt>Timer</dt><dd data-home-rule-timer>--:--</dd></div>
+          <div><dt>Courier lives</dt><dd data-home-rule-lives>-</dd></div>
+          <div><dt>Radar ping</dt><dd data-home-rule-radar>-</dd></div>
+          <div><dt>Route help</dt><dd data-home-rule-route>-</dd></div>
+          <div><dt>Hurdles</dt><dd data-home-setting-deck-value>-</dd></div>
+        </dl>
+      </div>
 
-        <section class="home-setup-tips">
-          <div class="home-setup-tips-copy">
-            <h2>Quick Tips</h2>
+      <div class="home-cities" role="group" aria-label="City">
+        <button class="home-city" type="button" data-home-city-option="any" aria-pressed="false">
+          <span class="home-city-thumb home-city-thumb-any" data-home-city-thumb="any"></span>
+          <span class="home-city-name">Any City</span>
+        </button>
+        <button class="home-city" type="button" data-home-city-option="grid" aria-pressed="false">
+          <span class="home-city-thumb" data-home-city-thumb="grid"></span>
+          <span class="home-city-name">Grid</span>
+        </button>
+        <button class="home-city" type="button" data-home-city-option="central-park" aria-pressed="false">
+          <span class="home-city-thumb" data-home-city-thumb="central-park"></span>
+          <span class="home-city-name">Central Park</span>
+        </button>
+        <button class="home-city" type="button" data-home-city-option="lake" aria-pressed="false">
+          <span class="home-city-thumb" data-home-city-thumb="lake"></span>
+          <span class="home-city-name">Lake</span>
+        </button>
+        <button class="home-city" type="button" data-home-city-option="ring" aria-pressed="false">
+          <span class="home-city-thumb" data-home-city-thumb="ring"></span>
+          <span class="home-city-name">Ring Road</span>
+        </button>
+        <button class="home-city" type="button" data-home-city-option="river" aria-pressed="false">
+          <span class="home-city-thumb" data-home-city-thumb="river"></span>
+          <span class="home-city-name">River</span>
+        </button>
+      </div>
+    </section>
 
-            <ul>
-              <li>Predict your opponent.</li>
-              <li>Use abilities at the right time.</li>
-              <li>Adapt. Reroute. Deliver.</li>
-            </ul>
-          </div>
+    <section class="home-setup cw-panel cw-rise" style="--cw-i: 2">
+      <p class="cw-label"><b>03</b> Match setup</p>
 
-          <span class="home-setup-tips-image" aria-hidden="true">
-            <img src="/assets/homepage/saboteur.png" alt="" />
-          </span>
-        </section>
-      </aside>
-    </main>
-  </div>
-</section>
+      <div class="cw-seg home-modes" role="group" aria-label="Opponent">
+        <button type="button" data-home-mode-option="online" aria-pressed="false">{globe}Online</button>
+        <button type="button" data-home-mode-option="bot" aria-pressed="false">{bot}Vs Bot</button>
+        <button type="button" data-home-mode-option="practice" aria-pressed="false">{target}Practice</button>
+      </div>
+      <p class="home-hint" data-home-mode-hint></p>
+
+      <p class="cw-label home-sub-label">Difficulty</p>
+      <div class="home-difficulty" role="group" aria-label="Difficulty">
+        <button type="button" data-home-difficulty-option="easy" aria-pressed="false">
+          <strong>Easy</strong>
+          <span data-home-difficulty-timer="easy">--:--</span>
+          <small data-home-difficulty-route-help="easy">Route help</small>
+        </button>
+        <button type="button" data-home-difficulty-option="medium" aria-pressed="false">
+          <strong>Medium</strong>
+          <span data-home-difficulty-timer="medium">--:--</span>
+          <small data-home-difficulty-route-help="medium">Route help</small>
+        </button>
+        <button type="button" data-home-difficulty-option="hard" aria-pressed="false">
+          <strong>Hard</strong>
+          <span data-home-difficulty-timer="hard">--:--</span>
+          <small data-home-difficulty-route-help="hard">Route help</small>
+        </button>
+      </div>
+
+      <div class="home-bot" data-home-bot-options hidden>
+        <p class="cw-label home-sub-label">Bot strength</p>
+        <div class="cw-seg" role="group" aria-label="Bot strength">
+          <button type="button" data-home-intensity-option="casual" aria-pressed="false">Casual</button>
+          <button type="button" data-home-intensity-option="steady" aria-pressed="false">Steady</button>
+          <button type="button" data-home-intensity-option="intense" aria-pressed="false">Intense</button>
+        </div>
+
+        <div class="home-timer" data-home-timer-row hidden>
+          <label class="home-timer-head">
+            <input type="checkbox" data-home-timer-custom />
+            <span>Custom time limit</span>
+            <b data-home-timer-value>Auto</b>
+          </label>
+          <input type="range" min="45" max="600" step="15" value="90" data-home-timer-input aria-label="Time limit in seconds" />
+          <div class="home-timer-scale"><span>0:45</span><span>5:00</span><span>10:00</span></div>
+        </div>
+      </div>
+
+      <div class="home-brief">
+        <p class="cw-label home-sub-label" data-home-brief-title>Briefing</p>
+        <ul data-home-brief></ul>
+      </div>
+
+      <div class="home-launch">
+        <p class="home-queue" data-home-queue-text>Checking the queue...</p>
+        <button class="cw-btn cw-btn-primary cw-btn-xl home-play" type="button" data-home-start-match>
+          {play}<span>Find Match</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div class="cw-error" data-page-error hidden></div>
+  <div class="cw-busy" data-page-loading hidden></div>
+</div>

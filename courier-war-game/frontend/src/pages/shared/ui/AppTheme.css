@@ -1,0 +1,686 @@
+@import url("https://fonts.googleapis.com/css2?family=Chicle&family=Cinzel:wght@400..900&family=Rajdhani:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&display=swap");
+
+/* Courier War app theme: shared tokens, page frame, header, buttons, panels and controls.
+   Cyan is the Courier, red the Saboteur, gold the call to action. */
+
+:root {
+  --cw-bg: #03080e;
+  --cw-surface: #07121b;
+  --cw-surface-2: #0b1a26;
+  --cw-surface-3: #102434;
+  --cw-line: rgba(24, 221, 255, 0.16);
+  --cw-line-strong: rgba(24, 221, 255, 0.38);
+  --cw-cyan: #18ddff;
+  --cw-cyan-soft: #9cf2ff;
+  --cw-cyan-deep: #0a8fb8;
+  --cw-red: #ff4545;
+  --cw-red-soft: #ff8b82;
+  --cw-red-deep: #b5262b;
+  --cw-gold: #ffb72b;
+  --cw-gold-soft: #ffe59a;
+  --cw-green: #34e88a;
+  --cw-text: #eef6fc;
+  --cw-text-2: #a8bccd;
+  --cw-text-3: #6f8597;
+  /* chart marks: validated pair on --cw-surface (dataviz check, dark mode) */
+  --cw-chart-courier: #10a8d0;
+  --cw-chart-saboteur: #f2524a;
+  --cw-chart-single: #d8921a;
+  --cw-chart-track: #13283a;
+  --cw-font-display: "Cinzel", Georgia, serif;
+  --cw-font-ui: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  --cw-cut: 12px;
+  --cw-header-h: clamp(56px, 7dvh, 68px);
+}
+
+/* ---------- page frame ---------- */
+
+.cw-app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--cw-header-h) minmax(0, 1fr);
+  overflow: hidden;
+  color: var(--cw-text);
+  font-family: var(--cw-font-ui);
+  font-size: 15px;
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(24, 221, 255, 0.12), transparent 60%),
+    radial-gradient(1000px 600px at 100% 110%, rgba(255, 69, 69, 0.11), transparent 60%),
+    linear-gradient(180deg, #050c14, var(--cw-bg) 40%, #04090f);
+  isolation: isolate;
+}
+
+.cw-app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 63px, rgba(156, 242, 255, 0.03) 63px 64px),
+    repeating-linear-gradient(0deg, transparent 0 63px, rgba(156, 242, 255, 0.025) 63px 64px);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 80%);
+}
+
+.cw-main {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-color: var(--cw-surface-3) transparent;
+}
+
+.cw-app button {
+  font-family: inherit;
+}
+
+.cw-app :focus-visible {
+  outline: 2px solid var(--cw-cyan);
+  outline-offset: 2px;
+}
+
+/* ---------- header ---------- */
+
+.cw-header {
+  position: relative;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 32px);
+  padding: 0 clamp(12px, 1.6vw, 28px);
+  border-bottom: 1px solid var(--cw-line);
+  background: linear-gradient(180deg, rgba(5, 14, 22, 0.96), rgba(4, 10, 16, 0.88));
+  backdrop-filter: blur(10px);
+}
+
+.cw-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cw-cyan) 30%, var(--cw-red) 70%, transparent);
+  opacity: 0.55;
+}
+
+.cw-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.cw-brand img {
+  width: clamp(34px, 4.2dvh, 44px);
+  height: auto;
+  filter: drop-shadow(0 0 10px rgba(24, 221, 255, 0.35));
+}
+
+.cw-brand-text {
+  font-family: var(--cw-font-display);
+  font-size: clamp(17px, 1.45vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.cw-brand-text b {
+  color: var(--cw-cyan-soft);
+  text-shadow: 0 0 14px rgba(24, 221, 255, 0.45);
+}
+
+.cw-brand-text i {
+  margin-left: 0.3em;
+  color: var(--cw-red-soft);
+  font-style: normal;
+  text-shadow: 0 0 14px rgba(255, 69, 69, 0.45);
+}
+
+.cw-nav {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 0.5vw, 8px);
+  height: 100%;
+}
+
+.cw-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 clamp(8px, 1vw, 16px);
+  border: 0;
+  background: none;
+  color: var(--cw-text-2);
+  font-size: clamp(12px, 0.9vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+.cw-nav-item svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.cw-nav-item::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--cw-cyan);
+  box-shadow: 0 0 14px var(--cw-cyan);
+  transform: scaleX(0);
+  transition: transform 200ms ease;
+}
+
+.cw-nav-item:hover {
+  color: var(--cw-text);
+}
+
+.cw-nav-item.is-active {
+  color: var(--cw-cyan-soft);
+}
+
+.cw-nav-item.is-active::after,
+.cw-nav-item:hover::after {
+  transform: scaleX(1);
+}
+
+.cw-nav-item:hover:not(.is-active)::after {
+  opacity: 0.4;
+}
+
+.cw-player-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px 5px 5px;
+  border: 1px solid var(--cw-line);
+  background: rgba(11, 26, 38, 0.7);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.cw-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  background: linear-gradient(135deg, var(--cw-cyan-deep), #123049 50%, var(--cw-red-deep));
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  color: #fff;
+  font-family: var(--cw-font-display);
+  font-size: 17px;
+  font-weight: 900;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.cw-player-chip-text {
+  display: grid;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.cw-player-chip-text strong {
+  max-width: 150px;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cw-player-chip-text small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cw-green);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.cw-player-chip-text small::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.cw-player-chip .cw-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+/* ---------- buttons ---------- */
+
+.cw-btn {
+  --cw-btn-cut: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--cw-line-strong);
+  background: rgba(16, 36, 52, 0.75);
+  color: var(--cw-text);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: polygon(var(--cw-btn-cut) 0, 100% 0, 100% calc(100% - var(--cw-btn-cut)), calc(100% - var(--cw-btn-cut)) 100%, 0 100%, 0 var(--cw-btn-cut));
+  cursor: pointer;
+  transition: filter 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.cw-btn:hover {
+  filter: brightness(1.18);
+}
+
+.cw-btn:active {
+  transform: translateY(1px);
+}
+
+.cw-btn:disabled {
+  cursor: wait;
+  filter: grayscale(0.6) brightness(0.8);
+}
+
+.cw-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cw-btn-primary {
+  border: 0;
+  background: linear-gradient(180deg, #ffd36b, var(--cw-gold) 55%, #e08a00);
+  color: #1d1100;
+  box-shadow: 0 0 26px rgba(255, 183, 43, 0.35);
+}
+
+.cw-btn-cyan {
+  border-color: var(--cw-cyan);
+  background: linear-gradient(180deg, rgba(24, 221, 255, 0.32), rgba(10, 143, 184, 0.45));
+  color: #fff;
+}
+
+.cw-btn-danger {
+  border-color: rgba(255, 69, 69, 0.6);
+  background: rgba(80, 10, 14, 0.6);
+  color: var(--cw-red-soft);
+}
+
+.cw-btn-ghost {
+  border-color: var(--cw-line);
+  background: transparent;
+  color: var(--cw-text-2);
+}
+
+.cw-btn-xl {
+  --cw-btn-cut: 14px;
+  min-height: 60px;
+  padding: 0 34px;
+  font-family: var(--cw-font-display);
+  font-size: clamp(17px, 1.4vw, 22px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+/* ---------- panels and labels ---------- */
+
+.cw-panel {
+  position: relative;
+  border: 1px solid var(--cw-line);
+  background:
+    linear-gradient(180deg, rgba(156, 242, 255, 0.04), transparent 40%),
+    rgba(7, 18, 27, 0.86);
+  clip-path: polygon(var(--cw-cut) 0, 100% 0, 100% calc(100% - var(--cw-cut)), calc(100% - var(--cw-cut)) 100%, 0 100%, 0 var(--cw-cut));
+}
+
+.cw-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--cw-cut);
+  width: 64px;
+  height: 2px;
+  background: var(--cw-cyan);
+  box-shadow: 0 0 10px var(--cw-cyan);
+}
+
+.cw-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--cw-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.cw-label b {
+  color: var(--cw-gold);
+  font-family: var(--cw-font-display);
+  font-size: 13px;
+}
+
+.cw-title {
+  margin: 0;
+  font-family: var(--cw-font-display);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cw-muted {
+  color: var(--cw-text-2);
+}
+
+/* ---------- segmented control and chips ---------- */
+
+.cw-seg {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--cw-line);
+  background: rgba(3, 9, 15, 0.7);
+}
+
+.cw-seg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cw-text-2);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.cw-seg button:hover {
+  color: var(--cw-text);
+  background: rgba(24, 221, 255, 0.06);
+}
+
+.cw-seg button[aria-pressed="true"] {
+  border-color: var(--cw-cyan);
+  background: linear-gradient(180deg, rgba(24, 221, 255, 0.24), rgba(24, 221, 255, 0.08));
+  color: #fff;
+  box-shadow: inset 0 0 14px rgba(24, 221, 255, 0.18);
+}
+
+.cw-seg svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--cw-line);
+  background: rgba(11, 26, 38, 0.8);
+  color: var(--cw-text-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cw-chip strong {
+  color: var(--cw-text);
+}
+
+.cw-chip-gold {
+  border-color: rgba(255, 183, 43, 0.45);
+  color: var(--cw-gold-soft);
+}
+
+.cw-chip-cyan {
+  border-color: rgba(24, 221, 255, 0.45);
+  color: var(--cw-cyan-soft);
+}
+
+.cw-chip-red {
+  border-color: rgba(255, 69, 69, 0.45);
+  color: var(--cw-red-soft);
+}
+
+.cw-switch {
+  position: relative;
+  width: 42px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--cw-line-strong);
+  border-radius: 999px;
+  background: #0a1620;
+  cursor: pointer;
+}
+
+.cw-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--cw-text-3);
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.cw-switch[aria-pressed="true"] {
+  border-color: var(--cw-cyan);
+  background: rgba(24, 221, 255, 0.2);
+}
+
+.cw-switch[aria-pressed="true"]::after {
+  transform: translateX(20px);
+  background: var(--cw-cyan);
+  box-shadow: 0 0 10px var(--cw-cyan);
+}
+
+/* ---------- results: win / loss / draw chips (always lettered) ---------- */
+
+.cw-form {
+  display: flex;
+  gap: 4px;
+}
+
+.cw-form span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #06121b;
+}
+
+.cw-form .is-win { background: var(--cw-green); }
+.cw-form .is-loss { background: var(--cw-red-soft); }
+.cw-form .is-draw { background: var(--cw-text-3); color: #fff; }
+
+/* ---------- page error box (shared hook data-page-error) ---------- */
+
+.cw-error {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 80;
+  width: min(560px, 90vw);
+  padding: 10px 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 69, 69, 0.6);
+  background: rgba(50, 6, 10, 0.95);
+  color: #ffd7d7;
+  text-align: center;
+}
+
+/* ---------- busy overlay (shared hook data-page-loading) ---------- */
+
+.cw-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 6, 11, 0.7);
+  color: var(--cw-gold-soft);
+  font-family: var(--cw-font-display);
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+.cw-busy[hidden] {
+  display: none;
+}
+
+/* ---------- entrance animation ---------- */
+
+.cw-rise {
+  animation: cwRise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--cw-i, 0) * 70ms);
+}
+
+@keyframes cwRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes cwPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cwSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-rise {
+    animation: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .cw-nav-item span {
+    display: none;
+  }
+
+  .cw-brand-text {
+    display: none;
+  }
+}
+
+/* ---------- city preview (CityPreview.ts) ---------- */
+
+.cp {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cp-animated .cp-route-line {
+  animation: cpDash 1.1s linear infinite;
+}
+
+.cp-animated .cp-pulse {
+  animation: cwPulse 1.4s ease-in-out infinite;
+}
+
+.cp-animated .cp-beacon {
+  animation: cwPulse 1.8s ease-in-out infinite;
+}
+
+/* loading screen: roads draw in, then buildings rise from the centre outward */
+.cp-build .cp-roads,
+.cp-build .cp-zones,
+.cp-build .cp-trees,
+.cp-build .cp-cars,
+.cp-build .cp-route {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+.cp-build .cp-b {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  opacity: 0;
+}
+
+.cp-stage-roads .cp-roads,
+.cp-stage-roads .cp-zones {
+  opacity: 1;
+}
+
+.cp-stage-buildings .cp-b {
+  animation: cpRise 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--d, 0ms) forwards;
+}
+
+.cp-stage-buildings .cp-trees {
+  opacity: 1;
+}
+
+.cp-stage-ready .cp-cars,
+.cp-stage-ready .cp-route {
+  opacity: 1;
+}
+
+@keyframes cpRise {
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cpDash {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+
+.cw-reduced-motion .cp-b {
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+}

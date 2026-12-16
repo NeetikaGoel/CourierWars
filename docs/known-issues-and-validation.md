@@ -40,6 +40,13 @@ Added on `cw-game-bots` (verified by `php backend/tests/run.php` with 27 new bot
 - Bot opponents (Vs Bot, Practice), bot strength, custom time limit, city choice, the waiting-screen bot fallback and bot stats in the profile.
 - Known limits: the bot is replayed lazily, so two requests racing for the same match could replay the same steps twice; the last write wins, which only matters with concurrent requests (the dev server is single-threaded). The bot does not respond to draw offers (they are refused).
 
+Added on `cw-game-ui-redesign` (verified by `npm run build`, `npm test` with a new level/rank and city-preview test, `php backend/tests/run.php`, headless checks of every page at 1440×900 and 1280×720, and two full two-player matches from `npm run screenshots`):
+
+- One design system and header for every signed-in page (`pages/shared/ui/`), a new home layout with live city previews per plan, a Profile page (level, rank, streaks, per-role and bot records) that replaces the stats panel, and redesigned matchmaking, loading (the city assembles as the real phases finish), result and disconnected screens.
+- The landing nav now works and has the same five items as the app header; the disconnected screen's nav items no longer say "not available yet".
+- Fixed while testing: the waiting screen's bottom bar was cut off and the result cards overlapped the buttons on 720 px high screens (there is no global `box-sizing: border-box`); in-match notices no longer carry over onto the result screen.
+- Not covered: the match screen itself keeps its own HUD layout and brand block (`LegacyHeader.css`); mobile widths below about 820 px were not reviewed.
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

@@ -1,136 +1,81 @@
-<section class="match-result-page match-result-page-courier-win" data-match-result-page>
-  <div class="match-result-shell">
-    <div class="match-result-grid-bg" aria-hidden="true"></div>
-    <div class="match-result-vignette" aria-hidden="true"></div>
+<div class="cw-app result" data-match-result-page>
+  <!--app-header-->
 
-    <header class="home-setup-header match-result-top-header">
-      <button class="home-setup-brand" type="button" data-home-button aria-label="Courier War home">
-        <span class="home-setup-brand-logo-frame">
-          <img class="home-setup-brand-logo" src="/assets/brand/courier-war-logo.png" alt="" aria-hidden="true" />
-        </span>
-
-        <span class="home-setup-brand-text">
-          <span>Courier</span>
-          <strong>War</strong>
-          <small>Outthink. Outmaneuver. Outdeliver.</small>
-        </span>
-      </button>
-
-      <nav class="home-setup-nav match-result-top-nav" aria-label="Result navigation">
-        <button class="home-setup-nav-item" type="button" data-home-button>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/home.png" alt="" /></span>
-          <span>Home</span>
-        </button>
-
-        <button class="home-setup-nav-item home-setup-nav-item-active" type="button">
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/gameplay.png" alt="" /></span>
-          <span>Result</span>
-        </button>
-      </nav>
-
-      <section class="home-setup-player-card" aria-label="Current player">
-        <span class="home-setup-player-avatar" aria-hidden="true">
-          <img src="/assets/login/ghost.png" alt="" />
-        </span>
-
-        <span class="home-setup-player-info">
-          <strong data-current-profile-name>Player</strong>
-          <small><i class="home-setup-online-dot"></i><span data-current-profile-status>ONLINE</span></small>
-          <button class="home-setup-session-button" type="button" data-session-end-button>Logout</button>
-        </span>
-      </section>
-    </header>
-
-    <main class="match-result-main">
-      <section class="match-result-hero">
-        <div class="match-result-meta-row">
-          <span>Match <strong data-result-match-id>CW-0001</strong></span>
-          <span>Duration <strong data-result-match-time>--:--</strong></span>
-          <span>Mode <strong data-result-mode>Online</strong></span>
-          <span>City <strong data-result-city>-</strong></span>
+  <main class="cw-main result-main">
+    <section class="result-hero cw-rise">
+      <div class="result-hero-city" data-result-city-art aria-hidden="true"></div>
+      <div class="result-hero-text">
+        <p class="result-outcome" data-result-outcome-label>Result</p>
+        <h1 class="cw-title" data-result-outcome-title>Loading Result</h1>
+        <p class="result-reason" data-result-outcome-reason>Reading the final match state...</p>
+        <div class="result-chips">
+          <span class="cw-chip">Match <strong data-result-match-id>CW-0000</strong></span>
+          <span class="cw-chip">{clock}<strong data-result-match-time>00:00</strong></span>
+          <span class="cw-chip cw-chip-gold"><strong data-result-mode>-</strong></span>
+          <span class="cw-chip">City <strong data-result-city>-</strong></span>
+          <span class="cw-chip">Difficulty <strong data-result-difficulty>-</strong></span>
         </div>
+      </div>
+    </section>
 
-        <article class="match-result-outcome-panel">
-          <small data-result-outcome-label>Victory</small>
-          <h1 data-result-outcome-title>Courier Wins</h1>
-          <p data-result-outcome-reason>Package delivered successfully</p>
-        </article>
-      </section>
+    <section class="result-versus cw-rise" style="--cw-i: 1">
+      <article class="result-side result-side-courier">
+        <img src="/assets/homepage/courier.png" alt="" />
+        <div>
+          <span class="result-ribbon" data-result-courier-ribbon>-</span>
+          <h2 class="cw-title" data-result-courier-headline>Courier</h2>
+          <p><strong data-result-courier-name>Courier</strong> · Courier</p>
+        </div>
+      </article>
+      <span class="result-vs" aria-hidden="true">VS</span>
+      <article class="result-side result-side-saboteur">
+        <div>
+          <span class="result-ribbon" data-result-saboteur-ribbon>-</span>
+          <h2 class="cw-title" data-result-saboteur-headline>Saboteur</h2>
+          <p><strong data-result-saboteur-name>Saboteur</strong> · Saboteur</p>
+        </div>
+        <img src="/assets/homepage/saboteur.png" alt="" />
+      </article>
+    </section>
 
-      <section class="match-result-player-grid">
-        <article class="match-result-player-card match-result-courier-card" data-result-courier-card>
-          <span class="match-result-player-status" data-result-courier-ribbon>Winner</span>
+    <section class="result-stats">
+      <article class="result-card result-card-courier cw-rise" style="--cw-i: 2">
+        <p class="cw-label">Courier run</p>
+        <div class="result-progress">
+          <span>Delivery progress</span>
+          <strong data-result-delivery-progress>-</strong>
+          <i><b data-result-progress-fill></b></i>
+        </div>
+        <div class="result-tiles">
+          <div><span>Time left</span><strong data-result-time-remaining>-</strong></div>
+          <div><span>Lives</span><strong data-result-lives>-</strong><em data-result-hearts></em></div>
+          <div><span>Lives lost</span><strong data-result-lives-lost>-</strong></div>
+          <div><span>Abilities used</span><strong data-result-abilities-used>-</strong></div>
+          <div><span>Tiles ridden</span><strong data-result-steps>-</strong></div>
+        </div>
+      </article>
 
-          <span class="match-result-role-icon" aria-hidden="true">
-            <img src="/assets/homepage/courier.png" alt="" />
-          </span>
+      <article class="result-card result-card-saboteur cw-rise" style="--cw-i: 3">
+        <p class="cw-label">Saboteur play</p>
+        <div class="result-tiles">
+          <div><span>Hurdles placed</span><strong data-result-hurdles-activated>-</strong></div>
+          <div><span>Energy spent</span><strong data-result-energy-used>-</strong></div>
+          <div><span>Energy left</span><strong data-result-energy-left>-</strong></div>
+          <div><span>Favourite hurdle</span><strong data-result-most-used-hurdle>-</strong></div>
+        </div>
+        <p class="result-mini">Hurdles by type</p>
+        <div class="result-hurdles" data-result-hurdle-list></div>
+      </article>
+    </section>
 
-          <div class="match-result-player-copy">
-            <small>Courier</small>
-            <h2 data-result-courier-headline>Courier Wins</h2>
-            <p data-result-courier-name>Player 1</p>
-            <em data-result-courier-player-line>Player 1 - Player 1</em>
-          </div>
-        </article>
+    <section class="result-actions cw-rise" style="--cw-i: 4">
+      <button class="cw-btn cw-btn-primary cw-btn-xl" type="button" data-play-again-button>Play Again</button>
+      <button class="cw-btn" type="button" data-home-button>Change Setup</button>
+      <button class="cw-btn cw-btn-ghost" type="button" data-nav="profile">View Profile</button>
+      <small class="result-saved">Saved to your record: <b data-result-history-saved>-</b></small>
+    </section>
+  </main>
 
-        <article class="match-result-versus-card" aria-hidden="true">
-          <span>VS</span>
-        </article>
-
-        <article class="match-result-player-card match-result-saboteur-card" data-result-saboteur-card>
-          <span class="match-result-player-status" data-result-saboteur-ribbon>Runner-Up</span>
-
-          <span class="match-result-role-icon match-result-role-icon-red" aria-hidden="true">
-            <img src="/assets/homepage/saboteur.png" alt="" />
-          </span>
-
-          <div class="match-result-player-copy">
-            <small>Saboteur</small>
-            <h2 data-result-saboteur-headline>Saboteur Loses</h2>
-            <p data-result-saboteur-name>Player 2</p>
-            <em data-result-saboteur-player-line>Player 2 - Player 2</em>
-          </div>
-        </article>
-      </section>
-
-      <section class="match-result-summary-grid">
-        <article class="match-result-summary-card match-result-summary-card-blue">
-          <h2>Courier Summary</h2>
-
-          <div class="match-result-stat-row"><span>TR</span><p>Time Remaining</p><strong data-result-time-remaining>-</strong></div>
-          <div class="match-result-stat-row"><span>DP</span><p>Delivery Progress</p><strong data-result-delivery-progress>-</strong></div>
-          <div class="match-result-stat-row"><span>LV</span><p>Lives Remaining</p><strong data-result-lives>-</strong></div>
-          <div class="match-result-stat-row"><span>LL</span><p>Lives Lost</p><strong data-result-lives-lost>-</strong></div>
-          <div class="match-result-stat-row"><span>AB</span><p>Abilities Used</p><strong data-result-abilities-used>-</strong></div>
-          <div class="match-result-stat-row"><span>ST</span><p>Steps Taken</p><strong data-result-steps>-</strong></div>
-        </article>
-
-        <article class="match-result-summary-card match-result-summary-card-red">
-          <h2>Saboteur Summary</h2>
-
-          <div class="match-result-stat-row"><span>HP</span><p>Hurdles Placed</p><strong data-result-hurdles-activated>-</strong></div>
-          <div class="match-result-stat-row"><span>EN</span><p>Energy Spent</p><strong data-result-energy-used>-</strong></div>
-          <div class="match-result-stat-row"><span>EL</span><p>Energy Left</p><strong data-result-energy-left>-</strong></div>
-          <div class="match-result-stat-row"><span>MH</span><p>Most Used Hurdle</p><strong data-result-most-used-hurdle>-</strong></div>
-          <div class="match-result-stat-row"><span>DF</span><p>Difficulty</p><strong data-result-difficulty>-</strong></div>
-          <div class="match-result-stat-row"><span>SV</span><p>Saved To Stats</p><strong data-result-history-saved>-</strong></div>
-        </article>
-
-        <article class="match-result-summary-card match-result-summary-card-gold">
-          <h2>Hurdles Used</h2>
-
-          <div data-result-hurdle-list></div>
-        </article>
-      </section>
-    </main>
-
-    <div class="match-result-loading" data-page-loading hidden></div>
-    <div class="match-result-error" data-page-error hidden></div>
-
-    <footer class="match-result-actions">
-      <button class="match-result-action match-result-action-primary" type="button" data-play-again-button>Play Again</button>
-      <button class="match-result-action match-result-action-neutral" type="button" data-home-button>Main Menu</button>
-      <button class="match-result-action match-result-action-danger" type="button" data-exit-button>Forget Session</button>
-    </footer>
-  </div>
-</section>
+  <div class="cw-error" data-page-error hidden></div>
+  <div class="cw-busy" data-page-loading hidden></div>
+</div>

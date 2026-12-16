@@ -86,6 +86,11 @@ export function infoPanelCloseAll(): void {
   openPanel?.close();
 }
 
+// match-event notices belong to the match; screens after it start clean
+export function infoNoticesClear(): void {
+  document.querySelector(".info-notice-stack")?.replaceChildren();
+}
+
 // short notice in the top centre, used for "coming soon" and rejected actions
 export function infoNoticeShow(message: string, tone: InfoNoticeTone = "info", durationMs = 2600): void {
   let stack = document.querySelector<HTMLElement>(".info-notice-stack");

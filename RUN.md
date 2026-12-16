@@ -17,7 +17,7 @@ With no extra word, both files start the whole game. Add one word to do somethin
 | `.\run-windows.cmd` | `bash run-linux.sh` | Start the game (database check, cache server, API and website) |
 | `.\run-windows.cmd check` | `bash run-linux.sh check` | Check that the database, cache server, API and website all answer |
 | `.\run-windows.cmd test` | `bash run-linux.sh test` | Run the frontend tests, the type check and build, and the backend tests |
-| `.\run-windows.cmd screenshots` | `bash run-linux.sh screenshots` | Play two bot matches and refresh the README screenshots (the game must already be running) |
+| `.\run-windows.cmd screenshots` | `bash run-linux.sh screenshots` | Play two bot matches and refresh `docs/screenshots/` (the game must already be running) |
 | `.\run-windows.cmd stop-cache` | `bash run-linux.sh stop-cache` | Stop the background cache server |
 | `.\run-windows.cmd help` | `bash run-linux.sh help` | List these commands |
 

@@ -2,20 +2,15 @@ import "./MatchResultPage.css";
 import matchResultPageHtml from "./MatchResultPage.html?raw";
 import { pageErrorShow } from "../../shared/PageErrorBox";
 import { pageLoadingSet } from "../../shared/PageLoadingSpinner";
-import { htmlEscape } from "../../shared/InfoPanel";
+import { htmlEscape, infoNoticesClear } from "../../shared/InfoPanel";
 import { clockTextFromMs, difficultyLabel } from "../../../common/format/GameTextFormatter";
 import type { MatchResultResponse } from "../../../common/apiType/MatchApiType";
 import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
+import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { iconSvg } from "../../shared/ui/Icons";
+import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
 
 export type MatchResultData = MatchResultResponse;
-
-const RESULT_CITY_LABEL: Record<string, string> = {
-  grid: "Grid City",
-  "central-park": "Central Park",
-  lake: "Lake City",
-  ring: "Ring Road",
-  river: "River City",
-};
 
 function resultModeLabelGet(result: MatchResultResponse): string {
   if (result.mode === "practice") return "Practice";
@@ -30,6 +25,7 @@ export interface MatchResultPageDependencies {
   };
   actions: {
     goToHome: () => void;
+    goToProfile?: () => void;
     playAgain: () => void;
     exitMatch?: () => void;
   };
@@ -87,25 +83,20 @@ function reasonTextGet(endReason: string): string {
   return endReason || "Match completed";
 }
 
-function themeApply(root: HTMLElement, winnerRole: string): void {
+// gold for the viewer's win, red for a loss, grey for a draw; the winning side's card lights up
+function themeApply(root: HTMLElement, winnerRole: string, viewerRole = ""): void {
   const page = root.querySelector<HTMLElement>("[data-match-result-page]");
+  const isPlayer = viewerRole === "courier" || viewerRole === "saboteur";
 
-  if (!page) {
-    return;
-  }
+  page?.classList.toggle("is-draw", winnerRole === "draw");
+  page?.classList.toggle("is-loss", winnerRole !== "draw" && isPlayer && winnerRole !== viewerRole);
+  page?.classList.toggle("is-win", winnerRole !== "draw" && (!isPlayer || winnerRole === viewerRole));
 
-  page.classList.toggle("match-result-page-draw", winnerRole === "draw");
-  page.classList.toggle("match-result-page-courier-win", winnerRole === "courier");
-  page.classList.toggle("match-result-page-saboteur-win", winnerRole === "saboteur");
-}
-
-function initialsGet(label: string): string {
-  return label
-    .split(/\s+/)
-    .map((word) => word.charAt(0))
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  (["courier", "saboteur"] as const).forEach((role) => {
+    const side = root.querySelector<HTMLElement>(`.result-side-${role}`);
+    side?.classList.toggle("is-winner", winnerRole === role);
+    side?.classList.toggle("is-loser", winnerRole !== "draw" && winnerRole !== role && (winnerRole === "courier" || winnerRole === "saboteur"));
+  });
 }
 
 // the small label is from the viewer's side: the winner reads "Victory", the other player "Defeat"
@@ -118,7 +109,7 @@ function outcomeLabelGet(winnerRole: string, viewerRole: string): string {
 }
 
 function outcomeRender(root: HTMLElement, winnerRole: string, viewerRole: string, reasonText: string): void {
-  themeApply(root, winnerRole);
+  themeApply(root, winnerRole, viewerRole);
   textSet(root, "[data-result-outcome-reason]", reasonText);
 
   if (winnerRole === "draw") {
@@ -169,7 +160,23 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
   textSet(root, "[data-result-match-id]", `CW-${String(result.matchId ?? matchId).toUpperCase()}`);
   textSet(root, "[data-result-match-time]", clockTextFromMs(result.matchTimeMs));
   textSet(root, "[data-result-mode]", resultModeLabelGet(result));
-  textSet(root, "[data-result-city]", RESULT_CITY_LABEL[result.cityPlan ?? ""] ?? "Generated");
+  textSet(root, "[data-result-city]", cityPlanInfoGet(result.cityPlan)?.name ?? "Generated");
+
+  const cityArt = root.querySelector<HTMLElement>("[data-result-city-art]");
+  if (cityArt) {
+    cityArt.innerHTML = cityPreviewSvg(result.cityPlan ?? "grid", { cells: 22, night: true, traffic: true });
+  }
+
+  const progressFill = root.querySelector<HTMLElement>("[data-result-progress-fill]");
+  if (progressFill && typeof result.deliveryProgressPct === "number") {
+    progressFill.style.width = `${Math.max(0, Math.min(100, Math.round(result.deliveryProgressPct)))}%`;
+  }
+
+  const hearts = root.querySelector<HTMLElement>("[data-result-hearts]");
+  if (hearts && typeof result.courierLivesRemaining === "number" && typeof result.courierLivesStart === "number") {
+    hearts.innerHTML = Array.from({ length: result.courierLivesStart }, (_unused, index) =>
+      iconSvg("heart", index < (result.courierLivesRemaining ?? 0) ? "" : "is-lost")).join("");
+  }
   textSet(root, "[data-play-again-button]", result.opponentIsBot ? "Rematch The Bot" : "Play Again");
   textSet(root, "[data-result-courier-name]", courierName);
   textSet(root, "[data-result-saboteur-name]", saboteurName);
@@ -209,30 +216,37 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
   const hurdleList = root.querySelector<HTMLElement>("[data-result-hurdle-list]");
 
   if (hurdleList) {
+    const countOf = (type: string): number => (typeof hurdleCounts[type] === "number" ? hurdleCounts[type] : 0);
+    const maxCount = Math.max(1, ...deckTypeList.map(countOf));
+
     hurdleList.innerHTML =
       deckTypeList
         .map((type) => {
           const label = hurdleLabelByType.get(type) ?? type;
-          const count = typeof hurdleCounts[type] === "number" ? hurdleCounts[type] : 0;
-          return `<div class="match-result-hurdle-row"><span>${htmlEscape(initialsGet(label))}</span><p>${htmlEscape(label)}</p><strong>${htmlEscape(count)}</strong></div>`;
+          const count = countOf(type);
+          const width = count > 0 ? Math.max(4, Math.round((count * 100) / maxCount)) : 0;
+          return `<div class="pd-bar" title="${htmlEscape(label)}: ${count}"><span class="pd-bar-label">${htmlEscape(label)}</span><span class="pd-bar-track"><span style="width:${width}%;background:var(--cw-chart-saboteur)"></span></span><span class="pd-bar-value">${count}</span></div>`;
         })
-        .join("") || '<div class="match-result-hurdle-row"><span>-</span><p>No hurdles placed</p><strong>0</strong></div>';
+        .join("") || '<p class="pd-empty">No hurdles placed</p>';
   }
 }
 
 export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultPageDependencies): Promise<() => void> {
-  root.innerHTML = matchResultPageHtml;
+  infoNoticesClear();
+  root.innerHTML = matchResultPageHtml
+    .replace("<!--app-header-->", appHeaderHtml(null))
+    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const playAgainButton = root.querySelector<HTMLButtonElement>("[data-play-again-button]");
   const homeButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-button]"));
-  const exitButton = root.querySelector<HTMLButtonElement>("[data-exit-button]");
+  const headerCleanup = appHeaderBind(root, {
+    home: deps.actions.goToHome,
+    play: deps.actions.goToHome,
+    profile: deps.actions.goToProfile ?? deps.actions.goToHome,
+  });
 
   textSet(root, "[data-current-profile-name]", deps.currentPlayerName ?? "Player");
   textSet(root, "[data-current-profile-status]", deps.sessionType === "guest" ? "GUEST ONLINE" : "ONLINE");
-
-  if (exitButton) {
-    exitButton.textContent = deps.sessionType === "registered" ? "Logout" : "Forget Session";
-  }
 
   try {
     pageLoadingSet(root, true, "Loading result...");
@@ -260,11 +274,10 @@ export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultP
 
   playAgainButton?.addEventListener("click", deps.actions.playAgain);
   homeButtonList.forEach((button) => button.addEventListener("click", deps.actions.goToHome));
-  exitButton?.addEventListener("click", deps.actions.exitMatch ?? deps.actions.goToHome);
 
   return () => {
     playAgainButton?.removeEventListener("click", deps.actions.playAgain);
     homeButtonList.forEach((button) => button.removeEventListener("click", deps.actions.goToHome));
-    exitButton?.removeEventListener("click", deps.actions.exitMatch ?? deps.actions.goToHome);
+    headerCleanup();
   };
 }

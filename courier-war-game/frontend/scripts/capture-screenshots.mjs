@@ -1,4 +1,4 @@
-// Captures the README screenshots by playing one real two-player match in a headless browser.
+// Captures the screenshots in docs/screenshots by playing real two-player matches in a headless browser.
 //
 // Needs the full stack running (scripts/start-all.sh) and a Chromium-based browser installed
 // on this machine (Edge on Windows, Chrome elsewhere). playwright-core does not download browsers.
@@ -111,19 +111,24 @@ await courier.click(".guest-primary-button");
 await courier.waitForSelector("[data-home-start-match]", { timeout: 20000 });
 await pageWait(courier, 1000);
 
-// Home: match setup, rules panel and stats panel.
+// Home: match setup, rules panel and profile page.
 await courier.click('[data-home-role-option="courier"]');
 await courier.click(`[data-home-difficulty-option="${difficulty}"]`);
 await pageWait(courier, 400);
 await screenshotTake(courier, "05-home-setup");
-await courier.click("[data-home-nav-how-to-play]");
+await courier.click("[data-nav='how-to-play']");
 await pageWait(courier, 600);
 await screenshotTake(courier, "06-how-to-play");
 await infoPanelClose(courier);
-await courier.click("[data-home-nav-stats]");
+// the profile page replaces the old stats panel; its Play button returns to the setup
+await courier.click("[data-nav='profile']");
+await courier.waitForSelector("[data-profile-dashboard] .pd-hero", { timeout: 15000 });
 await pageWait(courier, 800);
 await screenshotTake(courier, "07-player-stats");
-await infoPanelClose(courier);
+await courier.click("[data-nav='play']");
+await courier.waitForSelector("[data-home-start-match]", { timeout: 15000 });
+await courier.click('[data-home-role-option="courier"]');
+await courier.click(`[data-home-difficulty-option="${difficulty}"]`);
 
 // Queue the Courier alone first so the waiting screen is visible.
 await courier.click("[data-home-start-match]");

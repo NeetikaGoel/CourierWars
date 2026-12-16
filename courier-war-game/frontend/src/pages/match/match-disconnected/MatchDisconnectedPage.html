@@ -1,120 +1,34 @@
-<section class="match-flow-page match-disconnected-page">
-  <div class="match-flow-shell">
-    <div class="match-flow-bg" aria-hidden="true"></div>
-    <div class="match-flow-grid" aria-hidden="true"></div>
-    <div class="match-flow-vignette" aria-hidden="true"></div>
+<div class="cw-app disconnected">
+  <!--app-header-->
 
-    <header class="home-setup-header match-flow-header">
-      <button class="home-setup-brand" type="button" data-home-button aria-label="Courier War home">
-        <span class="home-setup-brand-logo-frame">
-          <img class="home-setup-brand-logo" src="/assets/brand/courier-war-logo.png" alt="" aria-hidden="true" />
-        </span>
+  <main class="cw-main disconnected-main">
+    <section class="disconnected-card cw-panel cw-rise">
+      <div class="disconnected-ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle class="disconnected-ring-track" cx="60" cy="60" r="52" />
+          <circle class="disconnected-ring-fill" cx="60" cy="60" r="52" pathLength="100" data-disconnected-ring />
+        </svg>
+        <span><em data-disconnected-countdown>05</em><small>seconds</small></span>
+      </div>
 
-        <span class="home-setup-brand-text">
-          <span>Courier</span>
-          <strong>War</strong>
-          <small>Outthink. Outmaneuver. Outdeliver.</small>
-        </span>
-      </button>
+      <p class="cw-label">Match closed</p>
+      <h1 class="cw-title">Match Ended</h1>
+      <p class="disconnected-copy">The server has closed this match. The official result opens next.</p>
 
-      <nav class="home-setup-nav match-flow-nav" aria-label="Disconnected navigation">
-        <button class="home-setup-nav-item" type="button" data-home-button>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/home.png" alt="" /></span>
-          <span>Home</span>
-        </button>
+      <ul class="disconnected-facts">
+        <li>{flag}<span>The winner and reason come from the match result API.</span></li>
+        <li>{clock}<span>The time left is kept from the server's match state.</span></li>
+        <li>{x}<span>If a player left, the opponent wins by forfeit.</span></li>
+      </ul>
 
-        <button class="home-setup-nav-item home-setup-nav-item-active" type="button">
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/gameplay.png" alt="" /></span>
-          <span>Play</span>
-        </button>
+      <div class="disconnected-bar"><span data-disconnected-progress-fill></span></div>
 
-        <button class="home-setup-nav-item" type="button" data-disconnected-inactive-nav>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/stats.png" alt="" /></span>
-          <span>Stats</span>
-        </button>
+      <div class="disconnected-actions">
+        <button class="cw-btn cw-btn-primary" type="button" data-result-button>View Result Now</button>
+        <button class="cw-btn cw-btn-ghost" type="button" data-home-button>Return Home</button>
+      </div>
+    </section>
+  </main>
 
-        <button class="home-setup-nav-item" type="button" data-disconnected-inactive-nav>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/features.png" alt="" /></span>
-          <span>Features</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-disconnected-inactive-nav>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/support.png" alt="" /></span>
-          <span>How To Play</span>
-        </button>
-
-        <button class="home-setup-nav-item" type="button" data-disconnected-inactive-nav>
-          <span class="home-setup-nav-icon" aria-hidden="true"><img src="/assets/navbar/support.png" alt="" /></span>
-          <span>Settings</span>
-        </button>
-      </nav>
-
-      <section class="home-setup-player-card" aria-label="Current player">
-        <span class="home-setup-player-avatar" aria-hidden="true"><img src="/assets/login/ghost.png" alt="" /></span>
-        <span class="home-setup-player-info">
-          <strong data-disconnected-profile-name data-current-profile-name>Player</strong>
-          <small>
-            <i class="fa-solid fa-signal"></i>
-            <span data-current-profile-status>ONLINE</span>
-          </small>
-          <button class="home-setup-session-button" type="button" data-session-end-button>Logout</button>
-        </span>
-      </section>
-    </header>
-
-    <main class="match-flow-main match-disconnected-main">
-      <section class="match-flow-title match-disconnected-title">
-        <div class="match-disconnected-alert" aria-hidden="true">!</div>
-        <h1>Match Ended</h1>
-        <p>The backend has closed this match.<br />Opening the official result screen next.</p>
-      </section>
-
-      <section class="match-disconnected-reasons match-flow-panel">
-        <h2>Result Source</h2>
-
-        <article>
-          <span>▣</span>
-          <strong>Backend State</strong>
-          <p>The winner and reason are read from the match result API.</p>
-        </article>
-
-        <article>
-          <span>◷</span>
-          <strong>Final Timer</strong>
-          <p>The remaining time is preserved from backend match state.</p>
-        </article>
-
-        <article>
-          <span>◇</span>
-          <strong>Forfeit Handling</strong>
-          <p>If a player left, the opponent wins through backend authority.</p>
-        </article>
-      </section>
-
-      <section class="match-disconnected-next match-flow-panel">
-        <div>
-          <strong>What Happens Next?</strong>
-          <p>You will be taken to the Result screen for the official match outcome.</p>
-        </div>
-
-        <span aria-hidden="true">›</span>
-      </section>
-
-      <section class="match-disconnected-countdown">
-        <strong>Opening Result Screen In</strong>
-        <em data-disconnected-countdown>05</em>
-
-        <div class="match-flow-progress-track">
-          <span class="match-flow-progress-fill" data-disconnected-progress-fill></span>
-        </div>
-      </section>
-
-      <section class="match-disconnected-actions">
-        <button class="match-flow-action-button" type="button" data-home-button>Return To Home</button>
-        <button class="match-flow-action-button match-flow-action-button-red" type="button" data-result-button>View Result Now</button>
-      </section>
-
-      <div class="match-flow-error" data-page-error hidden></div>
-    </main>
-  </div>
-</section>
+  <div class="cw-error" data-page-error hidden></div>
+</div>

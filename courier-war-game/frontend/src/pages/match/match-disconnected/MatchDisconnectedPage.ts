@@ -1,12 +1,14 @@
 import "./MatchDisconnectedPage.css";
 import matchDisconnectedPageHtml from "./MatchDisconnectedPage.html?raw";
-import { pageErrorShow } from "../../shared/PageErrorBox";
+import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { iconSvg } from "../../shared/ui/Icons";
 
 export interface MatchDisconnectedPageDependencies {
   matchId: string | number;
   actions: {
     goToResult: (matchId: string | number) => void;
     goToHome: () => void;
+    goToProfile?: () => void;
   };
 }
 
@@ -23,17 +25,22 @@ function setText(root: HTMLElement, selector: string, value: string): void {
 function setProgress(root: HTMLElement, progress: number): void {
   const fill = root.querySelector<HTMLElement>("[data-disconnected-progress-fill]");
 
+  const safeProgress = Math.max(0, Math.min(100, progress));
+
   if (fill) {
-    fill.style.width = `${Math.max(0, Math.min(100, progress))}%`;
+    fill.style.width = `${safeProgress}%`;
   }
+
+  root.querySelector<SVGCircleElement>("[data-disconnected-ring]")?.style.setProperty("stroke-dashoffset", String(100 - safeProgress));
 }
 
 export async function mountMatchDisconnectedPage(root: HTMLElement, deps: MatchDisconnectedPageDependencies): Promise<() => void> {
-  root.innerHTML = matchDisconnectedPageHtml;
+  root.innerHTML = matchDisconnectedPageHtml
+    .replace("<!--app-header-->", appHeaderHtml(null))
+    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const resultButton = root.querySelector<HTMLButtonElement>("[data-result-button]");
   const homeButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-button]"));
-  const inactiveNavButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-disconnected-inactive-nav]"));
 
   let disposed = false;
   let secondsRemaining = DISCONNECTED_RESULT_SECONDS;
@@ -46,13 +53,9 @@ export async function mountMatchDisconnectedPage(root: HTMLElement, deps: MatchD
     deps.actions.goToHome();
   };
 
-  const onInactiveNav = (): void => {
-    pageErrorShow(root, "This section is not available yet");
-  };
-
   resultButton?.addEventListener("click", onResult);
   homeButtonList.forEach((button) => button.addEventListener("click", onHome));
-  inactiveNavButtonList.forEach((button) => button.addEventListener("click", onInactiveNav));
+  const headerCleanup = appHeaderBind(root, { home: onHome, play: onHome, profile: deps.actions.goToProfile ?? onHome });
 
   setText(root, "[data-disconnected-countdown]", String(secondsRemaining).padStart(2, "0"));
   setProgress(root, 100);
@@ -78,6 +81,6 @@ export async function mountMatchDisconnectedPage(root: HTMLElement, deps: MatchD
     window.clearInterval(intervalId);
     resultButton?.removeEventListener("click", onResult);
     homeButtonList.forEach((button) => button.removeEventListener("click", onHome));
-    inactiveNavButtonList.forEach((button) => button.removeEventListener("click", onInactiveNav));
+    headerCleanup();
   };
 }

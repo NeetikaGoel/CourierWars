@@ -4,11 +4,14 @@ import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatusValue";
 import type { GameConfigResponse, MatchmakingStatsResponse } from "../../../common/apiType/GameInfoApiType";
 import type { MatchCreateRequest, MatchCreateResponse } from "../../../common/apiType/MatchApiType";
-import type { ProfileRecentMatch, ProfileStatsResponse } from "../../../common/apiType/ProfileApiType";
+import type { ProfileResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
 import { infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
-import { featuresPanelOpen, settingsPanelOpen } from "../../shared/SettingsFeaturesPanel";
-import { howToPlayHtml, profileStatsHtml } from "../../shared/GameGuideContent";
+import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { iconSvg } from "../../shared/ui/Icons";
+import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
+import { profileDashboardHtml } from "../../shared/ui/ProfileDashboard";
+import { cityDisplaySettingsGet } from "../../../game/city/CityMatchGameController";
 
 export interface MatchWaitingPageMatchState {
   matchId?: string | number;
@@ -34,7 +37,7 @@ export interface MatchWaitingPageGameInfoApi {
 }
 
 export interface MatchWaitingPageProfileApi {
-  getProfile: () => Promise<{ stats?: ProfileStatsResponse | null; recentMatches?: ProfileRecentMatch[] }>;
+  getProfile: () => Promise<ProfileResponse>;
 }
 
 export interface MatchWaitingPageToLoadingData {
@@ -95,9 +98,6 @@ const MATCH_WAITING_TIPS = [
   "Saboteur wins by prediction, not random placement.",
   "Courier wins by rerouting calmly under pressure.",
 ];
-
-// cities that have a preview image under /assets/homepage/cities/
-const MATCH_WAITING_CITY_PREVIEWS = ["grid", "central-park", "lake", "ring", "river"];
 
 function isPlayableRole(value: string | undefined): value is MatchWaitingRole {
   return value === "courier" || value === "saboteur";
@@ -190,7 +190,9 @@ function shouldLeaveWaiting(state: MatchWaitingPageMatchState): boolean {
 }
 
 export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitingPageDependencies): Promise<() => void> {
-  root.innerHTML = matchWaitingPageHtml;
+  root.innerHTML = matchWaitingPageHtml
+    .replace("<!--app-header-->", appHeaderHtml("play"))
+    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const timeoutList: number[] = [];
   const intervalList: number[] = [];
@@ -217,37 +219,25 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   const mapVersion = deps.launchData.mapVersion ?? "";
   const mapGenerationVersion = deps.launchData.mapGenerationVersion ?? "";
 
-  const homeButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-button]");
-  const homeNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-nav]");
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-waiting-cancel-button]");
   const botButton = root.querySelector<HTMLButtonElement>("[data-waiting-bot-button]");
-  const inactiveNavButtons = Array.from(
-    root.querySelectorAll<HTMLButtonElement>("[data-waiting-features-nav], [data-waiting-settings-nav]")
-  );
-  const statsNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-stats-nav]");
-  const howToPlayNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-how-to-play-nav]");
 
   const playerName = deps.launchData.playerName ?? "Player";
-  const cityName = mapName || "Any City";
-  const cityImage = root.querySelector<HTMLImageElement>("[data-waiting-city-image]");
+  const cityName = cityPlanInfoGet(mapId)?.name ?? (mapName || "Any City");
+  const cityArt = root.querySelector<HTMLElement>("[data-waiting-city-art]");
 
   setText(root, "[data-waiting-profile-name]", playerName);
   setText(root, "[data-waiting-self-name]", playerName);
   setText(root, "[data-waiting-city-name]", cityName);
   setText(root, "[data-waiting-city-label]", cityName);
 
-  if (cityImage && MATCH_WAITING_CITY_PREVIEWS.includes(mapId)) {
-    cityImage.src = `/assets/homepage/cities/${mapId}.jpg`;
+  if (cityArt) {
+    // the chosen city, or the grid plan when any city may be played
+    cityArt.innerHTML = cityPreviewSvg(cityPlanInfoGet(mapId)?.id ?? "grid", { cells: 30, night: cityDisplaySettingsGet().night, traffic: true, route: false });
   }
   setRoleCard(root, selfRole, true);
   setRoleCard(root, opponentRole, false);
   setText(root, "[data-waiting-estimated-time]", clockTextFromMs(0));
-
-  const showPrototypeMessage = (event: Event): void => {
-    const button = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    if (button?.hasAttribute("data-waiting-settings-nav")) settingsPanelOpen();
-    else featuresPanelOpen();
-  };
 
   const onStats = async (): Promise<void> => {
     if (!deps.profileApi) {
@@ -255,23 +245,10 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     }
 
     try {
-      infoPanelOpen("Stats", profileStatsHtml(await deps.profileApi.getProfile(), gameConfig));
+      infoPanelOpen("Your Profile", profileDashboardHtml(await deps.profileApi.getProfile(), gameConfig, { compact: true }), "You stay in the queue while this is open.");
     } catch {
       infoNoticeShow("Stats are unavailable right now", "warning");
     }
-  };
-
-  const onHowToPlay = (): void => {
-    if (!gameConfig) {
-      infoNoticeShow("Game rules are still loading", "warning");
-      return;
-    }
-
-    infoPanelOpen("How To Play", howToPlayHtml(gameConfig), "Every number here comes from the live game rules.");
-  };
-
-  const onStatsClick = (): void => {
-    void onStats();
   };
 
   const difficultyInfoRender = (): void => {
@@ -316,6 +293,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     didNavigateToLoading = true;
 
     root.querySelector(".match-waiting-page")?.classList.add("is-found");
+    root.querySelector("[data-waiting-opponent-card]")?.classList.add("is-found");
     setText(root, "[data-waiting-heading]", "Opponent Found");
     setText(root, "[data-waiting-message]", "Locking roles and preparing the city...");
     setText(root, "[data-waiting-opponent-name]", "Ready");
@@ -501,15 +479,13 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     void onCancel();
   };
 
-  homeButton?.addEventListener("click", onLeave);
-  homeNavButton?.addEventListener("click", onLeave);
   cancelButton?.addEventListener("click", onCancel);
   botButton?.addEventListener("click", onBotInsteadClick);
-  statsNavButton?.addEventListener("click", onStatsClick);
-  howToPlayNavButton?.addEventListener("click", onHowToPlay);
-
-  inactiveNavButtons.forEach((button) => {
-    button.addEventListener("click", showPrototypeMessage);
+  // Home and Play leave the queue; Profile opens over the search so the player keeps their place
+  const headerCleanup = appHeaderBind(root, {
+    home: onLeave,
+    play: () => undefined,
+    profile: () => void onStats(),
   });
 
   const progressIntervalId = window.setInterval(updateProgress, MATCH_WAITING_PROGRESS_INTERVAL_MS);
@@ -542,15 +518,8 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     timeoutList.forEach((timeoutId) => window.clearTimeout(timeoutId));
     intervalList.forEach((intervalId) => window.clearInterval(intervalId));
 
-    homeButton?.removeEventListener("click", onLeave);
-    homeNavButton?.removeEventListener("click", onLeave);
     cancelButton?.removeEventListener("click", onCancel);
     botButton?.removeEventListener("click", onBotInsteadClick);
-    statsNavButton?.removeEventListener("click", onStatsClick);
-    howToPlayNavButton?.removeEventListener("click", onHowToPlay);
-
-    inactiveNavButtons.forEach((button) => {
-      button.removeEventListener("click", showPrototypeMessage);
-    });
+    headerCleanup();
   };
 }

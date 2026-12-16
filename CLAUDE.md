@@ -10,7 +10,7 @@ The repository also contains a separate Phaser prototype (`courier-war-poc/`), a
 
 ## Stack
 
-- Frontend: TypeScript 6, Vite 8, Phaser 4, HTML templates imported as raw strings, and page-scoped CSS. No frontend framework or router package.
+- Frontend: TypeScript 6, Vite 8, Phaser 4, HTML templates imported as raw strings, and page-scoped CSS. No frontend framework or router package. Signed-in pages share the theme, header, city preview and profile dashboard in `frontend/src/pages/shared/ui/`.
 - Main backend: plain PHP 8+, custom HTTP request/router/controller/service layers, manual `require_once` loading, mysqli/MySQL persistence, and the separate cache server for sessions and live match state.
 - Database: MySQL 8+; schemas are SQL files under `courier-war-game/backend/schema/`. Local passwords/secrets go in the gitignored `courier-war-game/.env` (template `.env.example`), never in source.
 - Local orchestration: root run files `run-windows.cmd` (finds Git Bash, runs the next file) and `run-linux.sh` (`start`/`check`/`test`/`screenshots`/`stop-cache`; see [RUN.md](RUN.md)) wrap the Bash scripts under `courier-war-game/scripts/`; frontend `/api` requests are proxied to PHP at `127.0.0.1:8000` by Vite.
@@ -31,7 +31,7 @@ Every change (code, config, scripts, docs, Claude config) ends with a verificati
 | Changed | Minimum checks |
 |---|---|
 | Backend PHP (`courier-war-game/backend/`) | `php -l` on each changed file; every `require_once` path must match the file's exact case (Linux is case-sensitive); `php backend/tests/run.php`. With the stack running, `curl -s 127.0.0.1:8000/api/v1/health` and the affected endpoints. |
-| Frontend (`courier-war-game/frontend/`) | `npm run build` (runs `tsc`) and `npm test`. For UI or gameplay changes, run the app and exercise the change; `npm run screenshots` drives a full two-player match (run it when nobody else is queued, and refresh the README images if a screen changed). |
+| Frontend (`courier-war-game/frontend/`) | `npm run build` (runs `tsc`) and `npm test`. For UI or gameplay changes, run the app and exercise the change; `npm run screenshots` drives a full two-player match (run it when nobody else is queued; it refreshes `docs/screenshots/`, which the README no longer embeds). |
 | Scripts (`*.sh`, `run-windows.cmd`) | `bash -n <script>`, then run the flow it belongs to. Keep `.cmd` files CRLF and `.sh` files LF (`.gitattributes`). |
 | New or moved files | `git status` shows them. The root `.gitignore` is the Visual Studio template and can hide files silently: `git check-ignore -v <path>`. |
 | SimpleCachingServer | See [SimpleCachingServer/CLAUDE.md](SimpleCachingServer/CLAUDE.md). |

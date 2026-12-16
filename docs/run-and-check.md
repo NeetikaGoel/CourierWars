@@ -78,7 +78,7 @@ From the repository root:
 (cd courier-war-game/backend && php tests/run.php)
 ```
 
-To refresh the README screenshots, keep the stack running and nobody else queued, then run `npm run screenshots` in `courier-war-game/frontend`. It plays one real two-player match in a headless Edge or Chrome and writes `docs/screenshots/*.jpg` (settings are listed at the top of `frontend/scripts/capture-screenshots.mjs`).
+To refresh the screenshots in `docs/screenshots/`, keep the stack running and nobody else queued, then run `npm run screenshots` in `courier-war-game/frontend`. It plays one real two-player match in a headless Edge or Chrome and writes `docs/screenshots/*.jpg` (settings are listed at the top of `frontend/scripts/capture-screenshots.mjs`).
 
 To syntax-check every main-backend PHP file:
 

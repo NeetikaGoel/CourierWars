@@ -3,6 +3,7 @@ import { mountLoginPage } from "./pages/auth/login/LoginPage";
 import { mountRegisterPage } from "./pages/auth/register/RegisterPage";
 import { mountGuestEntryPage } from "./pages/auth/guest/GuestEntryPage";
 import { mountHomeSetupPage } from "./pages/home/HomeSetupPage";
+import { mountProfilePage } from "./pages/profile/ProfilePage";
 import { mountAuthLoadingPage } from "./pages/auth/auth-loading/AuthLoadingPage";
 import { mountMatchWaitingPage, type MatchWaitingPageToLoadingData } from "./pages/match/match-waiting/MatchWaitingPage";
 import { mountMatchLoadingPage } from "./pages/match/match-loading/MatchLoadingPage";
@@ -117,6 +118,7 @@ function sessionButtonWire(): () => void {
 function profileHeaderHydrate(): void {
   textSet("[data-current-profile-name]", currentPlayerNameGet());
   textSet("[data-current-profile-status]", currentSessionTypeGet() === "guest" ? "GUEST ONLINE" : "ONLINE");
+  textSet("[data-current-profile-initial]", currentPlayerNameGet().trim().charAt(0).toUpperCase() || "P");
 }
 
 function setupDataNormalize(matchId: string | number, setupData: MatchSetupRouteData): MatchWaitingPageToLoadingData {
@@ -411,6 +413,7 @@ function goToMatchResult(matchId: string | number): void {
       currentPlayerName: currentPlayerNameGet(),
       actions: {
         goToHome,
+        goToProfile,
         playAgain: () => {
           void matchPlayAgain();
         },
@@ -437,10 +440,10 @@ function goToMatchDisconnected(matchId: string | number): void {
       actions: {
         goToResult: goToMatchResult,
         goToHome,
+        goToProfile,
       },
     });
 
-    textSet("[data-disconnected-profile-name]", currentPlayerNameGet());
     profileHeaderHydrate();
     const sessionCleanup = sessionButtonWire();
 
@@ -502,10 +505,31 @@ function goToHome(): void {
       mapApi,
       actions: {
         goToLanding,
+        goToProfile,
         goToMatchWaiting,
         goToMatchLoading: (matchId) => {
           goToMatchLoading(matchId);
         },
+      },
+    });
+
+    profileHeaderHydrate();
+    const sessionCleanup = sessionButtonWire();
+
+    return () => {
+      sessionCleanup();
+      cleanup();
+    };
+  });
+}
+
+function goToProfile(): void {
+  void pageMount(async () => {
+    const cleanup = await mountProfilePage(appRoot, {
+      profileApi: trackedProfileApi,
+      actions: {
+        goToHome,
+        goToLanding,
       },
     });
 

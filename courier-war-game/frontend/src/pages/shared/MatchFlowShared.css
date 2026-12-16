@@ -1,4 +1,4 @@
-@import "../home/HomeSetupPage.css";
+@import "./LegacyHeader.css";
 
 .match-flow-page {
   position: fixed;

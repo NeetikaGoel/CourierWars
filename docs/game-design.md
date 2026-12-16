@@ -107,15 +107,17 @@ The generator validates every map (for example, the delivery point must be reach
    - **Vs Bot:** a bot takes the other role, with a strength (Casual, Steady, Intense) and an optional custom time limit (45 s to 10 min).
    - **Practice:** a bot without a timer.
 
-   City traffic (the moving cars) can be switched off; it is decoration and does not change the rules.
-3. **Matchmaking (online only):** a you-versus-opponent screen with the chosen city, the queue size, the difficulty and the connection. The opponent stays a silhouette until someone joins. After 8 seconds the screen offers the same match against a bot.
-4. **Loading:** the city preview, the opponent (the bot's name and strength in bot matches) and real loading steps: match, city map, city engine and buildings (a sprite counter). Then a 5-second countdown; the timer starts only after it ends.
+   Each city card shows a live isometric preview of its plan; the large preview follows the night and traffic switches. City traffic (the moving cars) can be switched off; it is decoration and does not change the rules. A short briefing for the chosen role sits above the start button, and the player card shows level, rank, win rate and recent form.
+3. **Matchmaking (online only):** a radar lobby over the chosen city: your card against the opponent's, the search time, the queue size, the difficulty and the connection. The opponent stays a silhouette until someone joins. After 8 seconds the screen offers the same match against a bot.
+4. **Loading:** you against the opponent (the bot's name and strength in bot matches), your role briefing, and the match city assembling as the real loading steps finish: match, city map (roads appear), city engine, buildings (a sprite counter; buildings rise) and ready. Then a 5-second countdown; the timer starts only after it ends.
 5. **Match:** each role gets its own HUD.
    - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, next radar ping, abilities.
    - **Saboteur:** energy, active hurdles, radar status, overview minimap, hurdle deck with costs and cooldowns.
 6. **Result:** winner, reason, mode, city and per-role summaries (time left, progress, lives, abilities used, hurdles placed by type, energy spent). **Play Again** repeats the same request (mode, role, difficulty, city, bot strength and time limit); against a bot it reads **Rematch The Bot**.
 
-The **Settings** panel switches night city, traffic and reduced motion (all remembered in the browser), lists the controls and can forget the saved home choices. The **Features** panel lists the modes, the five cities and how fairness is kept. The **Stats** panel opens with a summary across online and bot matches (account, all matches and wins, favourite role, current and best win streak, average match length, the last ten results), then the online and bot sections.
+The **Settings** panel switches night city, traffic and reduced motion (all remembered in the browser), lists the controls and can forget the saved home choices. The **Features** panel lists the modes, the five cities and how fairness is kept. The **Profile** page replaces the old stats panel. It shows a level and rank earned from matches (experience: online match 40, online win 60 more, bot match 25, bot win 35 more, practice 10; ranks Rookie, Runner, Veteran, Elite, Legend), win rate, matches, wins, current and best win streak, average match length, a card per role (win rate, record, online wins by difficulty), the bot record by strength, ability and hurdle usage, and the recent matches. The same dashboard opens over the matchmaking screen without leaving the queue.
+
+Every signed-in screen shares one header: Play, Profile, How To Play, Features and Settings. The landing page shows the same five items; Play and Profile ask the visitor to sign in first.
 
 ## Screens and controls summary
 

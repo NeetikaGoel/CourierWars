@@ -257,6 +257,20 @@ button {
   line-height: 1;
 }
 
+.landing-nav-svg {
+  width: 82%;
+  height: 82%;
+  color: #8fe9ff;
+  filter: drop-shadow(0 0 6px rgba(24, 221, 255, 0.5));
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+.landing-nav-item:hover .landing-nav-svg,
+.landing-nav-item:focus-visible .landing-nav-svg {
+  color: #ffd36a;
+  transform: translateY(-1px) scale(1.06);
+}
+
 .landing-nav-icon-image {
   width: 100%;
   height: 100%;
