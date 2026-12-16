@@ -141,11 +141,11 @@ the shortest driving route in tiles.
 
 | Map (seed) | Middle of the city | Start → delivery | Drive |
 | --- | --- | --- | --- |
-| Grid city (20260531) | Avenues on a shifted grid | left → top-right | 182 |
+| Grid city (20260530) | Avenues on a shifted grid | left → top-right | 169 |
 | Central park (20261216) | A large park ringed by a road and towers | top → bottom | 171 |
-| Lake city (880001) | A lake with two wide bridges | right → left | 169 |
-| Ring road (31415) | A ring of avenues around downtown, with spokes | bottom → top | 175 |
-| River city (77777) | A river across the map, crossed by three bridges | top → bottom | 178 |
+| Lake city (880002) | A lake with two wide bridges | right → left | 175 |
+| Ring road (31413) | A ring of avenues around downtown, with spokes | bottom → top | 174 |
+| River city (77779) | A river across the map, crossed by three bridges | top → bottom | 172 |
 
 ### Map viewer
 
@@ -162,7 +162,7 @@ the shortest driving route in tiles.
 
 | Option | Effect |
 | --- | --- |
-| `?seed=880001` | Open this map |
+| `?seed=880002` | Open this map |
 | `&auto=1` | Start on autopilot |
 | `&saboteur=bot` | Saboteur: `bot` (default), `player` (second player) or `off` |
 | `&night=1` | Start at night |
@@ -181,22 +181,19 @@ the shortest driving route in tiles.
 
 ## Where the maps come from
 
-The layouts come from `tools/PreviewCityMapBuilder.php`, a preview generator built on the game's
-backend generator. It reuses the backend classes unchanged (zones, roads, parks, lakes, bridges,
-tunnels, shortcuts, junctions, signals, hurdle candidates) and checks every map with
-`CityMapValidator`, as the game does.
+The layouts come from the game's own generator, `CityMapGenerationBuilder` in
+`courier-war-game/backend`, so every seed here is exactly the map the game plays. That generator
+began as this preview's generator and changes three steps of the original pipeline:
 
-It changes three steps:
-
-1. **Avenues follow a plan:** grid, central park, lake, ring road or river. The game's own
-   generator always uses the same 3 × 3 grid, so its maps look alike in the middle.
-2. **Every road can be reached by driving.** Any road piece the plan cuts off is joined back with
-   a short local road, never through a tunnel or an alley.
+1. **Avenues follow a city plan:** grid, central park, lake, ring road or river. The plan is the
+   seed modulo 5.
+2. **Only drivable tiles are walkable.** Any road piece the plan cuts off is joined back with a
+   short local road. Tunnels under buildings, alleys and park paths are switched off, so the
+   courier never passes through a building.
 3. **Start and delivery** are in opposite corners. The delivery is the valid road tile with the
    longest driving distance from the start, on a straight stretch of road.
 
-The game itself is unchanged: it still uses `CityMapGenerationBuilder`, and nothing in
-`courier-war-game/` is touched.
+Every map passes `CityMapValidator`, as the game requires.
 
 ### What is real and what is decoration
 
@@ -233,7 +230,6 @@ courier-war-city-map/
 ├── maps/city-maps.js     the five exported maps
 ├── screenshots/          the pictures above
 └── tools/
-    ├── PreviewCityMapBuilder.php the five city plans on top of the backend generator
     ├── export-maps.php           exports maps to maps/city-maps.js
     ├── build-assets.mjs          draws every SVG asset (Node, no packages)
     └── capture-screenshots.mjs   headless screenshots and an error check
@@ -247,7 +243,7 @@ The scripts are plain browser scripts (no build step, no framework), so the page
 # from the repository root
 node courier-war-city-map/tools/build-assets.mjs                       # redraw the assets
 php  courier-war-city-map/tools/export-maps.php                        # re-export the five default maps
-php  courier-war-city-map/tools/export-maps.php 12345 777:ring 9:river # or your own seeds (seed or seed:plan)
+php  courier-war-city-map/tools/export-maps.php 12345 777            # or your own seeds (plan = seed modulo 5)
 node courier-war-city-map/tools/capture-screenshots.mjs                # refresh screenshots/ and check for page errors
 ```
 

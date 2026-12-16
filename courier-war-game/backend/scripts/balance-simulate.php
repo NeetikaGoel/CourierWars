@@ -39,6 +39,7 @@ const SIM_COURIER_MODEL = [
     DifficultyValue::HARD => ['reactionMs' => 850, 'routeNoise' => 0.28],
 ];
 
+const SIM_CLIENT_POLL_MS = 500; // a new hurdle reaches the client within one state poll
 const SIM_COURIER_TURN_DELAY_MS = 70; // a human needs a moment to change key
 const SIM_COURIER_LIFE_PENALTY_COST = 20.0; // how many tile-cost units a human would pay to keep a life
 const SIM_SABOTEUR_THINK_MS = 1100; // time between two Saboteur decisions (look, pick a card, click)
@@ -264,9 +265,28 @@ function simulateCourierAct(array $state, array $grid, int $nowMs, array $model,
         $redUntilMs = (int)($state[MatchStateFieldName::TRAFFIC_SIGNALS][$signalId]['redUntilMs'] ?? 0);
         $waitCost = ($redUntilMs - $nowMs) / CourierMovementConfig::BASE_MOVE_DURATION_MS;
 
-        if ($waitCost < SIM_COURIER_LIFE_PENALTY_COST && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
+        if ($waitCost < simulateLifePenalty($state) && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
             return [$state, $plan, false, null];
         }
+    }
+
+    //the client's auto-stop: a red light or barrier on the next tile that reached the screen (one
+    //poll) stops the Courier even before the player has reacted; the player then decides
+    $assistState = $state;
+    $assistState[MatchStateFieldName::ACTIVE_HURDLES] = array_filter(
+        $state[MatchStateFieldName::ACTIVE_HURDLES] ?? [],
+        fn(array $hurdle): bool => (int)$hurdle['startedAtMs'] + SIM_CLIENT_POLL_MS <= $nowMs
+    );
+    $assistEffects = MatchRulesEngine::tileEffectsGet($assistState, $nowMs);
+    $assistStop = (isset($assistEffects['hazard'][$nextIndex]) && !isset($knownEffects['hazard'][$nextIndex]))
+        || (($assistEffects['redSignal'][$nextIndex] ?? null) !== null && $signalId === null
+            && ($assistEffects['redSignal'][$positionIndex] ?? null) === null);
+
+    //on the last life a human never crashes a known barrier: it waits for it to go
+    $lastLifeStop = isset($knownEffects['hazard'][$nextIndex]) && simulateLifePenalty($state) > SIM_COURIER_LIFE_PENALTY_COST;
+
+    if (($assistStop || $lastLifeStop) && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
+        return [$state, $plan, false, null];
     }
 
     //a known road block on the next tile: wait for it to clear (the plan found no way round)
@@ -291,18 +311,24 @@ function simulateCourierAct(array $state, array $grid, int $nowMs, array $model,
     return [$state, $plan, true, $direction];
 }
 
+//tile-cost units a human pays to keep a life; on the last life nothing is worth it
+function simulateLifePenalty(array $state): float
+{
+    return (int)($state[MatchStateFieldName::COURIER][MatchStateFieldName::LIVES] ?? 3) <= 1 ? 1000.0 : SIM_COURIER_LIFE_PENALTY_COST;
+}
+
 function simulateCourierPlan(array $knownState, array $grid, array $position, array $noise, int $nowMs): array
 {
     $effects = MatchRulesEngine::tileEffectsGet($knownState, $nowMs);
     $extraCost = [];
 
     foreach (array_keys($effects['hazard']) as $index) {
-        $extraCost[$index] = SIM_COURIER_LIFE_PENALTY_COST;
+        $extraCost[$index] = simulateLifePenalty($knownState);
     }
 
     foreach ($effects['redSignal'] as $index => $signalId) {
         $redUntilMs = (int)($knownState[MatchStateFieldName::TRAFFIC_SIGNALS][$signalId]['redUntilMs'] ?? 0);
-        $extraCost[$index] = min(SIM_COURIER_LIFE_PENALTY_COST, max(0, $redUntilMs - $nowMs) / CourierMovementConfig::BASE_MOVE_DURATION_MS);
+        $extraCost[$index] = min(simulateLifePenalty($knownState), max(0, $redUntilMs - $nowMs) / CourierMovementConfig::BASE_MOVE_DURATION_MS);
     }
 
     $multiplier = $effects['slow'];

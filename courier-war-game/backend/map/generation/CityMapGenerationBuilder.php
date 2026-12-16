@@ -15,48 +15,32 @@ require_once __DIR__ . '/CityMapRoadIntersectionDetector.php';
 require_once __DIR__ . '/CityMapTrafficSignalPlanner.php';
 require_once __DIR__ . '/CityMapHurdleCandidatePlanner.php';
 require_once __DIR__ . '/CityMapValidator.php';
+require_once __DIR__ . '/CityMapPlanRoadNetworkGenerator.php';
+require_once __DIR__ . '/CityMapPlanStartDeliveryPlanner.php';
+require_once __DIR__ . '/CityMapDrivableGraph.php';
+require_once __DIR__ . '/../../constants/CityPlanValue.php';
 
 //this class runs the whole backend map generation pipeline
 class CityMapGenerationBuilder
 {
-  private CityMapEmptyFactory $_cityMapEmptyFactory;
-  private CityMapZoneBuilder $_cityMapZoneBuilder;
-  private CityMapRoadNetworkGenerator $_cityMapRoadNetworkGenerator;
-  private CityMapAreaGenerator $_cityMapAreaGenerator;
-  private CityMapBridgeGenerator $_cityMapBridgeGenerator;
-  private CityMapTunnelGenerator $_cityMapTunnelGenerator;
-  private CityMapShortcutGenerator $_cityMapShortcutGenerator;
-  private CityMapStartDeliveryPlanner $_cityMapStartDeliveryPlanner;
-  private CityMapRoadIntersectionDetector $_cityMapRoadIntersectionDetector;
-  private CityMapTrafficSignalPlanner $_cityMapTrafficSignalPlanner;
-  private CityMapHurdleCandidatePlanner $_cityMapHurdleCandidatePlanner;
   private CityMapValidator $_cityMapValidator;
 
   public function __construct()
   {
-    $this->_cityMapEmptyFactory = new CityMapEmptyFactory();
-    $this->_cityMapZoneBuilder = new CityMapZoneBuilder();
-    $this->_cityMapRoadNetworkGenerator = new CityMapRoadNetworkGenerator();
-    $this->_cityMapAreaGenerator = new CityMapAreaGenerator();
-    $this->_cityMapBridgeGenerator = new CityMapBridgeGenerator();
-    $this->_cityMapTunnelGenerator = new CityMapTunnelGenerator();
-    $this->_cityMapShortcutGenerator = new CityMapShortcutGenerator();
-    $this->_cityMapStartDeliveryPlanner = new CityMapStartDeliveryPlanner();
-    $this->_cityMapRoadIntersectionDetector = new CityMapRoadIntersectionDetector();
-    $this->_cityMapTrafficSignalPlanner = new CityMapTrafficSignalPlanner();
-    $this->_cityMapHurdleCandidatePlanner = new CityMapHurdleCandidatePlanner();
     $this->_cityMapValidator = new CityMapValidator();
   }
 
   //this generates one valid city map from seed
-  public function cityMapGenerate(int $seed = MapGenerationConfig::PREVIEW_MAP_SEED_DEFAULT): array
+  public function cityMapGenerate(int $seed = MapGenerationConfig::PREVIEW_MAP_SEED_DEFAULT, ?string $plan = null): array
   {
+    $plan = $plan !== null && CityPlanValue::isValid($plan) ? $plan : CityPlanValue::fromSeed($seed);
+
     $cityMapGeneratedLatest = null;
 
     for ($attemptIndex = 0; $attemptIndex < MapGenerationConfig::GENERATION_RETRY_COUNT_MAX; $attemptIndex++) {
       $seedAttempt = $this->cityMapGenerationRetrySeedCreate($seed, $attemptIndex);
 
-      $cityMapGenerated = $this->cityMapGenerationAttemptCreate($seedAttempt, $attemptIndex + 1);
+      $cityMapGenerated = $this->cityMapGenerationAttemptCreate($seedAttempt, $attemptIndex + 1, $plan);
 
       $cityMapGeneratedLatest = $cityMapGenerated;
 
@@ -78,42 +62,95 @@ class CityMapGenerationBuilder
   }
 
   //this creates one map generation attempt
-  public function cityMapGenerationAttemptCreate(int $seed, int $attemptCount): array
+  // start and delivery targets per plan: opposite corners or opposite edges, a different pair each
+  private const PLAN_TARGETS = [
+    CityPlanValue::GRID => [[6, 89], [89, 6]],
+    CityPlanValue::CENTRAL_PARK => [[6, 6], [89, 89]],
+    CityPlanValue::LAKE => [[89, 6], [6, 89]],
+    CityPlanValue::RING => [[89, 89], [6, 6]],
+    CityPlanValue::RIVER => [[6, 18], [89, 80]],
+  ];
+
+  // One attempt of the pipeline: zones, avenues by city plan, district and local roads, the plan's
+  // landmark (park, lake with bridges, river with bridges), more parks and lakes, bridges, tunnels,
+  // shortcuts, a pass that joins every road piece, start and delivery far apart by driving
+  // distance, then only drivable tiles stay walkable, and signals and hurdle candidates follow.
+  public function cityMapGenerationAttemptCreate(int $seed, int $attemptCount, string $plan = CityPlanValue::GRID): array
   {
-    $randomSeededGenerator = new RandomSeededGenerator($seed);
+    $random = new RandomSeededGenerator($seed);
+    $map = (new CityMapEmptyFactory())->cityMapEmptyCreate($seed);
+    $map['metadata']['attemptCount'] = $attemptCount;
 
-    $cityMapGenerated = $this->_cityMapEmptyFactory->cityMapEmptyCreate($seed);
+    $zoneBuilder = new CityMapZoneBuilder();
+    $zoneBuilder->cityTileZoneIdAssign($map, $zoneBuilder->cityZoneListBuild());
 
-    $cityMapGenerated['metadata']['attemptCount'] = $attemptCount;
+    $roads = new CityMapPlanRoadNetworkGenerator($plan);
+    $roads->cityMapRoadNetworkGenerate($map, $random);
+    $landmark = $roads->landmarkGet();
 
-    $cityZoneList = $this->_cityMapZoneBuilder->cityZoneListBuild();
+    $areas = new CityMapAreaGenerator();
+    $bridges = new CityMapBridgeGenerator();
+    $landmarkLakes = [];
+    if (($landmark['kind'] ?? '') === 'park') {
+        $area = ['id' => 'park-central', 'kind' => CityMapAreaGenerator::AREA_KIND_PARK, 'tileArea' => $landmark['tileArea']];
+        $areas->cityMapParkAreaPlace($map, $area);
+        $areas->cityMapAreaRingRoadAdd($map, $area);
+    } elseif (($landmark['kind'] ?? '') === 'lake') {
+        $area = ['id' => 'lake-central', 'kind' => CityMapAreaGenerator::AREA_KIND_LAKE, 'tileArea' => $landmark['tileArea']];
+        $areas->cityMapLakeAreaPlace($map, $area);
+        $areas->cityMapAreaRingRoadAdd($map, $area);
+        $lake = $landmark['tileArea'];
+        foreach ([-1, 0, 1] as $offset) {
+            $row = ['startX' => $lake['startX'], 'startY' => $lake['startY'] + intdiv($lake['heightTiles'], 2) + $offset, 'widthTiles' => $lake['widthTiles'], 'heightTiles' => 1];
+            $column = ['startX' => $lake['startX'] + intdiv($lake['widthTiles'], 2) + $offset, 'startY' => $lake['startY'], 'widthTiles' => 1, 'heightTiles' => $lake['heightTiles']];
+            $bridges->cityMapBridgeAcrossLakePlace($map, ['id' => 'lake-central', 'tileArea' => $row], 'horizontal', 'bridge-central-east-west-' . ($offset + 1));
+            $bridges->cityMapBridgeAcrossLakePlace($map, ['id' => 'lake-central', 'tileArea' => $column], 'vertical', 'bridge-central-north-south-' . ($offset + 1));
+        }
+        $landmarkLakes[] = $area;
+    } elseif (($landmark['kind'] ?? '') === 'river') {
+        $river = $landmark['tileArea'];
+        $areas->cityMapLakeAreaPlace($map, ['id' => 'river', 'kind' => CityMapAreaGenerator::AREA_KIND_LAKE, 'tileArea' => $river]);
+        // a full-width bridge where each avenue crosses: one bridge per lane column
+        foreach ($landmark['bridgeColumns'] as $index => $centreX) {
+            foreach ([-1, 0, 1] as $offset) {
+                $slice = ['startX' => $centreX + $offset, 'startY' => $river['startY'], 'widthTiles' => 1, 'heightTiles' => $river['heightTiles']];
+                $bridges->cityMapBridgeAcrossLakePlace($map, ['id' => 'river', 'tileArea' => $slice], 'vertical', "bridge-river-$index-" . ($offset + 1));
+            }
+        }
+    }
 
-    $this->_cityMapZoneBuilder->cityTileZoneIdAssign($cityMapGenerated, $cityZoneList);
+    $areas->cityMapParkAreaListGenerate($map, $random);
+    $lakeAreaList = $areas->cityMapLakeAreaListGenerate($map, $random);
+    $bridges->cityMapBridgeListGenerate($map, $lakeAreaList, $random);
+    (new CityMapTunnelGenerator())->cityMapTunnelListGenerate($map, $random);
+    (new CityMapShortcutGenerator())->cityMapShortcutListGenerate($map, $random);
+    $map['metadata']['connectorCount'] = CityMapDrivableGraph::connect($map, $roads);
 
-    $this->_cityMapRoadNetworkGenerator->cityMapRoadNetworkGenerate($cityMapGenerated, $randomSeededGenerator);
+    [$startTarget, $deliveryTarget] = self::PLAN_TARGETS[$plan];
+    $jitter = static fn (): int => $random->numberIntegerGet(-3, 3);
+    (new CityMapPlanStartDeliveryPlanner(
+        ['x' => $startTarget[0] + $jitter(), 'y' => $startTarget[1] + $jitter()],
+        ['x' => $deliveryTarget[0] + $jitter(), 'y' => $deliveryTarget[1] + $jitter()]
+    ))->cityMapStartDeliveryPlace($map);
 
-    $this->_cityMapAreaGenerator->cityMapParkAreaListGenerate($cityMapGenerated, $randomSeededGenerator);
+    $restricted = CityMapDrivableGraph::walkableRestrict($map);
 
-    $lakeAreaList = $this->_cityMapAreaGenerator->cityMapLakeAreaListGenerate($cityMapGenerated, $randomSeededGenerator);
+    $intersectionList = (new CityMapRoadIntersectionDetector())->cityMapRoadIntersectionListDetect($map);
+    (new CityMapTrafficSignalPlanner())->cityMapTrafficSignalListPlace($map, $intersectionList, $random);
+    (new CityMapHurdleCandidatePlanner())->cityMapHurdleCandidateListGenerate($map);
 
-    $this->_cityMapBridgeGenerator->cityMapBridgeListGenerate($cityMapGenerated, $lakeAreaList, $randomSeededGenerator);
-
-    $this->_cityMapTunnelGenerator->cityMapTunnelListGenerate($cityMapGenerated, $randomSeededGenerator);
-
-    $this->_cityMapShortcutGenerator->cityMapShortcutListGenerate($cityMapGenerated, $randomSeededGenerator);
-
-    $this->_cityMapStartDeliveryPlanner->cityMapStartDeliveryPlace($cityMapGenerated);
-
-    $intersectionList = $this->_cityMapRoadIntersectionDetector->cityMapRoadIntersectionListDetect($cityMapGenerated);
-
-    $this->_cityMapTrafficSignalPlanner->cityMapTrafficSignalListPlace($cityMapGenerated, $intersectionList, $randomSeededGenerator);
-
-    $this->_cityMapHurdleCandidatePlanner->cityMapHurdleCandidateListGenerate($cityMapGenerated);
-
-    return $cityMapGenerated;
+    $distance = CityMapDrivableGraph::drivingDistanceMap($map, $map['startTilePoint']);
+    $deliveryKey = $map['deliveryTilePoint']['y'] * $map['widthTiles'] + $map['deliveryTilePoint']['x'];
+    $map['metadata']['walkableRestrictedCount'] = $restricted;
+    $map['cityPlan'] = [
+        'plan' => $plan,
+        'label' => CityPlanValue::LABELS[$plan],
+        'downtown' => $landmark['downtown'],
+        'routeLength' => $distance[$deliveryKey] ?? null,
+    ];
+    return $map;
   }
 
-  //this creates deterministic retry seed from base seed and attempt index
   public function cityMapGenerationRetrySeedCreate(int $seedBase, int $attemptIndex): int
   {
     return $seedBase + $attemptIndex * MapGenerationConfig::GENERATION_RETRY_SEED_OFFSET;

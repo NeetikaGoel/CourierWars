@@ -8,7 +8,7 @@ require_once __DIR__ . '/../map/type/CityTileValue.php';
 //tiles are addressed by index = y * widthTiles + x
 class MatchRulesGrid
 {
-    public const GRID_VERSION = 1; // bump when the array shape changes so cached grids are rebuilt
+    public const GRID_VERSION = 2; // 2: city-plan maps with drivable-only tiles. Bump when the array shape changes so cached grids are rebuilt
 
     public const TILE_BLOCKED = '.'; // costRows character for a tile the Courier cannot enter
 

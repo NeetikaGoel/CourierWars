@@ -89,6 +89,10 @@ class MapGenerationConfig
     public const GENERATION_RETRY_COUNT_MAX = 10;
     public const GENERATION_RETRY_SEED_OFFSET = 9973;
 
+    // one hand-checked seed per city plan (the plan is the seed modulo 5): grid, central park,
+    // lake, ring road, river. Players can pick one of these or a random city of a chosen plan.
+    public const FEATURED_MAP_SEEDS = [20260530, 20261216, 880002, 31413, 77779];
+
     public const MAP_SEED_MIN = 1;
     public const MAP_SEED_MAX = 2147483647;
     public const PREVIEW_MAP_SEED_DEFAULT = 20260531;

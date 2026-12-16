@@ -9,7 +9,7 @@ class CourierMovementConfig
 {
     //time to enter a tile of cost 1.0: one step takes BASE_MOVE_DURATION_MS x tile cost x slow and boost multipliers
     //the server stores when the Courier may take the next step and rejects earlier moves
-    public const BASE_MOVE_DURATION_MS = 400;
+    public const BASE_MOVE_DURATION_MS = 300;
     public const MOVE_EARLY_TOLERANCE_MS = 80; // allowance for network and clock jitter before a move counts as too early
     public const LIFE_LOSS_STUN_MS = 1500; // the Courier cannot move for this long after losing a life
 

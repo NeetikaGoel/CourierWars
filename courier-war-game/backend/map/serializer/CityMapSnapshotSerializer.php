@@ -33,11 +33,26 @@ class CityMapSnapshotSerializer
             'generatedAtMs' => (int)($metadata['generatedAtMs'] ?? $this->currentTimeMs()),
             'attemptCount' => (int)($metadata['attemptCount'] ?? 1),
             'validation' => $this->validationNormalize($cityMapGenerated),
+            'cityPlan' => $this->cityPlanNormalize($cityMapGenerated['cityPlan'] ?? []),
         ];
 
         $snapshot['snapshotHash'] = $this->_snapshotHasher->snapshotHashCreate($snapshot);
 
         return $snapshot;
+    }
+
+    //the city plan the map follows (grid, central park, lake, ring road, river), its downtown and the
+    //shortest driving route from start to delivery in tiles
+    private function cityPlanNormalize(array $cityPlan): array
+    {
+        $downtown = $cityPlan['downtown'] ?? [48, 48];
+
+        return [
+            'plan' => (string)($cityPlan['plan'] ?? 'grid'),
+            'label' => (string)($cityPlan['label'] ?? 'City'),
+            'downtown' => ['x' => (int)($downtown[0] ?? 48), 'y' => (int)($downtown[1] ?? 48)],
+            'routeLength' => (int)($cityPlan['routeLength'] ?? 0),
+        ];
     }
 
     //this normalizes all tile rows

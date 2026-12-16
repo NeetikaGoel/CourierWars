@@ -36,16 +36,16 @@ const STAGE_HURDLES = `(() => {
 })()`;
 
 const SHOTS = [
-  { file: "01-play-grid-city.jpg", query: "seed=20260531&auto=1&saboteur=bot", wait: 14 },
+  { file: "01-play-grid-city.jpg", query: "seed=20260530&auto=1&saboteur=bot", wait: 14 },
   { file: "02-play-central-park-night.jpg", query: "seed=20261216&auto=1&night=1&saboteur=0", wait: 14 },
-  { file: "03-play-reveal-route.jpg", query: "seed=77777&auto=1&saboteur=0", wait: 9, keys: ["e"] },
-  { file: "04-play-hurdles.jpg", query: "seed=880001&saboteur=player", wait: 4.5, stage: STAGE_HURDLES },
-  { file: "05-viewer-ring-road.jpg", query: "mode=view&seed=31415" },
-  { file: "06-viewer-lake-city.jpg", query: "mode=view&seed=880001" },
+  { file: "03-play-reveal-route.jpg", query: "seed=77779&auto=1&saboteur=0", wait: 9, keys: ["e"] },
+  { file: "04-play-hurdles.jpg", query: "seed=880002&saboteur=player", wait: 4.5, stage: STAGE_HURDLES },
+  { file: "05-viewer-ring-road.jpg", query: "mode=view&seed=31413" },
+  { file: "06-viewer-lake-city.jpg", query: "mode=view&seed=880002" },
   { file: "07-viewer-central-park.jpg", query: "mode=view&seed=20261216" },
-  { file: "08-viewer-river-city.jpg", query: "mode=view&seed=77777" },
-  { file: "09-viewer-grid-city.jpg", query: "mode=view&seed=20260531" },
-  { file: "11-viewer-lake-downtown.jpg", query: "mode=view&seed=880001&tile=downtown&zoom=0.95&ui=0" },
+  { file: "08-viewer-river-city.jpg", query: "mode=view&seed=77779" },
+  { file: "09-viewer-grid-city.jpg", query: "mode=view&seed=20260530" },
+  { file: "11-viewer-lake-downtown.jpg", query: "mode=view&seed=880002&tile=downtown&zoom=0.95&ui=0" },
 ];
 
 mkdirSync(OUTPUT, { recursive: true });

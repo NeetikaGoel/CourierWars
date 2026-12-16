@@ -19,7 +19,7 @@ class DifficultyConfig
         DifficultyValue::EASY => [
             'label' => 'Easy',
             'description' => 'Live route for the Courier, frequent radar for the Saboteur, short-lived hurdles.',
-            'timerMs' => 60000,
+            'timerMs' => 70000,
             'routeHelp' => self::ROUTE_HELP_SAFEST,
             'radarPingIntervalMs' => 2500,
             'hurdleDurationMultiplier' => 0.8,
@@ -30,7 +30,7 @@ class DifficultyConfig
         DifficultyValue::MEDIUM => [
             'label' => 'Medium',
             'description' => 'Shortest route that ignores hurdles, radar every 3 seconds, standard hurdles.',
-            'timerMs' => 70000,
+            'timerMs' => 85000,
             'routeHelp' => self::ROUTE_HELP_SHORTEST,
             'radarPingIntervalMs' => 3000,
             'hurdleDurationMultiplier' => 1.0,
@@ -41,7 +41,7 @@ class DifficultyConfig
         DifficultyValue::HARD => [
             'label' => 'Hard',
             'description' => 'No route, rare radar pings, long-lasting hurdles and only two lives.',
-            'timerMs' => 80000,
+            'timerMs' => 115000,
             'routeHelp' => self::ROUTE_HELP_NONE,
             'radarPingIntervalMs' => 4000,
             'hurdleDurationMultiplier' => 1.3,

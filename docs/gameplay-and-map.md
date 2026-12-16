@@ -27,8 +27,9 @@ All match rules are in one pure class, `backend/service/MatchRulesEngine.php`. I
 
 ## Courier
 
-- Moves one tile per request with arrow keys. The server paces movement: the next step is allowed at `nextMoveAtMs`. Step time = `BASE_MOVE_DURATION_MS` (400 ms) x tile cost x active slow multiplier x Speed Boost multiplier. A step more than 80 ms early is rejected with 409.
-- Tile costs come from `CourierMovementConfig` (main roads are fastest; bridges, tunnels and shortcuts have their own costs).
+- Moves one tile per request with arrow keys. The server paces movement: the next step is allowed at `nextMoveAtMs`. Step time = `BASE_MOVE_DURATION_MS` (300 ms) x tile cost x active slow multiplier x Speed Boost multiplier. A step more than 80 ms early is rejected with 409.
+- The Courier rides only where a vehicle can drive: roads, bridges, and a short tunnel or shortcut run that crosses a road. Tunnels under buildings, alleys through blocks and park paths are not walkable (`CityMapDrivableGraph::walkableRestrict`), so the Courier never passes through a building.
+- Tile costs come from `CourierMovementConfig`. Avenues are fastest, then district roads, then local roads; bridges have their own cost.
 - Losing a life stuns the Courier for 1.5 s.
 - Abilities (`AbilityConfig`):
 
@@ -75,7 +76,7 @@ Difficulty changes what each player knows and how strong the Saboteur is, not ju
 
 | | Easy | Medium | Hard |
 | --- | --- | --- | --- |
-| Timer | 60 s | 70 s | 80 s |
+| Timer | 70 s | 85 s | 115 s |
 | Courier route help | Safest route around hurdles | Shortest route (ignores hurdles) | None |
 | Radar ping | every 2.5 s | every 3 s | every 4 s |
 | Hurdle duration | x 0.8 | x 1.0 | x 1.3 |
@@ -96,21 +97,25 @@ php -d opcache.enable_cli=1 -d opcache.jit=tracing -d opcache.jit_buffer_size=64
 php ... backend/scripts/balance-simulate.php 60 10 777001 measure   # no time limit; prints the fair timer
 ```
 
-The `measure` mode reports `fairTimerS`, the timer at which each side wins half the matches. Results used for the current values (60 matches per difficulty, 10 maps each):
+The `measure` mode reports `fairTimerS`, the timer at which each side wins half the matches. Results used for the current values, on the city-plan maps (start and delivery about 170 driving tiles apart):
 
-| Difficulty | Fair timer (seed 777001) | Courier / Saboteur wins at 60/70/80 s (seed 880001) | Avg match | Hurdles per match |
+| Difficulty | Fair timer (24 matches, 6 maps, seed 777001) | Courier / Saboteur wins at 70/85/115 s (30 matches, 8 maps, seed 880001) | Avg match | Hurdles per match |
 | --- | --- | --- | --- | --- |
-| Easy | 61.8 s | 50% / 50% | 55.8 s | 18 |
-| Medium | 68.8 s | 47% / 53% | 65.6 s | 23.5 |
-| Hard | 82.0 s | 50% / 50% | 72.8 s | 28.1 |
+| Easy | 69.0 s | 57% / 43% | 64.7 s | 20.8 |
+| Medium | 84.3 s | 60% / 40% | 75.1 s | 26.3 |
+| Hard | 122.4 s | 43% / 57% | 97.5 s | 36.8 |
 
-Findings that shaped the values: at the old 300 ms pace the Courier won every match against 2-3 minute timers; Road Block alone is worth about 20 s of delay; a Moving Barrier that costs a life needed a 3-tile minimum distance and 25 energy to stay fair. Re-run the simulator after changing any value in `DifficultyConfig`, `HurdleConfig`, `AbilityConfig` or `CourierMovementConfig`.
+The simulated Courier models the client's auto-stop (a red light or barrier that reached the screen stops it on the next tile) and never spends its last life on a red light or barrier.
+
+Findings that shaped the values: on the old maps with nearby start and delivery, at a 300 ms pace the Courier won every match against 2-3 minute timers; Road Block alone is worth about 20 s of delay; a Moving Barrier that costs a life needed a 3-tile minimum distance and 25 energy to stay fair. Re-run the simulator after changing any value in `DifficultyConfig`, `HurdleConfig`, `AbilityConfig` or `CourierMovementConfig`.
 
 ## Official map path
 
 The main app uses backend-generated maps. `MapGenerationService` orchestrates the PHP generators under `backend/map/generation/`, then serializes a readable snapshot through `backend/map/serializer/`. `MapBootstrapService` stores bootstrap maps and match map snapshots in the cache. `MatchMapController` serves the map assigned to a participant (loaded once per match by the client). `MapController` also exposes current metadata and a seeded preview endpoint for development.
 
 Current map generation settings in `backend/config/MapGenerationConfig.php` describe a 96 x 96 tile map, 3 x 3 zones, 32 x 16 pixel isometric tiles, seed-based generation and validation retries. The generator composes zones, roads, parks/lakes, bridges, tunnels, shortcuts, start/delivery points, traffic signals, and hurdle candidates.
+
+Every map follows one of five city plans (`constants/CityPlanValue.php`; the plan is the seed modulo 5): **Grid city** (avenues on a shifted grid), **Central park**, **Lake city** (a lake crossed by wide bridges), **Ring road** and **River city** (a river crossed by three bridges). `CityMapPlanRoadNetworkGenerator` draws the plan's avenues and landmark; `CityMapDrivableGraph` joins any road piece the plan cut off back to the network and then leaves only drivable tiles walkable; `CityMapPlanStartDeliveryPlanner` puts start and delivery near opposite corners, with the delivery the valid road tile farthest from the start by driving distance. The snapshot's `cityPlan` field carries the plan, its label, the downtown tile and that route length. `MapGenerationConfig::FEATURED_MAP_SEEDS` holds one checked seed per plan.
 
 The frontend receives `BackendCityMapPayload`, converts it with `frontend/src/game/v7/backendPayload/BackendCityMapPayloadConverter.ts`, and renders via `game/v7/scene/MatchGameScene.ts` and `cityMap/rendering/`. `BackendMatchStatePayloadConverter.ts` maps server runtime state into the scene's model. The frontend V7 `cityMap/rules/` and `cityMap/generation/` modules are for prototype/debug and hover prediction only; the server decides.
 
