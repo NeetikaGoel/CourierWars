@@ -126,7 +126,7 @@ foreach ($requests as $request) {
     }
     $map = mapExport($seed, $plan);
     $maps[] = $map;
-    printf("exported seed %d (%s): start %s, delivery %s, walking route %d tiles, %d warnings%s", $seed, $plan,
+    printf("exported seed %d (%s): start %s, delivery %s, driving route %d tiles, %d warnings%s", $seed, $plan,
         json_encode($map['start']), json_encode($map['delivery']), $map['routeLength'], $map['warnings'], PHP_EOL);
 }
 

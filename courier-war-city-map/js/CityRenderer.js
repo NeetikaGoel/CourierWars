@@ -1,5 +1,7 @@
 // Draws the city on a canvas: cached ground chunks, then every standing sprite (buildings, trees,
 // props, cars) in back-to-front order, with night lighting, game-feature overlays and a minimap.
+// In play mode the camera follows the courier, unexplored blocks sit under fog (on the map and
+// the minimap) and the delivery point shows as a beacon with an arrow at the screen edge.
 (function (CityMap) {
   "use strict";
 
@@ -74,7 +76,7 @@
       this.context = canvas.getContext("2d");
       this.sprites = sprites;
       this.camera = { x: 0, y: 1536, zoom: 0.25 };
-      this.options = { night: false, traffic: true, features: true, grid: false, route: true, follow: false };
+      this.options = { night: false, traffic: true, features: true, grid: false, follow: false, play: true };
       this.chunks = new Map();
       this.chunkPixels = 0;
       this.hover = null;
@@ -82,11 +84,13 @@
       this.resize();
     }
 
-    mapSet(model, decorator, traffic, courier) {
+    mapSet(model, decorator, traffic, courier, session) {
       this.model = model;
       this.decorator = decorator;
       this.traffic = traffic;
       this.courier = courier;
+      this.session = session;
+      this.fogBuild();
       this.painter = new CityMap.GroundPainter(model, decorator);
       this.chunks.clear();
       this.chunkPixels = 0;
@@ -138,7 +142,103 @@
     }
 
     zoomLimits() {
-      return [this.fitZoom() * 0.7, 3];
+      return this.options.play ? [0.85, 3] : [this.fitZoom() * 0.7, 3];
+    }
+
+    // ---------- fog of war ----------
+
+    fogOn() {
+      return this.options.play && this.session;
+    }
+
+    explored(x, y) {
+      return !this.fogOn() || this.session.explored[Math.floor(y) * this.model.width + Math.floor(x)] === 1;
+    }
+
+    fogBuild() {
+      const model = this.model;
+      this.fogMask = document.createElement("canvas");
+      this.fogMask.width = model.width;
+      this.fogMask.height = model.height;
+      const context = this.fogMask.getContext("2d");
+      context.fillStyle = "#000";
+      context.fillRect(0, 0, model.width, model.height);
+      this.fogDone = 0;
+      this.fogLayer = this.fogLayer || document.createElement("canvas");
+      this.minimapFog = null;
+      this.clouds = { day: this.cloudsBuild(false), night: this.cloudsBuild(true) };
+    }
+
+    cloudsBuild(night) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      context.fillStyle = night ? "#121a33" : "#dfe7ec";
+      context.fillRect(0, 0, 512, 512);
+      const random = CityMap.TrafficSimulation.mulberry(7);
+      for (let index = 0; index < 70; index += 1) {
+        const x = random() * 512;
+        const y = random() * 512;
+        const radius = 30 + random() * 110;
+        const light = random() < 0.6;
+        for (const [ox, oy] of [[0, 0], [512, 0], [-512, 0], [0, 512], [0, -512]]) {
+          const gradient = context.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, radius);
+          const colour = night ? (light ? "40,52,90" : "5,8,20") : light ? "255,255,255" : "150,165,178";
+          gradient.addColorStop(0, `rgba(${colour},${light ? 0.45 : 0.25})`);
+          gradient.addColorStop(1, `rgba(${colour},0)`);
+          context.fillStyle = gradient;
+          context.fillRect(x + ox - radius, y + oy - radius, radius * 2, radius * 2);
+        }
+      }
+      return canvas;
+    }
+
+    // newly explored tiles are cut out of the fog masks (main view and minimap)
+    fogUpdate() {
+      const log = this.session.revealLog;
+      if (this.fogDone === log.length) return;
+      const context = this.fogMask.getContext("2d");
+      const model = this.model;
+      const mini = this.minimapFog ? this.minimapFog.getContext("2d") : null;
+      for (let index = this.fogDone; index < log.length; index += 1) {
+        const x = log[index] % model.width;
+        const y = (log[index] - x) / model.width;
+        context.clearRect(x, y, 1, 1);
+        if (mini) mini.clearRect((x - y + model.height - 1) * MINIMAP_SCALE - 0.5, ((x + y) / 2) * MINIMAP_SCALE - 0.5, 2 * MINIMAP_SCALE + 1, MINIMAP_SCALE + 1);
+      }
+      this.fogDone = log.length;
+    }
+
+    fogDraw(time) {
+      const ratio = this.pixelRatio;
+      const zoom = this.camera.zoom;
+      const layer = this.fogLayer;
+      if (layer.width !== this.canvas.width || layer.height !== this.canvas.height) {
+        layer.width = this.canvas.width;
+        layer.height = this.canvas.height;
+      }
+      const context = layer.getContext("2d");
+      context.globalCompositeOperation = "source-over";
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.clearRect(0, 0, layer.width, layer.height);
+      const originX = (this.viewWidth / 2 - this.camera.x * zoom) * ratio;
+      const originY = (this.viewHeight / 2 - this.camera.y * zoom) * ratio;
+      context.setTransform(zoom * ratio, 0, 0, zoom * ratio, originX, originY);
+      context.transform(HALF_WIDTH, HALF_HEIGHT, -HALF_WIDTH, HALF_HEIGHT, 0, 0);
+      context.imageSmoothingEnabled = true;
+      context.drawImage(this.fogMask, 0, 0);
+      context.globalCompositeOperation = "source-in";
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      const pattern = context.createPattern(this.clouds[this.options.night ? "night" : "day"], "repeat");
+      pattern.setTransform(new DOMMatrix().translate(originX + time * 6 * ratio, originY).scale(zoom * ratio * 1.5));
+      context.fillStyle = pattern;
+      context.fillRect(0, 0, layer.width, layer.height);
+      const main = this.context;
+      main.save();
+      main.setTransform(1, 0, 0, 1, 0, 0);
+      main.drawImage(layer, 0, 0);
+      main.restore();
     }
 
     zoomAt(factor, screenX, screenY) {
@@ -366,9 +466,21 @@
       context.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
       const courierAt = this.courier ? this.courier.placement() : null;
-      if (this.options.follow && courierAt) {
+      const delta = Math.min(0.1, Math.max(0, time - (this.lastTime ?? time)));
+      this.lastTime = time;
+      if (this.options.play && courierAt) {
+        // follow the courier, looking a little ahead of where it rides
+        const vehicle = this.courier.vehicle;
+        const lead = Math.min(1.8, 0.4 + vehicle.speed * 0.35);
+        const [tx, ty] = world(courierAt.x + vehicle.hx * lead, courierAt.y + vehicle.hy * lead);
+        const follow = this.cameraSnap ? 1 : 1 - Math.exp(-delta * 4);
+        this.cameraSnap = false;
+        this.camera.x += (tx - this.camera.x) * follow;
+        this.camera.y += (ty - this.camera.y) * follow;
+      } else if (this.options.follow && courierAt) {
         [this.camera.x, this.camera.y] = world(courierAt.x, courierAt.y);
       }
+      if (this.fogOn()) this.fogUpdate();
 
       context.setTransform(zoom * ratio, 0, 0, zoom * ratio, (this.viewWidth / 2 - this.camera.x * zoom) * ratio, (this.viewHeight / 2 - this.camera.y * zoom) * ratio);
       context.imageSmoothingEnabled = true;
@@ -376,7 +488,7 @@
 
       const cars = this.carsCollect(view, courierAt);
 
-      if (zoom * ratio <= OVERVIEW_ZOOM) {
+      if (zoom * ratio <= OVERVIEW_ZOOM && !this.fogOn()) {
         // zoomed out: one cached picture of the still city, cars drawn on top (too small to hide)
         const overview = this.overviewGet();
         context.drawImage(overview.canvas, overview.left, overview.top, overview.canvas.width / OVERVIEW_SCALE, overview.canvas.height / OVERVIEW_SCALE);
@@ -390,8 +502,9 @@
       } else {
         this.sceneDraw(view, cars, time, 0, courierAt);
         if (night) this.nightLightsDraw(view, cars, time, true);
-        // the courier again, see-through, so it shows when buildings or a tunnel hide it
-        const courierEntry = cars.find((entry) => entry.car.lane === null);
+        if (this.fogOn()) this.beaconDraw(time);
+        // the courier again, see-through, so it shows when buildings hide it
+        const courierEntry = cars.find((entry) => entry.car.kind === "courier");
         if (courierEntry) {
           context.globalAlpha = 0.5;
           this.spriteDraw(this.sprites.get(courierEntry.sprite, night), courierEntry.wx, courierEntry.wy, courierEntry.scale);
@@ -409,15 +522,16 @@
       this.labelsDraw(courierAt, time);
     }
 
-    // the courier's route (dashed) and a pulsing ring under the courier, drawn on the ground
+    // the Reveal Route line (dashed) and a pulsing ring under the courier, drawn on the ground
     courierGroundDraw(courierAt, time) {
       if (!this.courier || !courierAt) return;
       const context = this.context;
       const zoom = this.camera.zoom;
-      if (this.options.route && this.courier.route.length > 1) {
+      const route = this.session && this.session.revealRoute;
+      if (route && route.length > 1) {
         context.beginPath();
-        this.courier.route.forEach((tile, index) => {
-          const [wx, wy] = world(tile.x + 0.5, tile.y + 0.5);
+        route.forEach(([x, y], index) => {
+          const [wx, wy] = world(x, y);
           if (index === 0) context.moveTo(wx, wy);
           else context.lineTo(wx, wy);
         });
@@ -428,7 +542,7 @@
         context.stroke();
         context.setLineDash([12 / zoom, 9 / zoom]);
         context.lineDashOffset = (-time * 30) / zoom;
-        context.strokeStyle = "#f07c2a";
+        context.strokeStyle = "#2e86de";
         context.lineWidth = 4 / zoom;
         context.stroke();
         context.setLineDash([]);
@@ -440,10 +554,44 @@
       context.strokeStyle = `rgba(240, 124, 42, ${1 - pulse})`;
       context.lineWidth = Math.max(2, 3 / zoom);
       context.stroke();
-      context.beginPath();
-      context.ellipse(wx, wy, 13, 6.5, 0, 0, Math.PI * 2);
-      context.fillStyle = "rgba(245, 197, 24, 0.55)";
-      context.fill();
+      if (this.session && this.session.active("shield")) {
+        context.beginPath();
+        context.ellipse(wx, wy - 18, 26, 26, 0, 0, Math.PI * 2);
+        context.strokeStyle = `rgba(80, 170, 255, ${0.6 + Math.sin(time * 8) * 0.25})`;
+        context.lineWidth = 3;
+        context.stroke();
+      }
+    }
+
+    // red-light junctions glow red on the road
+    hurdleGroundDraw(time) {
+      if (!this.session) return;
+      const context = this.context;
+      for (const hurdle of this.session.hurdles) {
+        if (hurdle.type !== "red") continue;
+        for (const index of hurdle.tiles) {
+          const x = index % this.model.width;
+          const y = (index - x) / this.model.width;
+          if (!this.explored(x, y)) continue;
+          this.tileDiamond(x, y, 0.05);
+          context.fillStyle = `rgba(235, 40, 40, ${0.22 + Math.sin(time * 6) * 0.1})`;
+          context.fill();
+        }
+      }
+    }
+
+    // a light column over the delivery point, seen through the fog
+    beaconDraw(time) {
+      const context = this.context;
+      const { delivery } = this.model;
+      const [wx, wy] = world(delivery.x + 0.5, delivery.y + 0.5);
+      const height = 420;
+      const gradient = context.createLinearGradient(0, wy - height, 0, wy);
+      gradient.addColorStop(0, "rgba(231, 76, 60, 0)");
+      gradient.addColorStop(1, `rgba(231, 76, 60, ${0.35 + Math.sin(time * 3) * 0.1})`);
+      context.fillStyle = gradient;
+      context.fillRect(wx - 9, wy - height, 18, height);
+      if (!this.explored(delivery.x, delivery.y)) this.spriteDraw(this.sprites.get("marker-delivery", this.options.night), wx, wy - 2 - Math.sin(time * 2.4) * 3, 1);
     }
 
     // name tags that keep the same size at every zoom: courier, start, delivery
@@ -480,8 +628,48 @@
         context.fillText(text, sx, y - 19.5);
       };
       tag("START", toScreen(this.model.start.x + 0.5, this.model.start.y + 0.5, 58 * zoom), "#1e9e57");
-      tag("DELIVERY", toScreen(this.model.delivery.x + 0.5, this.model.delivery.y + 0.5, 64 * zoom), "#d63031");
-      if (courierAt) tag("COURIER", toScreen(courierAt.x, courierAt.y, 30 * COURIER_SCALE * zoom), "#f07c2a", Math.abs(Math.sin(time * 3)) * 4);
+      const deliveryAt = toScreen(this.model.delivery.x + 0.5, this.model.delivery.y + 0.5, 64 * zoom);
+      tag("DELIVERY", deliveryAt, "#d63031");
+      if (courierAt) tag(this.options.play ? "YOU" : "COURIER", toScreen(courierAt.x, courierAt.y, 30 * COURIER_SCALE * zoom), "#f07c2a", Math.abs(Math.sin(time * 3)) * 4);
+      if (this.options.play && courierAt) this.deliveryArrowDraw(deliveryAt, courierAt);
+    }
+
+    // an arrow at the screen edge pointing to the delivery when it is off screen
+    deliveryArrowDraw([sx, sy], courierAt) {
+      const margin = 46;
+      const top = 80;
+      if (sx > margin && sx < this.viewWidth - margin && sy > top && sy < this.viewHeight - margin) return;
+      const cx = this.viewWidth / 2;
+      const cy = (this.viewHeight + top) / 2;
+      const angle = Math.atan2(sy - cy, sx - cx);
+      const scale = Math.min((this.viewWidth / 2 - margin) / Math.abs(Math.cos(angle) || 1e-6), ((this.viewHeight - top) / 2 - margin) / Math.abs(Math.sin(angle) || 1e-6));
+      const ax = cx + Math.cos(angle) * scale;
+      const ay = cy + Math.sin(angle) * scale;
+      const context = this.context;
+      context.save();
+      context.translate(ax, ay);
+      context.fillStyle = "#d63031";
+      context.strokeStyle = "#ffffff";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, 20, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.rotate(angle);
+      context.beginPath();
+      context.moveTo(28, 0);
+      context.lineTo(18, -8);
+      context.lineTo(18, 8);
+      context.closePath();
+      context.fill();
+      context.rotate(-angle);
+      const metres = Math.round(Math.hypot(this.model.delivery.x + 0.5 - courierAt.x, this.model.delivery.y + 0.5 - courierAt.y) * 10);
+      context.fillStyle = "#ffffff";
+      context.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(metres >= 1000 ? `${(metres / 1000).toFixed(1)}km` : `${metres}m`, 0, 1);
+      context.restore();
     }
 
     // ground, overlays and standing sprites for one view; used for the live frame and the overview
@@ -531,6 +719,8 @@
         context.fillStyle = "rgba(255, 255, 255, 0.28)";
         context.fill();
       }
+      if (!forcedScale) this.hurdleGroundDraw(time);
+      if (!forcedScale && this.fogOn()) this.fogDraw(time);
       if (!forcedScale) this.courierGroundDraw(courierAt, time);
       this.objectsDraw(view, cars, time);
     }
@@ -566,18 +756,29 @@
 
     carsCollect(view, courierAt) {
       const list = [];
+      const lift = (x, y) => (this.model.code(Math.floor(x), Math.floor(y)) === "=" ? CityMap.GroundPainter.BRIDGE_LIFT : 0);
+      const inView = (wx, wy) => wx > view.left - 40 && wx < view.right + 40 && wy > view.top - 40 && wy < view.bottom + 40;
       if (courierAt) {
         const [wx, wy] = world(courierAt.x, courierAt.y);
-        const onBridge = this.model.code(Math.floor(courierAt.x), Math.floor(courierAt.y)) === "=";
-        list.push({ car: { alpha: 1, lane: null }, key: courierAt.x + courierAt.y + 0.01, wx, wy: wy - (onBridge ? CityMap.GroundPainter.BRIDGE_LIFT : 0), sprite: courierAt.sprite, scale: COURIER_SCALE });
+        const stunned = this.session && this.session.stunFor > 0 && Math.floor(performance.now() / 120) % 2 === 0;
+        list.push({ car: { alpha: stunned ? 0.35 : 1, kind: "courier" }, key: courierAt.x + courierAt.y + 0.01, wx, wy: wy - lift(courierAt.x, courierAt.y), sprite: courierAt.sprite, scale: COURIER_SCALE });
       }
       for (const car of this.options.traffic && this.traffic ? this.traffic.cars : []) {
-        if (car.alpha <= 0.01) continue;
+        if (car.alpha <= 0.01 || !this.explored(car.x, car.y)) continue;
         const placement = this.traffic.carPlacement(car);
         const [wx, wy] = world(placement.x, placement.y);
-        if (wx < view.left - 40 || wx > view.right + 40 || wy < view.top - 40 || wy > view.bottom + 40) continue;
-        const onBridge = this.model.code(Math.floor(placement.x), Math.floor(placement.y)) === "=";
-        list.push({ car, key: placement.x + placement.y, wx, wy: wy - (onBridge ? CityMap.GroundPainter.BRIDGE_LIFT : 0), sprite: placement.sprite, scale: 1 });
+        if (!inView(wx, wy)) continue;
+        list.push({ car, key: placement.x + placement.y, wx, wy: wy - lift(placement.x, placement.y), sprite: placement.sprite, scale: 1 });
+      }
+      for (const hurdle of this.session ? this.session.hurdles : []) {
+        if (hurdle.type !== "roadblock") continue;
+        for (const index of hurdle.tiles) {
+          const x = index % this.model.width;
+          const y = (index - x) / this.model.width;
+          if (!this.explored(x, y)) continue;
+          const [wx, wy] = world(x + 0.5, y + 0.5);
+          if (inView(wx, wy)) list.push({ car: { alpha: 1, kind: "hurdle" }, key: x + y + 1, wx, wy, sprite: `roadblock-${hurdle.axis}`, scale: 1 });
+        }
       }
       list.sort((a, b) => a.key - b.key);
       return list;
@@ -600,9 +801,10 @@
       for (const object of this.decorator.objects) {
         while (carIndex < cars.length && cars[carIndex].key <= object.key) carDraw(cars[carIndex++]);
         if (object.right < view.left || object.left > view.right || object.bottom < view.top || object.top > view.bottom) continue;
+        if (!this.explored(object.tileX, object.tileY)) continue;
         let name = object.sprite;
         let wy = object.wy;
-        if (object.kind === "signal") name = `traffic-light-${CityMap.TrafficSimulation.signalState(object.signalId, "x", time)}`;
+        if (object.kind === "signal") name = `traffic-light-${this.traffic.signalLight(object.signalId)}`;
         if (object.kind === "marker") wy -= 2 + Math.sin(time * 2.4) * 3;
         this.spriteDraw(this.sprites.get(name, night), object.wx, wy, object.scale);
       }
@@ -615,19 +817,20 @@
       for (const lamp of fixedLights ? this.decorator.lamps : []) {
         const [wx, wy] = world(lamp.x, lamp.y);
         if (wx < view.left - 40 || wx > view.right + 40 || wy < view.top - 60 || wy > view.bottom + 40) continue;
+        if (!this.explored(lamp.x, lamp.y)) continue;
         this.glowDraw(wx - 4, wy - 27, 22, 22, 0.8);
       }
       for (const entry of cars) {
-        const lane = entry.car.lane;
-        if (!lane) continue;
-        const step = 0.55 * lane.dir;
-        const [ax, ay] = lane.axis === "x" ? [step, 0] : [0, step];
+        if (entry.car.kind !== "car" && entry.car.kind !== "courier") continue;
+        const heading = entry.car.kind === "courier" ? this.courier.vehicle : entry.car;
+        const [ax, ay] = [heading.hx * 0.55, heading.hy * 0.55];
         const offsetX = (ax - ay) * HALF_WIDTH;
         const offsetY = (ax + ay) * HALF_HEIGHT;
         this.glowDraw(entry.wx + offsetX, entry.wy + offsetY, 30, 16, 0.45 * entry.car.alpha);
       }
       for (const signal of fixedLights ? this.decorator.signals : []) {
-        const state = CityMap.TrafficSimulation.signalState(signal.signalId, "x", time);
+        if (!this.explored(signal.tileX, signal.tileY)) continue;
+        const state = this.traffic.signalLight(signal.signalId);
         if (signal.right < view.left || signal.left > view.right || signal.bottom < view.top || signal.top > view.bottom) continue;
         this.glowDraw(signal.wx, signal.wy - 37, 14, 14, state === "green" ? 0.35 : 0.5);
       }
@@ -660,25 +863,107 @@
         target.width = this.minimapImage.width;
         target.height = this.minimapImage.height;
       }
+      const model = this.model;
+      const toMinimap = (wx, wy) => [(wx / HALF_WIDTH + model.height) * MINIMAP_SCALE, (wy / (HALF_HEIGHT * 2)) * MINIMAP_SCALE];
+      const at = (x, y) => toMinimap(...world(x, y));
+      const time = performance.now() / 1000;
       context.clearRect(0, 0, target.width, target.height);
       context.drawImage(this.minimapImage, 0, 0);
+      if (this.fogOn()) {
+        // unexplored blocks stay dark; explored ones were cut out as the courier rode past
+        if (!this.minimapFog) {
+          this.minimapFog = document.createElement("canvas");
+          this.minimapFog.width = target.width;
+          this.minimapFog.height = target.height;
+          const fog = this.minimapFog.getContext("2d");
+          fog.fillStyle = this.options.night ? "rgba(8, 12, 28, 0.92)" : "rgba(40, 48, 62, 0.88)";
+          fog.beginPath();
+          for (const [index, [x, y]] of [[0, 0], [model.width, 0], [model.width, model.height], [0, model.height]].entries()) {
+            const [mx, my] = at(x, y);
+            if (index === 0) fog.moveTo(mx, my);
+            else fog.lineTo(mx, my);
+          }
+          fog.fill();
+          this.fogDone = 0;
+          this.fogMaskClear();
+          this.fogUpdate();
+        }
+        context.drawImage(this.minimapFog, 0, 0);
+        const trail = this.session.trail;
+        if (trail.length > 1) {
+          context.beginPath();
+          trail.forEach(([x, y], index) => {
+            const [mx, my] = at(x, y);
+            if (index === 0) context.moveTo(mx, my);
+            else context.lineTo(mx, my);
+          });
+          context.strokeStyle = "rgba(255, 170, 60, 0.95)";
+          context.lineWidth = 2;
+          context.lineJoin = "round";
+          context.stroke();
+        }
+        for (const hurdle of this.session.hurdles) {
+          const index = hurdle.tiles[0];
+          const x = index % model.width;
+          const y = (index - x) / model.width;
+          if (!this.explored(x, y)) continue;
+          const [mx, my] = at(x + 0.5, y + 0.5);
+          context.fillStyle = hurdle.type === "red" ? "#ff3b30" : "#ffb300";
+          context.fillRect(mx - 3, my - 3, 6, 6);
+        }
+      }
       const view = this.viewRect();
-      const toMinimap = (wx, wy) => [(wx / HALF_WIDTH + this.model.height) * MINIMAP_SCALE, (wy / (HALF_HEIGHT * 2)) * MINIMAP_SCALE];
       const [left, top] = toMinimap(view.left, view.top);
       const [right, bottom] = toMinimap(view.right, view.bottom);
-      context.strokeStyle = this.options.night ? "#ffd56e" : "#d64541";
+      context.strokeStyle = this.options.night ? "#ffd56e" : "#ffffff";
       context.lineWidth = 1.5;
       context.strokeRect(left, top, right - left, bottom - top);
+      const [sx, sy] = at(model.start.x + 0.5, model.start.y + 0.5);
+      context.fillStyle = "#2ecc71";
+      context.beginPath();
+      context.arc(sx, sy, 3.5, 0, Math.PI * 2);
+      context.fill();
+      // the delivery point is always shown, pulsing
+      const [dx, dy] = at(model.delivery.x + 0.5, model.delivery.y + 0.5);
+      const pulse = (time * 1.2) % 1;
+      context.strokeStyle = `rgba(231, 76, 60, ${1 - pulse})`;
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(dx, dy, 4 + pulse * 9, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = "#e74c3c";
+      context.strokeStyle = "#ffffff";
+      context.beginPath();
+      context.arc(dx, dy, 4.5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
       const courierAt = this.courier ? this.courier.placement() : null;
-      const dots = [[this.model.start, "#2ecc71"], [this.model.delivery, "#e74c3c"]];
-      if (courierAt) dots.push([{ x: courierAt.x - 0.5, y: courierAt.y - 0.5 }, "#f07c2a"]);
-      for (const [point, colour] of dots) {
-        const [mx, my] = toMinimap(...world(point.x + 0.5, point.y + 0.5));
-        context.fillStyle = colour;
+      if (courierAt) {
+        const vehicle = this.courier.vehicle;
+        const [cx, cy] = at(courierAt.x, courierAt.y);
+        const angle = Math.atan2((vehicle.hx + vehicle.hy) / 2, vehicle.hx - vehicle.hy);
+        context.save();
+        context.translate(cx, cy);
+        context.rotate(angle);
+        context.fillStyle = "#f07c2a";
+        context.strokeStyle = "#ffffff";
+        context.lineWidth = 1.2;
         context.beginPath();
-        context.arc(mx, my, 3, 0, Math.PI * 2);
+        context.moveTo(7, 0);
+        context.lineTo(-4, -4.5);
+        context.lineTo(-2, 0);
+        context.lineTo(-4, 4.5);
+        context.closePath();
         context.fill();
+        context.stroke();
+        context.restore();
       }
+    }
+
+    fogMaskClear() {
+      const context = this.fogMask.getContext("2d");
+      context.fillStyle = "#000";
+      context.fillRect(0, 0, this.model.width, this.model.height);
     }
 
     minimapToWorld(mx, my) {

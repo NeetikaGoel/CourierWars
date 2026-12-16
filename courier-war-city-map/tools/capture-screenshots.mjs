@@ -19,17 +19,30 @@ const OUTPUT = join(ROOT, "screenshots");
 const PAGE = pathToFileURL(join(ROOT, "index.html")).href;
 const channel = process.env.CW_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : "chrome");
 
+// play shots run the autopilot for `wait` seconds; `stage` runs in the page first (hurdles ahead)
+const STAGE_HURDLES = `(() => {
+  const v = window.cityViewer, vehicle = v.courier.vehicle, lane = vehicle.lane, model = v.model;
+  const along = Math.floor(vehicle.s + lane.dir * 4);
+  const tile = lane.axis === "x" ? model.index(along, lane.line) : model.index(lane.line, along);
+  v.session.hurdleAdd({ type: "roadblock", tiles: [tile], axis: lane.axis === "x" ? "y" : "x", duration: 30 });
+  const signal = [...v.traffic.signalTiles.entries()].sort((a, b) => {
+    const distance = ([, tiles]) => Math.min(...[...tiles].map((index) => Math.hypot(index % model.width - vehicle.x, Math.floor(index / model.width) - vehicle.y)));
+    return distance(a) - distance(b);
+  })[0];
+  v.session.hurdleAdd({ type: "red", signalId: signal[0], tiles: [...signal[1]], duration: 30 });
+})()`;
+
 const SHOTS = [
-  { file: "01-grid-city.jpg", query: "seed=20260531" },
-  { file: "02-central-park.jpg", query: "seed=20261216" },
-  { file: "03-lake-city.jpg", query: "seed=880001" },
-  { file: "04-ring-road.jpg", query: "seed=31415" },
-  { file: "05-river-city.jpg", query: "seed=77777" },
-  { file: "06-courier-close-up.jpg", query: "seed=77777&follow=1&zoom=2&ui=0" },
-  { file: "07-central-park-downtown.jpg", query: "seed=20261216&tile=downtown&zoom=0.95&ui=0" },
-  { file: "08-lake-city-downtown.jpg", query: "seed=880001&tile=downtown&zoom=0.95&ui=0" },
-  { file: "09-ring-road-night.jpg", query: "seed=31415&night=1" },
-  { file: "11-start-street-level.jpg", query: "seed=20260531&tile=start&zoom=1.6&ui=0" },
+  { file: "01-play-grid-city.jpg", query: "seed=20260531&auto=1&saboteur=0", wait: 12 },
+  { file: "02-play-central-park-night.jpg", query: "seed=20261216&auto=1&night=1&saboteur=0", wait: 14 },
+  { file: "03-play-reveal-route.jpg", query: "seed=77777&auto=1&saboteur=0", wait: 9, keys: ["e"] },
+  { file: "04-play-hurdles.jpg", query: "seed=31415&saboteur=0", wait: 4.5, stage: STAGE_HURDLES },
+  { file: "05-viewer-ring-road.jpg", query: "mode=view&seed=31415" },
+  { file: "06-viewer-lake-city.jpg", query: "mode=view&seed=880001" },
+  { file: "07-viewer-central-park.jpg", query: "mode=view&seed=20261216" },
+  { file: "08-viewer-river-city.jpg", query: "mode=view&seed=77777" },
+  { file: "09-viewer-grid-city.jpg", query: "mode=view&seed=20260531" },
+  { file: "11-viewer-lake-downtown.jpg", query: "mode=view&seed=880001&tile=downtown&zoom=0.95&ui=0" },
 ];
 
 mkdirSync(OUTPUT, { recursive: true });
@@ -44,6 +57,12 @@ try {
   for (const shot of SHOTS) {
     await page.goto(`${PAGE}${shot.query ? "?" + shot.query : ""}`);
     await page.waitForFunction(() => window.cityViewer && window.cityViewer.framesDrawn > 20, null, { timeout: 30000 });
+    if (shot.stage) await page.evaluate(shot.stage);
+    if (shot.wait) {
+      await page.waitForFunction(() => window.cityViewer.session.state !== "countdown", null, { timeout: 10000 });
+      await page.waitForTimeout(shot.wait * 1000 - (shot.keys ? 1500 : 0));
+      for (const key of shot.keys ?? []) await page.keyboard.press(key);
+    }
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(OUTPUT, shot.file), type: "jpeg", quality: 85 });
     const frames = await page.evaluate(() => window.cityViewer.framesDrawn);

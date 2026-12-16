@@ -1,36 +1,29 @@
-# Courier War city map (preview)
+# Courier War city run (preview)
 
-A standalone isometric city with hand-made SVG assets. It has five city plans with different
-centres, and a courier on a scooter who rides from the start to the delivery point on the far side
-of the map. The city has:
+A playable courier run through an isometric city drawn with hand-made SVG assets. You ride a
+delivery scooter with the arrow keys from the start to a delivery point on the far side of the
+map, in real traffic, while a saboteur bot turns lights red and closes roads ahead of you. The
+rules follow the main game: lives, the Q / W / E abilities, red lights and road blocks.
 
-- glass towers downtown;
-- offices, shops and apartments in midtown;
-- houses with gardens and pools in the residential areas;
-- warehouses, factories and container yards in the industrial corner;
-- parks, lakes, a river, bridges, tunnels and shortcut alleys;
-- traffic lights, street lamps and moving traffic;
-- a night mode.
+This folder is a preview only. The game does not use it yet. If you approve it, the plan for
+moving it into the game is in [Merging into the game](#merging-into-the-game).
 
-This folder is a preview only. The game does not use it yet. If the look is approved, it can be
-merged into the game (see [Merging into the game](#merging-into-the-game)).
-
-![Central park plan, whole city](screenshots/02-central-park.jpg)
+![Riding through Grid city on autopilot](screenshots/01-play-grid-city.jpg)
 
 | | |
 | --- | --- |
-| ![Grid city](screenshots/01-grid-city.jpg) | ![Lake city](screenshots/03-lake-city.jpg) |
-| ![Ring road](screenshots/04-ring-road.jpg) | ![River city](screenshots/05-river-city.jpg) |
-| ![The courier on its route](screenshots/06-courier-close-up.jpg) | ![Street level at the courier start](screenshots/11-start-street-level.jpg) |
-| ![Downtown around the central park](screenshots/07-central-park-downtown.jpg) | ![Lake city downtown](screenshots/08-lake-city-downtown.jpg) |
+| ![Night run in Central park](screenshots/02-play-central-park-night.jpg) | ![Reveal Route showing the way around hurdles](screenshots/03-play-reveal-route.jpg) |
+| ![A road block and the minimap](screenshots/04-play-hurdles.jpg) | ![Ring road in the map viewer](screenshots/05-viewer-ring-road.jpg) |
+| ![Lake city in the map viewer](screenshots/06-viewer-lake-city.jpg) | ![River city in the map viewer](screenshots/08-viewer-river-city.jpg) |
 
-More: [ring road at night](screenshots/09-ring-road-night.jpg), [every asset](screenshots/10-asset-gallery.jpg).
+More: [Central park](screenshots/07-viewer-central-park.jpg), [Grid city](screenshots/09-viewer-grid-city.jpg),
+[Lake city downtown](screenshots/11-viewer-lake-downtown.jpg), [every asset](screenshots/10-asset-gallery.jpg).
 
 ## Open it
 
 Nothing to install, and no server is needed.
 
-- **Double-click `index.html`** to open the map in your browser. `assets.html` shows every sprite.
+- **Double-click `index.html`** to open it in your browser. `assets.html` shows every sprite.
 - If your browser blocks local files, serve the folder instead:
 
   ```bash
@@ -39,129 +32,145 @@ Nothing to install, and no server is needed.
 
   then open <http://127.0.0.1:5190/>.
 
+## Playing
+
+After a 3-2-1 countdown, the timer starts at about 2:10 (it depends on the map). Reach the red
+delivery pin before the timer runs out, without losing all three lives.
+
+| Key | Action |
+| --- | --- |
+| ↑ | Accelerate (release to coast) |
+| ↓ | Brake; hold when stopped to turn around |
+| ← / → | Move into the next lane on that side when the road has one. Otherwise turn on the indicator to turn at the next junction; press again to cancel |
+| Q / W / E | Speed Boost (5 s) · Shield (6 s, takes one hit or breaks one road block) · Reveal Route (6 s) |
+| P | Autopilot on or off |
+| R · Enter · N | Restart · next map (after a run) · day or night |
+
+The toolbar has the map list, Restart, Autopilot, the **Saboteur bot** switch, Night, Traffic and
+**Map viewer**.
+
+### City rules
+
+- **Roads only.** The courier drives on roads and bridges, in the traffic lanes, and never
+  through buildings, parks, water, tunnels or alleys.
+- **Keep to the right.** On every road one side runs one way and the other side the other way.
+  Cars and the courier stay in their lane, and turns end in the proper lane.
+- **No driving through cars.** You wait behind the car in front. On roads with two lanes each
+  way you can change lanes to pass it. Cars brake for you and give way at junctions.
+- **Red lights.** As in the game, lights are green until the saboteur turns a junction red.
+  Running a red light costs a life and stuns you for 1.5 s, unless the Shield is on. The
+  autopilot always waits for green.
+- **Road blocks.** A road block closes the whole width of a road. The courier stops in front of
+  it and turns around to find another way. The Shield breaks through one.
+- **Traffic turns.** Cars, taxis, buses and vans go straight or turn at junctions and make
+  U-turns at dead ends and the map edge, so none of them vanish.
+
+### Finding the way
+
+- **Fog of war.** Only the blocks around the courier are visible, and they stay revealed as you
+  ride. This applies to the main view and the minimap. The camera follows the courier, looking
+  ahead of it, and cannot zoom out to the whole city.
+- **The delivery** is always shown as a light beacon, a pulsing pin on the minimap and a red
+  arrow at the screen edge with the straight-line distance. The minimap also draws your trail and
+  the hurdles you have seen.
+- **Reveal Route (E)** draws the shortest way around the current hurdles for 6 seconds.
+
 ### The five maps
 
-Each map uses a different plan, so the middle of the city looks different. Start and delivery sit
-in opposite corners, at different tiles on every map.
+Each map uses a different city plan, so the middle of the city looks different. Start and
+delivery sit in opposite corners, at different tiles on every map. The **Drive** column gives
+the shortest driving route in tiles.
 
-| Map (seed) | Middle of the city | Start → delivery | Courier route |
+| Map (seed) | Middle of the city | Start → delivery | Drive |
 | --- | --- | --- | --- |
-| Grid city (20260531) | Avenues on a shifted grid, downtown in the centre | left → right | 174 tiles |
-| Central park (20261216) | A large park ringed by a road and towers | top → bottom | 171 tiles |
-| Lake city (880001) | A lake north of the centre with two wide bridges | right → left | 169 tiles |
-| Ring road (31415) | A ring of avenues around downtown, with spokes | bottom → top | 175 tiles |
-| River city (77777) | A river across the whole map, crossed by three bridges | top → bottom | 178 tiles |
+| Grid city (20260531) | Avenues on a shifted grid | left → top-right | 182 |
+| Central park (20261216) | A large park ringed by a road and towers | top → bottom | 171 |
+| Lake city (880001) | A lake with two wide bridges | right → left | 169 |
+| Ring road (31415) | A ring of avenues around downtown, with spokes | bottom → top | 175 |
+| River city (77777) | A river across the map, crossed by three bridges | top → bottom | 178 |
 
-Directions are screen corners: "top" is map tile 0, 0 and "bottom" is 95, 95. A diamond-shaped
-map has only four corners, so the five maps share them: Central park and River city both run top to
-bottom. Their tiles differ, and the river route must cross a bridge. The **Courier route** column gives
-the walking distance in tiles. A straight corner-to-corner line on this 96 × 96 map would be about
-170 tiles, so these routes cross almost the whole city.
+### Map viewer
 
-### The courier
+**Map viewer** (or `?mode=view`) shows the whole city with no fog and a free camera:
 
-The courier is an orange cargo scooter with a red helmet. It is drawn at 1.6× scale with a
-**COURIER** tag above it. Wherever a building hides it, a see-through copy shows through. It rides
-the shortest walking route from **START** (green flag) to **DELIVERY** (red pin), waits there
-2.5 seconds, then starts again. An orange dashed line shows the route ahead of it. The courier and
-its route are a preview of how the game could look; in a match, the backend still decides moves
-and timing.
+- drag to move and scroll to zoom;
+- hover a tile for its details;
+- buttons for the whole city, start and delivery;
+- game routes (tunnels and shortcuts) and a tile grid.
 
-### Controls
+### URL options
 
-| Action | How |
+**Play mode:**
+
+| Option | Effect |
 | --- | --- |
-| Move | Drag, or arrow keys / WASD |
-| Zoom | Mouse wheel, `+` / `−` buttons or keys |
-| Whole city | **Whole city** button or `F` |
-| Follow the courier | **Follow courier** button or `C` (dragging stops following) |
-| Courier route line | **Courier route** checkbox |
-| Day / night | **Night** button or `N` |
-| Jump to start / delivery | **Start** / **Delivery** buttons (or Shift+S / Shift+D) |
-| Tile details | Hover a tile: kind, district, building, signals, entrances |
-| Other maps | **Map** list (the five plans above) |
-| Show game routes | **Game routes**: tunnels (orange dashes) and shortcuts (blue dots) |
-| Tile grid | **Grid** |
+| `?seed=880001` | Open this map |
+| `&auto=1` | Start on autopilot |
+| `&saboteur=0` | Switch off the saboteur bot |
+| `&night=1` | Start at night |
+| `&traffic=0` | No cars |
+| `&ui=0` | Hide the panels |
 
-URL options, useful for links and screenshots:
+**Map viewer only:**
 
-- `?seed=880001` opens that map;
-- `&night=1` starts in night mode;
-- `&tile=48,48&zoom=1.2` centres on a tile at a zoom level (`tile=downtown`, `tile=start` and `tile=delivery` also work);
-- `&follow=1` follows the courier;
-- `&route=0`, `&traffic=0`, `&routes=0` hide the courier route, the cars and the game routes;
-- `&grid=1` shows the tile grid;
-- `&ui=0` hides the panels.
+| Option | Effect |
+| --- | --- |
+| `&tile=48,48` | Centre on a tile; also `downtown`, `start` or `delivery` |
+| `&zoom=1.2` | Zoom level |
+| `&routes=0` | Hide tunnels and shortcuts |
+| `&grid=1` | Show the tile grid |
+| `&follow=1` | Follow the courier |
 
 ## Where the maps come from
 
 The layouts come from `tools/PreviewCityMapBuilder.php`, a preview generator built on the game's
-backend generator. It reuses the backend classes unchanged:
-
-- zones, district roads and local roads;
-- parks, lakes and bridges;
-- tunnels, shortcuts, intersections and traffic signals;
-- hurdle candidates;
-- `CityMapValidator`, which every map must pass, exactly as in the game.
+backend generator. It reuses the backend classes unchanged (zones, roads, parks, lakes, bridges,
+tunnels, shortcuts, junctions, signals, hurdle candidates) and checks every map with
+`CityMapValidator`, as the game does.
 
 It changes three steps:
 
-1. **Avenues follow a plan.** The game's generator always places avenues on the same 3 × 3 grid,
-   so its maps look alike in the middle. The preview picks one of five plans: grid, central park,
-   lake, ring road or river.
-2. **Connectivity.** Any road piece a plan cuts off is joined back to the main network with a short
-   local road. If it cannot be joined, it becomes buildings.
-3. **Start and delivery.** Each plan names two opposite corners. The delivery is the valid road
-   tile near its corner with the longest walking distance from the start. The start is then
-   chosen the same way from the delivery.
+1. **Avenues follow a plan:** grid, central park, lake, ring road or river. The game's own
+   generator always uses the same 3 × 3 grid, so its maps look alike in the middle.
+2. **Every road can be reached by driving.** Any road piece the plan cuts off is joined back with
+   a short local road, never through a tunnel or an alley.
+3. **Start and delivery** are in opposite corners. The delivery is the valid road tile with the
+   longest driving distance from the start, on a straight stretch of road.
 
-**The game itself is unchanged.** It still uses `CityMapGenerationBuilder`; this work does not touch
-anything in `courier-war-game/`. To use these plans in real matches, move these three steps into
-the backend generator (see [Merging into the game](#merging-into-the-game)).
+The game itself is unchanged: it still uses `CityMapGenerationBuilder`, and nothing in
+`courier-war-game/` is touched.
 
 ### What is real and what is decoration
 
-The viewer never moves or adds a walkable tile. Every road, park, lake, bridge, tunnel, shortcut,
-signal, start and delivery tile is exactly what the generator exported. The **look is
-decoration**, chosen deterministically from the seed:
+Every road, park, lake, bridge, tunnel, shortcut, signal, start and delivery tile is exactly what
+the generator exported. The look is decoration chosen from the seed:
 
-| Map tile | Drawn as |
-| --- | --- |
-| Building (blocked) | A building chosen by district and by whether it faces a street. Some inner lots become plazas, parking lots, gardens or pools; they are still blocked tiles |
-| Avenue / district / local road | Asphalt with lane markings, double yellow centre lines, crosswalks at junctions and sidewalks with street trees and lamps |
-| Park (blocked) | Grass with hedges, paths through the middle, a fountain, benches and trees |
-| Water / bridge | Lake or river with shores; one continuous raised deck with railings on the outer sides |
-| Tunnel | Covered strip with vents, and portals where it enters a block; a road on top where it crosses one |
-| Shortcut | Cobbled alley with a sign at the entrance |
-| Traffic signal | A traffic light that cycles red / yellow / green |
-| Start / delivery | Depot flag / delivery pin |
+- buildings by district;
+- lane markings and crosswalks;
+- trees, lamps, benches and fountains;
+- night lighting.
 
-The **districts** follow the plan's downtown:
-
-- **Downtown:** towers around the plan's centre (the park, the lake shore, the ring and so on).
-- **Midtown:** a band of offices and shops around downtown.
-- **Industrial:** the corner farthest from downtown.
-- **Residential:** the other corners.
-
-The cars are ambient scenery. They follow lanes and stop at red lights, but they are not part of
-the game's rules.
+The districts follow each plan's downtown: towers in the centre, a midtown band around it, an
+industrial corner and residential corners.
 
 ## Folder layout
 
 ```text
 courier-war-city-map/
-├── index.html            the map viewer
+├── index.html            the game page (play mode and map viewer)
 ├── assets.html           gallery of every sprite (day and night)
 ├── css/viewer.css
 ├── js/
-│   ├── CityMapModel.js       reads a map: tile kinds, districts, road directions, bridges, the courier route
+│   ├── CityMapModel.js       reads a map: tile kinds, districts, road directions and bands
 │   ├── CityDecorator.js      picks the building, tree or prop for every tile
-│   ├── GroundPainter.js      paints the flat ground: roads, markings, sidewalks, lawns, water, bridges
-│   ├── TrafficSimulation.js  lanes, cars, traffic light phases
-│   ├── CourierRunner.js      moves the courier along its route
-│   ├── CityRenderer.js       camera, cached ground chunks, depth-sorted sprites, courier, labels, night, minimap
-│   └── main.js               toolbar, mouse and keyboard, URL options
-├── assets/               160 SVG files (80 sprites × day/night) and asset-manifest.js, all generated
+│   ├── GroundPainter.js      paints roads, markings, sidewalks, lawns, water and bridges
+│   ├── TrafficSimulation.js  lanes, turns, U-turns, giving way, red lights, road blocks, lane routes
+│   ├── GameSession.js        timer, lives, abilities, hurdles, fog of war, trail
+│   ├── CourierDriver.js      the courier's controls and autopilot
+│   ├── SaboteurBot.js        places red lights and road blocks on your predicted route
+│   ├── CityRenderer.js       camera, ground chunks, depth-sorted sprites, fog, beacon, night, minimap
+│   └── main.js               toolbar, HUD, keyboard and mouse, URL options
+├── assets/               164 SVG files (82 sprites × day/night) and asset-manifest.js, all generated
 ├── maps/city-maps.js     the five exported maps
 ├── screenshots/          the pictures above
 └── tools/
@@ -177,26 +186,20 @@ The scripts are plain browser scripts (no build step, no framework), so the page
 
 ```bash
 # from the repository root
-node courier-war-city-map/tools/build-assets.mjs                       # redraw the assets after editing the script
+node courier-war-city-map/tools/build-assets.mjs                       # redraw the assets
 php  courier-war-city-map/tools/export-maps.php                        # re-export the five default maps
 php  courier-war-city-map/tools/export-maps.php 12345 777:ring 9:river # or your own seeds (seed or seed:plan)
 node courier-war-city-map/tools/capture-screenshots.mjs                # refresh screenshots/ and check for page errors
 ```
 
-The plans are `grid`, `central-park`, `lake`, `ring` and `river`. A bare seed picks one from the
-seed. The exporter prints each map's start, delivery and route length, and any validator warnings.
-
-- **Assets:** every sprite is a function in `tools/build-assets.mjs`. It draws on one 64 × 32 px
-  isometric tile with `(u, v, z)` coordinates: u runs along map x, v along map y, and z is the
-  height in pixels. Add an `assetDefine(...)` call and run the script; the sprite then appears in
-  the manifest and the gallery. The courier is `courier-px/nx/py/ny`, one sprite per direction.
-- **Plans, landmarks and start/delivery corners:** `PreviewRoadNetworkGenerator` and `TARGETS` in
-  `tools/PreviewCityMapBuilder.php`.
-- **Which building goes where:** the weighted tables at the top of `js/CityDecorator.js`.
-- **Ground colours and markings:** `COLOURS` in `js/GroundPainter.js`.
-- **Traffic:** speeds, vehicle mix and the light cycle at the top of `js/TrafficSimulation.js`.
-- **Courier speed and pause:** the top of `js/CourierRunner.js`. Its size is `COURIER_SCALE` in
-  `js/CityRenderer.js`.
+- **Rules and timings:** lives, stun and abilities at the top of `js/GameSession.js`. The timer
+  is `timeLimitFor` in `js/main.js`.
+- **Driving:** courier speeds by road class, braking and turn speed at the top of
+  `js/CourierDriver.js`. Car speeds and density are at the top of `js/TrafficSimulation.js`.
+- **Saboteur bot:** hurdle durations, cooldowns, the active limit and the safe distance at the
+  top of `js/SaboteurBot.js`.
+- **Assets:** every sprite is a function in `tools/build-assets.mjs` that draws on a 64 × 32 px
+  isometric tile. The courier is `courier-px/nx/py/ny`, the road block is `roadblock-x/y`.
 - **Screenshots:** the screenshot script borrows `playwright-core` from
   `courier-war-game/frontend/node_modules` (run `npm install` there once). It uses the installed
   Edge or Chrome; set `CW_BROWSER_CHANNEL=chrome` to choose Chrome.
@@ -205,51 +208,71 @@ seed. The exporter prints each map's start, delivery and route length, and any v
 
 Not done yet. This is the plan if the preview is approved.
 
-1. **Generator.** Move the three preview steps (avenue plans, connectivity pass, opposite-corner
-   start and delivery) from `PreviewCityMapBuilder.php` into the backend's
-   `CityMapGenerationBuilder`. Run the backend tests and replay a few seeds through
-   `CityMapValidator`. This changes every new match map, so it needs its own review.
-2. **Tile size.** The game renders 32 × 16 tiles; these sprites are drawn for 64 × 32. Either
-   draw the map at 64 × 32 in the match scene, or load the sprites at half scale.
-3. **Textures.** Load the SVGs (or PNGs rendered from them) as Phaser textures from the manifest,
-   keeping each sprite's anchor (`anchorX`, `anchorY` = the tile centre).
-4. **Decoration.** Port `CityDecorator` and the ground rules to TypeScript next to the V7
-   renderer, keeping the backend map payload as the only source of the layout.
-5. **Courier and draw order.** Use the courier sprites for the Courier player's piece. Sort
-   sprites by `x + y` as `CityRenderer.objectsDraw` does, and keep the see-through redraw so the
-   courier stays visible behind tall buildings.
-6. **Blocked lots.** Blocked tiles that look open here (parking lots, plazas, gardens) need a clear
-   "blocked" look in the game, or should become buildings.
+1. **Generator.** Move the three preview steps (avenue plans, road connectivity, opposite-corner
+   start and delivery) into the backend's `CityMapGenerationBuilder`, then run the backend tests
+   and `CityMapValidator` on a range of seeds.
+2. **Movement.** The game moves the courier one tile per step on the server. Lane driving needs
+   the server to accept lane positions and turns, so the rules engine can check:
+   - lane discipline;
+   - red-light crossings at junction stop lines;
+   - road blocks across the full width.
+
+   `TrafficSimulation` lanes and exits are the model to port. Traffic itself can stay on the
+   client as scenery, or be seeded identically on both clients.
+3. **Hurdles and rules.** Red lights (inactive until the saboteur activates them) and road blocks
+   already match the game's hurdles. Lives, stun and the Q / W / E abilities match the game's
+   values, and the game's config endpoint should supply them.
+4. **Rendering.** Load the SVG sprites as Phaser textures from the manifest (64 × 32 tiles, or at
+   half scale), port the decorator and ground painter to TypeScript, and sort sprites by `x + y`.
+   The fog, beacon, edge arrow and minimap become the Courier HUD.
 
 ## Checks
 
 Last run: 2026-12-16 on Windows, Edge headless, 1600 × 900.
 
-### Maps and assets
+### Maps
 
-- `export-maps.php` exported all five maps. Each passed `CityMapValidator` with 0 warnings, with
-  the routes in the table above.
-- Re-running the exporter and `build-assets.mjs` gave byte-identical files.
+`export-maps.php` exported all five maps. Each passed `CityMapValidator` with 0 warnings, and
+every road tile can be reached by driving from the start.
 
-### Screenshots and controls
+### Simulations in Node
 
-- `capture-screenshots.mjs` saved all eleven pictures with no page errors.
-- A scripted test passed for:
-  - the hover tooltip, wheel zoom and drag;
-  - the Night button and the `N` key;
-  - the Delivery button, the map switch and a minimap click;
-  - the courier moving;
-  - the Follow courier button, the `C` key, and dragging to stop following;
-  - the Courier route checkbox;
-  - all five maps loading with their start and delivery.
+All five maps, the real scripts, 30 steps a second.
 
-### Speed (headless, so a rough guide)
+| Test | Result |
+| --- | --- |
+| Autopilot, no saboteur | Delivered on every map in 53–90 s |
+| Autopilot against the saboteur bot | Delivered on every map in 89–146 s. River city is slower than its timer, so the autopilot can lose there; a player who runs a red light can be quicker |
+| Traffic | About 95% of the 330 cars moving at any moment, none stuck for more than 20 s |
+
+### Rule tests (Node)
+
+All passed:
+
+- running a red light costs a life;
+- with the Shield on, a red light costs nothing;
+- a road block stops the courier short of it, and the courier turns around;
+- a random 90 s manual drive stayed on the road in all 2,700 samples.
+
+### Browser
+
+A headless browser play test (Edge) passed for:
+
+- countdown and timer;
+- accelerating;
+- the indicator turning right at the next junction;
+- the Boost and Reveal abilities;
+- autopilot progress;
+- switching to the map viewer and night mode.
+
+There were no page errors. `capture-screenshots.mjs` saved all eleven pictures, also with no
+page errors.
+
+### Speed (headless)
 
 | View | Frames per second |
 | --- | --- |
-| Whole city | about 140 |
-| Following the courier at zoom 2 | about 110–130 |
-| Dense downtown at zoom 1 | about 60 |
-| Dense downtown at zoom 0.6 | about 31–33 (the slowest view) |
+| Play mode | 65–130 |
+| Map viewer | 58–144 |
 
-Real GPU browsers have not been measured.
+Real GPU browsers and real players have not been tested yet.

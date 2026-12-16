@@ -862,6 +862,28 @@ window.CityAssetManifest = {
       "nightFile": "courier/courier-ny-night.svg"
     },
     {
+      "name": "roadblock-x",
+      "category": "hurdles",
+      "label": "Road block (barrier along x)",
+      "file": "hurdles/roadblock-x.svg",
+      "width": 76,
+      "height": 66,
+      "anchorX": 38,
+      "anchorY": 44,
+      "nightFile": "hurdles/roadblock-x-night.svg"
+    },
+    {
+      "name": "roadblock-y",
+      "category": "hurdles",
+      "label": "Road block (barrier along y)",
+      "file": "hurdles/roadblock-y.svg",
+      "width": 76,
+      "height": 66,
+      "anchorX": 38,
+      "anchorY": 44,
+      "nightFile": "hurdles/roadblock-y-night.svg"
+    },
+    {
       "name": "marker-start",
       "category": "markers",
       "label": "Courier start (depot flag)",

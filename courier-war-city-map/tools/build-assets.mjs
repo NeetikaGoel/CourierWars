@@ -755,6 +755,40 @@ for (const direction of Object.keys(DIRECTIONS)) {
   assetDefine(`courier-${direction}`, "courier", `Courier on a scooter (${direction})`, { height: 32, pad: 8 }, (s) => courierDraw(s, direction));
 }
 
+// --- hurdles the saboteur places ---
+
+// a striped barrier standing across the road, with warning lamps and traffic cones;
+// axis = the direction the barrier runs (it blocks traffic moving along the other axis)
+function roadBlockDraw(s, axis) {
+  const at = (a, b) => (axis === "x" ? [a, b] : [b, a]);
+  const plane = (a0, a1, z0, z1, fill) => s.polygon([[...at(a0, 0.5), z0], [...at(a1, 0.5), z0], [...at(a1, 0.5), z1], [...at(a0, 0.5), z1]], fill, { stroke: s.color("#7a1d14"), strokeWidth: 0.3 });
+  s.groundShadow(...(axis === "x" ? [0.04, 0.42, 0.96, 0.58] : [0.42, 0.04, 0.58, 0.96]), 0.04);
+  for (const a of [0.1, 0.9]) {
+    s.line([...at(a, 0.4), 0], [...at(a, 0.5), 11], s.color("#5b6168"), 1.3);
+    s.line([...at(a, 0.6), 0], [...at(a, 0.5), 11], s.color("#5b6168"), 1.3);
+  }
+  const stripes = 7;
+  for (let index = 0; index < stripes; index += 1) {
+    const a0 = 0.04 + (index * 0.92) / stripes;
+    const a1 = 0.04 + ((index + 1) * 0.92) / stripes;
+    plane(a0, a1, 7, 12, s.color(index % 2 === 0 ? "#e8392c" : "#f7f7f7"));
+  }
+  plane(0.04, 0.96, 2.5, 4.5, s.color("#e8392c"));
+  for (const a of [0.12, 0.88]) {
+    s.ball(...at(a, 0.5), 14.5, 2, s.night ? "#ffd23f" : "#ffb300", { stroke: "#7a5200", strokeWidth: 0.5 });
+    if (s.night) s.ball(...at(a, 0.5), 14.5, 4.5, "#ffd23f", { opacity: 0.35 });
+  }
+  for (const [a, b] of [[0.3, 0.2], [0.7, 0.82]]) {
+    const [x, y] = s.point(...at(a, b), 0);
+    s.ellipse(x, y, 4, 2, s.color("#2b2f36"));
+    s.screenPolygon([[x - 3, y], [x + 3, y], [x, y - 9]], s.color("#ff7a1a"), { stroke: s.color("#a8480a"), strokeWidth: 0.4 });
+    s.screenPolygon([[x - 1.9, y - 3.5], [x + 1.9, y - 3.5], [x + 1.3, y - 5.4], [x - 1.3, y - 5.4]], s.color("#ffffff"));
+  }
+}
+
+assetDefine("roadblock-x", "hurdles", "Road block (barrier along x)", { height: 22 }, (s) => roadBlockDraw(s, "x"));
+assetDefine("roadblock-y", "hurdles", "Road block (barrier along y)", { height: 22 }, (s) => roadBlockDraw(s, "y"));
+
 // --- game markers ---
 
 assetDefine("marker-start", "markers", "Courier start (depot flag)", { height: 60 }, (s) => {

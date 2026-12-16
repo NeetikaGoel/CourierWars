@@ -10,28 +10,31 @@
   <canvas id="cityCanvas" aria-label="Isometric city map"></canvas>
 
   <header class="panel toolbar" id="toolbar">
-    <h1>Courier War <span>city map preview</span></h1>
+    <h1>Courier War <span>city run</span></h1>
     <label class="toggle">Map
       <select id="mapSelect" title="Five city plans, each built with the game's own generator classes"></select>
     </label>
+    <button type="button" id="restartButton" class="play-only" title="Start this run again (R)">Restart</button>
+    <button type="button" id="autoButton" class="play-only" title="Let the courier drive itself (P)">Autopilot</button>
+    <label class="toggle play-only" title="A bot plays the saboteur: red lights and road blocks on your route"><input type="checkbox" id="saboteurToggle" checked> Saboteur bot</label>
     <button type="button" id="nightButton" title="Day or night (N)">Night</button>
     <label class="toggle"><input type="checkbox" id="trafficToggle" checked> Traffic</label>
-    <label class="toggle"><input type="checkbox" id="featuresToggle" checked> Game routes</label>
-    <label class="toggle"><input type="checkbox" id="routeToggle" checked> Courier route</label>
-    <label class="toggle"><input type="checkbox" id="gridToggle"> Grid</label>
-    <button type="button" id="followButton" title="Camera follows the courier (C)">Follow courier</button>
+    <label class="toggle view-only"><input type="checkbox" id="featuresToggle" checked> Game routes</label>
+    <label class="toggle view-only"><input type="checkbox" id="gridToggle"> Grid</label>
+    <button type="button" id="followButton" class="view-only" title="Camera follows the courier (C)">Follow courier</button>
     <span class="spacer"></span>
     <button type="button" id="zoomOutButton" title="Zoom out (-)">−</button>
     <button type="button" id="zoomInButton" title="Zoom in (+)">+</button>
-    <button type="button" id="fitButton" title="Show the whole city (F)">Whole city</button>
-    <button type="button" id="startButton" title="Go to the courier start (S)">Start</button>
-    <button type="button" id="deliveryButton" title="Go to the delivery point (D)">Delivery</button>
+    <button type="button" id="fitButton" class="view-only" title="Show the whole city (F)">Whole city</button>
+    <button type="button" id="startButton" class="view-only" title="Go to the courier start (Shift+S)">Start</button>
+    <button type="button" id="deliveryButton" class="view-only" title="Go to the delivery point (Shift+D)">Delivery</button>
+    <button type="button" id="modeButton" title="Switch between the courier run and the whole-city viewer">Map viewer</button>
     <a href="assets.html" target="_blank" rel="noopener">Assets</a>
   </header>
 
-  <aside class="panel stats" id="stats"></aside>
+  <aside class="panel stats view-only" id="stats"></aside>
 
-  <aside class="panel legend" id="legend">
+  <aside class="panel legend view-only" id="legend">
     <h2>Legend</h2>
     <ul>
       <li><span class="swatch" style="background:#7f8da0"></span>Downtown</li>
@@ -45,8 +48,47 @@
       <li><span class="swatch" style="background:rgba(20,170,210,0.8)"></span>Shortcut</li>
       <li><span class="swatch" style="background:#2ecc71"></span>Start / <span class="swatch" style="background:#e74c3c"></span>Delivery</li>
     </ul>
-    <p>The courier (orange tag) rides the shortest route from START to DELIVERY. Drag to move, scroll to zoom, hover a tile for details. Keys: arrows / WASD, + and −, F, N, C (follow).</p>
+    <p>The whole city with a free camera. Drag to move, scroll to zoom, hover a tile for details. Keys: arrows / WASD, + and −, F, N, C (follow).</p>
   </aside>
+
+  <section class="hud play-only" id="hud">
+    <div class="hud-top panel">
+      <div class="hud-timer" id="hudTimer">2:00</div>
+      <div class="hud-lives" id="hudLives"></div>
+      <div class="hud-speed" id="hudSpeed">0 km/h</div>
+      <div class="hud-mode" id="hudMode">Manual</div>
+    </div>
+    <div class="hud-distance" id="hudDistance"></div>
+    <div class="hud-indicator" id="hudIndicator"></div>
+    <div class="hud-hint" id="hudHint"></div>
+  </section>
+  <div class="hud-abilities play-only">
+    <button type="button" class="ability" id="ability-boost" title="Speed Boost: faster for 5 s (Q)"><b>Q</b> Boost <span class="time"></span><span class="bar"></span></button>
+    <button type="button" class="ability" id="ability-shield" title="Shield: takes one hit or breaks one road block, 6 s (W)"><b>W</b> Shield <span class="time"></span><span class="bar"></span></button>
+    <button type="button" class="ability" id="ability-reveal" title="Reveal Route: shows the way around hurdles for 6 s (E)"><b>E</b> Reveal <span class="time"></span><span class="bar"></span></button>
+  </div>
+
+  <aside class="panel controls play-only" id="controls">
+    <h2>Controls</h2>
+    <dl>
+      <dt>↑</dt><dd>Accelerate</dd>
+      <dt>↓</dt><dd>Brake · hold when stopped to turn around</dd>
+      <dt>← →</dt><dd>Change lane, or indicate and turn at the next junction (press again to cancel)</dd>
+      <dt>Q W E</dt><dd>Boost · Shield · Reveal route</dd>
+      <dt>P</dt><dd>Autopilot on / off</dd>
+      <dt>R · N</dt><dd>Restart · Day / night</dd>
+    </dl>
+    <p>Keep to your lane and wait behind cars. Running a red light costs a life. Road blocks turn you back. Follow the red arrow and the minimap pin to the delivery.</p>
+  </aside>
+
+  <div class="countdown" id="countdown">3</div>
+  <div class="toasts" id="toasts"></div>
+  <div class="panel end-card" id="endCard">
+    <h2 id="endTitle">Delivered!</h2>
+    <p id="endReason"></p>
+    <dl id="endStats"></dl>
+    <div class="end-buttons"><button type="button" id="againButton">Play again (R)</button><button type="button" id="nextButton">Next map (Enter)</button></div>
+  </div>
 
   <aside class="panel minimap" id="minimapPanel"><canvas id="minimap" title="Click to jump"></canvas></aside>
   <div class="panel tooltip" id="tooltip"></div>
@@ -58,7 +100,9 @@
   <script src="js/CityDecorator.js"></script>
   <script src="js/GroundPainter.js"></script>
   <script src="js/TrafficSimulation.js"></script>
-  <script src="js/CourierRunner.js"></script>
+  <script src="js/GameSession.js"></script>
+  <script src="js/CourierDriver.js"></script>
+  <script src="js/SaboteurBot.js"></script>
   <script src="js/CityRenderer.js"></script>
   <script src="js/main.js"></script>
 </body>

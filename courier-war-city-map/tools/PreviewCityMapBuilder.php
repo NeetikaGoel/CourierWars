@@ -9,9 +9,10 @@ declare(strict_types=1);
 // replaces three steps:
 //   1. avenues follow one of five plans instead of the fixed 3 x 3 grid, so the middle of the
 //      city differs between maps (grid, central park, lake, ring road, river);
-//   2. a connectivity pass joins any road piece the plan cut off back to the main network;
+//   2. a connectivity pass joins any road piece the plan cut off back to the main network, so
+//      every road and bridge can be reached by driving (never through a tunnel or an alley);
 //   3. start and delivery sit near opposite ends, with the delivery chosen as the valid road
-//      tile with the longest walking distance from the start.
+//      tile with the longest driving distance from the start.
 // Every map must pass the backend's CityMapValidator, exactly as the game requires.
 //
 // The game itself still uses CityMapGenerationBuilder; nothing in courier-war-game changes.
@@ -186,6 +187,7 @@ final class PreviewStartDeliveryPlanner extends CityMapStartDeliveryPlanner
     private const SEARCH_RADIUS = 16;
     private array $_startTarget;
     private array $_deliveryTarget;
+    private array $_drivable = [];
 
     public function __construct(array $startTarget, array $deliveryTarget)
     {
@@ -195,6 +197,7 @@ final class PreviewStartDeliveryPlanner extends CityMapStartDeliveryPlanner
 
     public function cityMapStartDeliveryPlace(array &$cityMapGenerated): void
     {
+        $this->_drivable = PreviewMapGraph::drivableGrid($cityMapGenerated);
         $startList = $this->candidateListGet($cityMapGenerated, $this->_startTarget);
         $deliveryList = $this->candidateListGet($cityMapGenerated, $this->_deliveryTarget);
         if ($startList === [] || $deliveryList === []) {
@@ -225,7 +228,8 @@ final class PreviewStartDeliveryPlanner extends CityMapStartDeliveryPlanner
                 }
                 $tile = $cityMapGenerated['tileRows'][$y][$x];
                 if (!$tile['walkable'] || $tile['pathKind'] !== CityTileValue::PATH_KIND_ROAD || $tile['trafficSignalId'] !== null
-                    || $tile['tunnelEntrance'] || $tile['shortcutEntrance'] || $tile['bridgeEntrance']) {
+                    || $tile['tunnelEntrance'] || $tile['shortcutEntrance'] || $tile['bridgeEntrance']
+                    || !$this->straightRunHas($cityMapGenerated, $x, $y)) {
                     continue;
                 }
                 $list[] = ['x' => $x, 'y' => $y, 'distance' => abs($x - $target['x']) + abs($y - $target['y'])];
@@ -235,9 +239,32 @@ final class PreviewStartDeliveryPlanner extends CityMapStartDeliveryPlanner
         return array_map(static fn (array $point): array => ['x' => $point['x'], 'y' => $point['y']], $list);
     }
 
+    // on a straight stretch of road (5 drivable tiles in a row through it), not a stub or a corner
+    private function straightRunHas(array $cityMapGenerated, int $x, int $y): bool
+    {
+        $width = $cityMapGenerated['widthTiles'];
+        foreach ([[1, 0], [0, 1]] as [$dx, $dy]) {
+            $run = 1;
+            foreach ([1, -1] as $sign) {
+                for ($step = 1; $step < 5; $step++) {
+                    $nx = $x + $dx * $step * $sign;
+                    $ny = $y + $dy * $step * $sign;
+                    if ($nx < 0 || $ny < 0 || $nx >= $width || $ny >= $cityMapGenerated['heightTiles'] || !$this->_drivable[$ny * $width + $nx]) {
+                        break;
+                    }
+                    $run++;
+                }
+            }
+            if ($run >= 5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function farthestGet(array $cityMapGenerated, array $from, array $candidateList): ?array
     {
-        $distance = PreviewMapGraph::walkingDistanceMap($cityMapGenerated, $from);
+        $distance = PreviewMapGraph::drivingDistanceMap($cityMapGenerated, $from);
         $best = null;
         $bestDistance = -1;
         foreach ($candidateList as $point) {
@@ -253,11 +280,57 @@ final class PreviewStartDeliveryPlanner extends CityMapStartDeliveryPlanner
 
 final class PreviewMapGraph
 {
-    // walking distance in tiles from one tile to every walkable tile it can reach
-    public static function walkingDistanceMap(array $cityMapGenerated, array $from): array
+    private const CROSSING_RUN_MAX = 6;
+
+    // Tiles a vehicle can drive on: roads and bridges, plus a short tunnel or shortcut run with
+    // road at both ends (it crosses that road, and the viewer paints it as road). Tunnels under
+    // buildings and alleys through blocks are not drivable. Keyed by y * width + x.
+    public static function drivableGrid(array $cityMapGenerated): array
     {
         $width = $cityMapGenerated['widthTiles'];
         $height = $cityMapGenerated['heightTiles'];
+        $base = [];
+        $crossing = [];
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $tile = $cityMapGenerated['tileRows'][$y][$x];
+                $kind = $tile['pathKind'];
+                $key = $y * $width + $x;
+                $base[$key] = $kind === CityTileValue::PATH_KIND_ROAD || $kind === CityTileValue::PATH_KIND_BRIDGE;
+                $crossing[$key] = !$base[$key] && ($kind === CityTileValue::PATH_KIND_SHORTCUT
+                    || ($kind === CityTileValue::PATH_KIND_TUNNEL && $tile['terrainType'] !== CityTileValue::TERRAIN_BUILDING));
+            }
+        }
+        $drivable = $base;
+        $at = static fn (array $grid, int $x, int $y): bool => $x >= 0 && $y >= 0 && $x < $width && $y < $height && $grid[$y * $width + $x];
+        foreach ([[1, 0], [0, 1]] as [$dx, $dy]) {
+            for ($y = 0; $y < $height; $y++) {
+                for ($x = 0; $x < $width; $x++) {
+                    if (!$crossing[$y * $width + $x] || $at($crossing, $x - $dx, $y - $dy)) {
+                        continue;
+                    }
+                    $length = 0;
+                    while ($at($crossing, $x + $dx * $length, $y + $dy * $length)) {
+                        $length++;
+                    }
+                    if ($length > self::CROSSING_RUN_MAX || !$at($base, $x - $dx, $y - $dy) || !$at($base, $x + $dx * $length, $y + $dy * $length)) {
+                        continue;
+                    }
+                    for ($step = 0; $step < $length; $step++) {
+                        $drivable[($y + $dy * $step) * $width + $x + $dx * $step] = true;
+                    }
+                }
+            }
+        }
+        return $drivable;
+    }
+
+    // driving distance in tiles from one tile to every drivable tile it can reach
+    public static function drivingDistanceMap(array $cityMapGenerated, array $from): array
+    {
+        $width = $cityMapGenerated['widthTiles'];
+        $height = $cityMapGenerated['heightTiles'];
+        $drivable = self::drivableGrid($cityMapGenerated);
         $distance = [$from['y'] * $width + $from['x'] => 0];
         $queue = new SplQueue();
         $queue->enqueue([$from['x'], $from['y']]);
@@ -271,7 +344,7 @@ final class PreviewMapGraph
                     continue;
                 }
                 $key = $ny * $width + $nx;
-                if (isset($distance[$key]) || !$cityMapGenerated['tileRows'][$ny][$nx]['walkable']) {
+                if (isset($distance[$key]) || !$drivable[$key]) {
                     continue;
                 }
                 $distance[$key] = $here + 1;
@@ -281,20 +354,21 @@ final class PreviewMapGraph
         return $distance;
     }
 
-    // joins every walkable piece to the largest one with a local road across building tiles
+    // joins every drivable piece to the largest one with a local road across building or open land
     public static function connect(array &$cityMapGenerated, CityMapRoadNetworkGenerator $roads): int
     {
         $width = $cityMapGenerated['widthTiles'];
         $height = $cityMapGenerated['heightTiles'];
         $joined = 0;
-        for ($round = 0; $round < 60; $round++) {
+        for ($round = 0; $round < 80; $round++) {
+            $drivable = self::drivableGrid($cityMapGenerated);
             $component = [];
             $sizes = [];
             $label = 0;
             for ($y = 0; $y < $height; $y++) {
                 for ($x = 0; $x < $width; $x++) {
                     $key = $y * $width + $x;
-                    if (isset($component[$key]) || !$cityMapGenerated['tileRows'][$y][$x]['walkable']) {
+                    if (isset($component[$key]) || !$drivable[$key]) {
                         continue;
                     }
                     $sizes[$label] = 0;
@@ -310,7 +384,7 @@ final class PreviewMapGraph
                                 continue;
                             }
                             $next = $ny * $width + $nx;
-                            if (!isset($component[$next]) && $cityMapGenerated['tileRows'][$ny][$nx]['walkable']) {
+                            if (!isset($component[$next]) && $drivable[$next]) {
                                 $component[$next] = $label;
                                 $stack[] = [$nx, $ny];
                             }
@@ -355,8 +429,10 @@ final class PreviewMapGraph
                         $reached = $next;
                         break;
                     }
-                    $terrain = $cityMapGenerated['tileRows'][$ny][$nx]['terrainType'];
-                    if ($cityMapGenerated['tileRows'][$ny][$nx]['walkable'] || $terrain === CityTileValue::TERRAIN_WATER || $terrain === CityTileValue::TERRAIN_PARK) {
+                    $tile = $cityMapGenerated['tileRows'][$ny][$nx];
+                    $terrain = $tile['terrainType'];
+                    if ($drivable[$next] || $tile['pathKind'] !== CityTileValue::PATH_KIND_NONE
+                        || $terrain === CityTileValue::TERRAIN_WATER || $terrain === CityTileValue::TERRAIN_PARK) {
                         continue;
                     }
                     $previous[$next] = $key;
@@ -483,7 +559,7 @@ final class PreviewCityMapBuilder
         (new CityMapTrafficSignalPlanner())->cityMapTrafficSignalListPlace($map, $intersectionList, $random);
         (new CityMapHurdleCandidatePlanner())->cityMapHurdleCandidateListGenerate($map);
 
-        $distance = PreviewMapGraph::walkingDistanceMap($map, $map['startTilePoint']);
+        $distance = PreviewMapGraph::drivingDistanceMap($map, $map['startTilePoint']);
         $deliveryKey = $map['deliveryTilePoint']['y'] * $map['widthTiles'] + $map['deliveryTilePoint']['x'];
         $map['preview'] = [
             'plan' => $plan,

@@ -152,7 +152,7 @@ Start with **[GUIDE.md](GUIDE.md)**. It lists every document, says what each one
 | [docs/development-and-testing.md](docs/development-and-testing.md) | Setup details, tests and verification records |
 | [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md) | What is fixed, what is still open, what is not yet verified |
 | [docs/notes/](docs/notes/README.md) | Working notes and plans written while building |
-| [courier-war-city-map/](courier-war-city-map/README.md) | Preview of a detailed isometric city: five city plans, a courier and its own assets (open `index.html`) |
+| [courier-war-city-map/](courier-war-city-map/README.md) | Playable isometric courier run: five city plans, lane traffic, fog of war and a saboteur bot, with its own assets (open `index.html`) |
 
 ## Status and known limits
 

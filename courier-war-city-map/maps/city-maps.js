@@ -12,12 +12,12 @@ window.CityMapData = [
             52,
             51
         ],
-        "routeLength": 174,
+        "routeLength": 182,
         "rows": [
             "################################################################################################",
             "################################################################################################",
             "#######DD########DD#########################DD###########DD###############DD########DD##########",
-            "#######DDLLLLDLLLDD#########################DD###########DD###############DD########DD##########",
+            "#######DDLLLLDLLLDD#########################DD###########DD###############DD########DDLLLL######",
             "#######DD~~~~=~~~DDAAA######################DD#####AAA###DD###############TTUTTTTTTTTTTTTLLL####",
             "#######DD~~~~=~~~DDAAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD###LLLLLLLLDDLAAALppppppppppL####",
             "#######DD~~~~=~~~DDAAA############DDDDDDDDDDDDDDDDDAAADDDDDDDDD###########DD#AAALppppppppppL####",
@@ -519,8 +519,8 @@ window.CityMapData = [
             91
         ],
         "delivery": [
-            91,
-            4
+            84,
+            3
         ]
     },
     {
@@ -600,8 +600,8 @@ window.CityMapData = [
             "######L##DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT######L#DD#####",
             "######L##DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT######L#DD#####",
             "#########DD#####DD#########AAA######U##DD#DD##############UU#########AAA#######DT########DD#####",
-            "###########################AAA######U#####################UU#########AAA########U###############",
-            "###########################AAA######U#####################UU#########AAA########U###############",
+            "###########################AAA######U##L##################UU#########AAA########U###############",
+            "###########################AAA######U##L##################UU#########AAA########U###############",
             "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATTAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAA###",
             "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATTAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAA###",
             "####AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATAAAAAAAAAAAAAAAAAAAAATAAAASAAAAAAA###",
@@ -726,77 +726,12 @@ window.CityMapData = [
             [
                 26,
                 72,
-                "intersection-552"
+                "intersection-553"
             ],
             [
-                29,
-                50,
-                "intersection-327"
-            ],
-            [
+                44,
                 26,
-                12,
-                "intersection-54"
-            ],
-            [
-                27,
-                42,
-                "intersection-306"
-            ],
-            [
-                38,
-                26,
-                "intersection-244"
-            ],
-            [
-                43,
-                67,
-                "intersection-509"
-            ],
-            [
-                21,
-                26,
-                "intersection-237"
-            ],
-            [
-                71,
-                80,
-                "intersection-623"
-            ],
-            [
-                69,
-                11,
-                "intersection-48"
-            ],
-            [
-                72,
-                26,
-                "intersection-250"
-            ],
-            [
-                29,
-                20,
-                "intersection-107"
-            ],
-            [
-                71,
-                51,
-                "intersection-340"
-            ],
-            [
-                19,
-                67,
-                "intersection-502"
-            ],
-            [
-                71,
-                18,
-                "intersection-94"
-            ],
-            [
-                77,
-                67,
-                "intersection-517"
+                "intersection-245"
             ],
             [
                 81,
@@ -805,18 +740,73 @@ window.CityMapData = [
             ],
             [
                 27,
+                7,
+                "intersection-12"
+            ],
+            [
+                71,
+                17,
+                "intersection-88"
+            ],
+            [
+                25,
+                26,
+                "intersection-238"
+            ],
+            [
+                71,
+                51,
+                "intersection-340"
+            ],
+            [
+                71,
+                28,
+                "intersection-263"
+            ],
+            [
+                27,
+                19,
+                "intersection-96"
+            ],
+            [
+                71,
+                75,
+                "intersection-584"
+            ],
+            [
+                27,
+                42,
+                "intersection-306"
+            ],
+            [
                 29,
-                "intersection-265"
+                51,
+                "intersection-336"
+            ],
+            [
+                45,
+                67,
+                "intersection-512"
+            ],
+            [
+                19,
+                67,
+                "intersection-503"
+            ],
+            [
+                77,
+                67,
+                "intersection-518"
             ],
             [
                 29,
                 78,
-                "intersection-604"
+                "intersection-605"
             ],
             [
-                89,
-                67,
-                "intersection-519"
+                37,
+                24,
+                "intersection-155"
             ],
             [
                 69,
@@ -824,29 +814,19 @@ window.CityMapData = [
                 "intersection-282"
             ],
             [
+                89,
+                67,
+                "intersection-520"
+            ],
+            [
                 91,
                 24,
                 "intersection-163"
             ],
             [
-                59,
-                25,
-                "intersection-203"
-            ],
-            [
-                28,
-                64,
-                "intersection-418"
-            ],
-            [
                 28,
                 91,
-                "intersection-669"
-            ],
-            [
-                70,
-                61,
-                "intersection-413"
+                "intersection-670"
             ],
             [
                 11,
@@ -854,29 +834,49 @@ window.CityMapData = [
                 "intersection-167"
             ],
             [
-                65,
-                66,
-                "intersection-479"
+                28,
+                61,
+                "intersection-412"
             ],
             [
-                52,
+                33,
                 66,
-                "intersection-470"
+                "intersection-455"
             ],
             [
-                5,
+                63,
                 66,
-                "intersection-426"
-            ],
-            [
-                49,
-                25,
-                "intersection-196"
+                "intersection-478"
             ],
             [
                 70,
-                89,
-                "intersection-663"
+                60,
+                "intersection-411"
+            ],
+            [
+                28,
+                32,
+                "intersection-271"
+            ],
+            [
+                70,
+                85,
+                "intersection-647"
+            ],
+            [
+                62,
+                25,
+                "intersection-206"
+            ],
+            [
+                54,
+                66,
+                "intersection-473"
+            ],
+            [
+                6,
+                66,
+                "intersection-428"
             ]
         ],
         "tunnelEntrances": [
@@ -2236,7 +2236,7 @@ window.CityMapData = [
         "rows": [
             "################################################################################################",
             "################################################################################################",
-            "#####L###DD############DD#####################L##TTUUUUUUTT##################DD##DD#############",
+            "#####LLLLDD############DD#####################L##TTUUUUUUTT##################DD##DD#############",
             "#####L###DD############DD#####################L##DD######DD##################DD##DD#############",
             "#####L###DD#####AAA####DD#####################L##AAA#####DD###############AAADD##DD#############",
             "#####L###DD#####AAA####DD#####################L##AAA#####DD#######DDDDDDDDAAADDDDDDDDDDDDDDDDDD#",
@@ -2274,7 +2274,7 @@ window.CityMapData = [
             "######DD#DD#####AAA###############DDDDDDDSDDDDDDDAAADDDDDDDDDDD#########U#AAADD#################",
             "######DD#DD#####AAA###############DDDDDDDDDDDDDDDAAADDDDDDDDDDD#########U#AAADD#################",
             "######DD#DD#####AAA##############################AAA###DD###############T#AAADD#################",
-            "######DD#DD#####AAA##############################AAA###DD###############L#AAADD#################",
+            "######DD#DD#####AAA##############################AAA###DD###############LLAAADD#################",
             "######DD#DD#####AAA##############################AAA###DD###############L#AAADD#################",
             "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
             "~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~~~~===~~~~~~~~~~~~~~~~~~~",
@@ -2418,7 +2418,7 @@ window.CityMapData = [
             [
                 78,
                 57,
-                "intersection-442"
+                "intersection-443"
             ],
             [
                 15,
@@ -2426,69 +2426,49 @@ window.CityMapData = [
                 "intersection-54"
             ],
             [
-                69,
+                67,
                 57,
-                "intersection-433"
+                "intersection-432"
             ],
             [
                 6,
                 57,
-                "intersection-428"
-            ],
-            [
-                76,
-                81,
-                "intersection-754"
+                "intersection-429"
             ],
             [
                 49,
                 49,
-                "intersection-325"
-            ],
-            [
-                77,
-                90,
-                "intersection-856"
-            ],
-            [
-                16,
-                54,
-                "intersection-385"
+                "intersection-326"
             ],
             [
                 18,
-                86,
-                "intersection-804"
+                85,
+                "intersection-789"
             ],
             [
                 76,
-                69,
-                "intersection-624"
+                40,
+                "intersection-321"
             ],
             [
-                78,
-                28,
-                "intersection-261"
+                49,
+                73,
+                "intersection-663"
             ],
             [
-                48,
-                71,
-                "intersection-641"
+                49,
+                91,
+                "intersection-867"
             ],
             [
-                56,
-                60,
-                "intersection-568"
+                76,
+                66,
+                "intersection-594"
             ],
             [
-                48,
-                88,
-                "intersection-828"
-            ],
-            [
-                77,
-                20,
-                "intersection-119"
+                76,
+                19,
+                "intersection-112"
             ],
             [
                 77,
@@ -2496,39 +2476,39 @@ window.CityMapData = [
                 "intersection-1"
             ],
             [
-                49,
-                14,
-                "intersection-76"
+                76,
+                90,
+                "intersection-856"
             ],
             [
                 77,
-                40,
-                "intersection-321"
+                28,
+                "intersection-260"
             ],
             [
-                16,
-                22,
-                "intersection-135"
-            ],
-            [
-                49,
-                79,
-                "intersection-736"
-            ],
-            [
-                9,
-                26,
-                "intersection-163"
+                10,
+                28,
+                "intersection-250"
             ],
             [
                 24,
-                26,
-                "intersection-169"
+                28,
+                "intersection-255"
             ],
             [
-                57,
-                26,
-                "intersection-174"
+                55,
+                58,
+                "intersection-458"
+            ],
+            [
+                76,
+                81,
+                "intersection-755"
+            ],
+            [
+                16,
+                55,
+                "intersection-399"
             ],
             [
                 50,
@@ -2536,34 +2516,49 @@ window.CityMapData = [
                 "intersection-0"
             ],
             [
+                76,
+                50,
+                "intersection-345"
+            ],
+            [
+                48,
+                83,
+                "intersection-766"
+            ],
+            [
                 49,
                 38,
                 "intersection-304"
             ],
             [
-                76,
-                50,
-                "intersection-344"
-            ],
-            [
-                76,
-                12,
-                "intersection-67"
-            ],
-            [
-                44,
-                60,
-                "intersection-563"
-            ],
-            [
                 49,
-                25,
-                "intersection-158"
+                14,
+                "intersection-76"
+            ],
+            [
+                57,
+                26,
+                "intersection-174"
+            ],
+            [
+                16,
+                21,
+                "intersection-122"
+            ],
+            [
+                74,
+                74,
+                "intersection-675"
             ],
             [
                 18,
                 69,
-                "intersection-617"
+                "intersection-618"
+            ],
+            [
+                49,
+                24,
+                "intersection-152"
             ],
             [
                 87,
@@ -2571,9 +2566,14 @@ window.CityMapData = [
                 "intersection-262"
             ],
             [
-                89,
-                59,
-                "intersection-553"
+                44,
+                60,
+                "intersection-564"
+            ],
+            [
+                67,
+                27,
+                "intersection-236"
             ]
         ],
         "tunnelEntrances": [
