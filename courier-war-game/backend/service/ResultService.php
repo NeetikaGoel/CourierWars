@@ -79,6 +79,11 @@ class ResultService
             'courierName' => $courier[MatchStateFieldName::NAME] ?? $courier[MatchStateFieldName::USERNAME] ?? 'Courier',
             'saboteurName' => $saboteur[MatchStateFieldName::NAME] ?? $saboteur[MatchStateFieldName::USERNAME] ?? 'Saboteur',
             'historySaved' => isset($matchState['historyRecordedAtMs']),
+            'mode' => (string)($matchState['mode'] ?? 'online'),
+            'timerEnabled' => (bool)($matchState['timerEnabled'] ?? true),
+            'opponentIsBot' => isset($matchState['bot']),
+            'botIntensity' => isset($matchState['bot']) ? (string)($matchState['bot']['intensity'] ?? '') : null,
+            'cityPlan' => isset($matchState['cityPlan']) ? (string)$matchState['cityPlan'] : null,
         ];
     }
 }

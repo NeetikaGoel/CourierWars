@@ -77,6 +77,7 @@ The standalone Phaser prototype that came before the integrated game. It is not 
 | API routes | `courier-war-game/backend/public/index.php` |
 | Map generation | `courier-war-game/backend/map/generation/`, `backend/service/MapGenerationService.php` |
 | Balance simulator | `courier-war-game/backend/scripts/balance-simulate.php` |
+| Bot opponent | `courier-war-game/backend/service/MatchBotEngine.php`, `MatchBotService.php`, `config/BotConfig.php` |
 | Frontend entry and page wiring | `courier-war-game/frontend/src/main.ts` |
 | Match screens (HUD, hotkeys, polling) | `courier-war-game/frontend/src/pages/match/match-game/MatchGamePage.ts` |
 | Match map (isometric city) | `courier-war-game/frontend/src/game/city/CityMatchGameController.ts`; renderer copied from `courier-war-city-map/js/` by `npm run city-sync` |

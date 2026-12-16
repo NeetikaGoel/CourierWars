@@ -730,3 +730,51 @@
 .match-waiting-header .home-setup-session-button {
   white-space: nowrap;
 }
+.match-waiting-bot-button {
+  min-width: clamp(160px, 10vw, 205px);
+  min-height: clamp(44px, 4.7dvh, 56px);
+  margin-right: 8px;
+  padding: 0 clamp(12px, 1vw, 18px);
+  border: 1px solid rgba(24, 221, 255, 0.55);
+  background: rgba(24, 221, 255, 0.12);
+  color: var(--home-blue-soft, #9cf2ff);
+  font-size: clamp(10px, 0.78vw, 14px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+  cursor: pointer;
+  text-transform: uppercase;
+  animation: match-waiting-bot-pulse 1.6s ease-in-out infinite;
+}
+
+.match-waiting-bot-button[hidden] {
+  display: none;
+}
+
+.match-waiting-bot-button:hover,
+.match-waiting-bot-button:focus-visible {
+  border-color: #18ddff;
+  box-shadow: 0 0 16px rgba(24, 221, 255, 0.35);
+}
+
+@keyframes match-waiting-bot-pulse {
+  50% {
+    box-shadow: 0 0 14px rgba(24, 221, 255, 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-waiting-bot-button {
+    animation: none;
+  }
+}
+
+/* room for "play a bot instead" next to cancel once it shows */
+.match-waiting-tip-panel:has(.match-waiting-bot-button:not([hidden])) {
+  width: min(940px, 72vw);
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.match-waiting-tip-panel .match-waiting-bot-button {
+  margin-right: 0;
+}

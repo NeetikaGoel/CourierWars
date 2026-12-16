@@ -4,7 +4,7 @@ Read this file first when resuming work. It is the short project map; open the l
 
 ## Project summary
 
-Courier War is a browser game for two players: the Courier navigates an isometric city and delivers a package; the Saboteur places obstacles and delays the delivery. The main application lives in `courier-war-game/`. Its frontend and PHP API are connected and include account/guest flows, profile and stats, role/difficulty matchmaking, generated maps, match polling and actions, draw/forfeit, and result screens. Gameplay state is intended to be backend authoritative; the match screen draws the map with the isometric city renderer from `courier-war-city-map/` (copied in by `npm run city-sync`) and submits player actions.
+Courier War is a browser game for two players: the Courier navigates an isometric city and delivers a package; the Saboteur places obstacles and delays the delivery. The main application lives in `courier-war-game/`. Its frontend and PHP API are connected and include account/guest flows, profile and stats, role/difficulty matchmaking, generated maps, match polling and actions, draw/forfeit, bot opponents (Vs Bot and Practice, server-side bots in `MatchBotEngine`/`MatchBotService`), and result screens. Gameplay state is intended to be backend authoritative; the match screen draws the map with the isometric city renderer from `courier-war-city-map/` (copied in by `npm run city-sync`) and submits player actions.
 
 The repository also contains a separate Phaser prototype (`courier-war-poc/`), a standalone PHP in-memory cache server (`SimpleCachingServer/`) and an isometric city map preview with its own SVG assets (`courier-war-city-map/`, see its README). They are not the main app. See [docs/prototypes-and-history.md](docs/prototypes-and-history.md) before changing any of them.
 
@@ -45,7 +45,7 @@ Every change (code, config, scripts, docs, Claude config) ends with a verificati
 
 ## Current gaps to keep in view
 
-- Automated coverage is the rules engine, polling/timeout and hover-footprint parity tests, plus the screenshot script as a single end-to-end match. Auth, matchmaking, persistence and many edge cases have no automated tests; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
+- Automated coverage is the rules engine, bot, polling/timeout and hover-footprint parity tests, plus the screenshot script as a single end-to-end match. Auth, matchmaking, persistence and many edge cases have no automated tests; see [docs/known-issues-and-validation.md](docs/known-issues-and-validation.md).
 - Features and Settings show "coming soon". The repo has no production deployment guide; local startup defaults are for development only.
 - The cache service stores values in process memory. Restarting it loses sessions, waiting queues, bootstrap maps, and active match state.
 - Working notes and old plans live in `docs/notes/` (index marks which are historical) and can conflict with the shipped code.

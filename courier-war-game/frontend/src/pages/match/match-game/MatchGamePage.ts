@@ -427,6 +427,7 @@ export async function mountMatchGamePage(
       }
 
       button.disabled = disabled;
+      button.hidden = latestState.opponentIsBot === true; // the bot plays on; forfeit ends the match
     });
 
     forfeitButtonList.forEach((button) => {
@@ -1005,9 +1006,11 @@ export async function mountMatchGamePage(
     const timerRemainingMs = timerRemainingGet(serverNowMs);
 
     setText(root, "[data-match-status]", frontendMatchStatusLabelGet(latestState.status));
-    setText(root, "[data-match-timer]", clockTextFromMs(timerRemainingMs));
-    setText(root, "[data-match-timer-side]", clockTextFromMs(timerRemainingMs));
-    root.querySelector(".match-game-timer-card")?.classList.toggle("match-game-timer-low", timerRemainingMs > 0 && timerRemainingMs <= 10000);
+    const timerShown = latestState.timerEnabled !== false; // practice has no timer to beat
+    setText(root, "[data-match-timer]", timerShown ? clockTextFromMs(timerRemainingMs) : "∞");
+    setText(root, "[data-match-timer-side]", timerShown ? clockTextFromMs(timerRemainingMs) : "No Limit");
+    setText(root, "[data-match-timer-label]", timerShown ? "Time Remaining" : "Practice");
+    root.querySelector(".match-game-timer-card")?.classList.toggle("match-game-timer-low", timerShown && timerRemainingMs > 0 && timerRemainingMs <= 10000);
 
     countdownRender(serverNowMs);
 

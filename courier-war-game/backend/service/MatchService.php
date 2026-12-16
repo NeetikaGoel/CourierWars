@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/AuthContext.php';
 require_once __DIR__ . '/../cache/CacheServerKeyFactory.php';
+require_once __DIR__ . '/../config/BotConfig.php';
 require_once __DIR__ . '/../config/DifficultyConfig.php';
 require_once __DIR__ . '/../config/HurdleConfig.php';
 require_once __DIR__ . '/../config/MapGenerationConfig.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
 require_once __DIR__ . '/../config/MatchmakingConfig.php';
+require_once __DIR__ . '/../constants/CityPlanValue.php';
 require_once __DIR__ . '/../constants/DirectionValue.php';
+require_once __DIR__ . '/../constants/MatchModeValue.php';
+require_once __DIR__ . '/../constants/MatchRequestFieldName.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
@@ -17,6 +21,7 @@ require_once __DIR__ . '/../utility/Clock.php';
 require_once __DIR__ . '/IdempotencyService.php';
 require_once __DIR__ . '/MapBootstrapService.php';
 require_once __DIR__ . '/MapGenerationService.php';
+require_once __DIR__ . '/MatchBotService.php';
 require_once __DIR__ . '/MatchmakingService.php';
 require_once __DIR__ . '/MatchRulesGridService.php';
 require_once __DIR__ . '/MatchStateService.php';
@@ -67,6 +72,14 @@ class MatchService
 
         $difficulty = (string)$validatedBody['difficulty']; // reads validated difficulty
         $rolePreference = (string)$validatedBody['rolePreference']; // reads validated role preference
+        $mode = (string)($validatedBody[MatchRequestFieldName::MODE] ?? MatchModeValue::ONLINE);
+
+        if (MatchModeValue::hasBot($mode)) {
+            $response = $this->botMatchCreate($authContext, $validatedBody, $difficulty, $rolePreference, $mode);
+            $this->_idempotencyService->responseStore($authContext, $idempotencyKey, $idempotencyPayload, $response);
+
+            return $response; // a bot match starts at once, no queue
+        }
 
         $opponentMatch = $this->_matchmakingService->opponentFind($authContext, $rolePreference, $difficulty, fn(int $matchId): bool => $this->waitingMatchIsLive($matchId)); // tries to match a waiting player who is still there
 
@@ -80,7 +93,7 @@ class MatchService
         $assignedRole = $this->assignedRoleForWaitingPlayerGet($rolePreference); // chooses role for new waiting player
         $matchId = $this->matchIdCreate(); // creates cache-safe match id
         $timerTotalMs = DifficultyConfig::timerMs($difficulty); // gets difficulty timer
-        $mapAllocation = $this->mapSnapshotAllocate($matchId); // gets bootstrap or generated map
+        $mapAllocation = $this->mapSnapshotAllocate($matchId, $validatedBody[MatchRequestFieldName::CITY_PLAN] ?? null); // the creator's city, or a bootstrap map
         $mapSnapshot = $mapAllocation['mapSnapshot'];
 
         $this->_mapBootstrapService->activeMatchMapStore($matchId, $mapSnapshot, $timerTotalMs, $mapAllocation['sharedMapKey']); // links the map for both players
@@ -108,6 +121,17 @@ class MatchService
         $matchState = $this->_matchStateService->matchStateRequire($matchId); // loads waiting match
 
         $matchState = $this->participantAssign($matchState, $authContext, $currentRole); // assigns caller into missing role
+        $matchState = $this->matchActivate($matchState);
+        $matchState['opponentRole'] = $opponentRole; // keeps role metadata visible
+
+        $this->_matchStateService->matchStateStore($matchState); // stores active state
+
+        return $this->matchCreateResponse($matchState, $currentRole, $opponentRole); // returns response for second player
+    }
+
+    //both seats are taken: the match becomes playable after the start countdown
+    private function matchActivate(array $matchState): array
+    {
         $matchState[MatchStateFieldName::STATUS] = MatchStatusValue::ACTIVE; // match becomes playable
         $startedAtMs = Clock::unixMilliseconds() + MatchConfig::MATCH_START_COUNTDOWN_MS;
         $matchState[MatchStateFieldName::STARTED_AT_MS] = $startedAtMs; // timer, movement and energy start after the countdown
@@ -116,11 +140,44 @@ class MatchService
         $matchState[MatchStateFieldName::SABOTEUR]['energyUpdatedAtMs'] = $startedAtMs; // energy refills from the start
         $matchState[MatchStateFieldName::COURIER]['nextMoveAtMs'] = $startedAtMs; // first step is allowed when the countdown ends
         $matchState[MatchStateFieldName::STATE_VERSION] = MatchConfig::nextStateVersion((int)$matchState[MatchStateFieldName::STATE_VERSION]); // increments state
-        $matchState['opponentRole'] = $opponentRole; // keeps role metadata visible
 
-        $this->_matchStateService->matchStateStore($matchState); // stores active state
+        return $matchState;
+    }
 
-        return $this->matchCreateResponse($matchState, $currentRole, $opponentRole); // returns response for second player
+    //a match against the bot: timed ("bot") or practice (no visible timer); the bot takes the other seat
+    private function botMatchCreate(AuthContext $authContext, array $validatedBody, string $difficulty, string $rolePreference, string $mode): array
+    {
+        $playerRole = match ($rolePreference) {
+            RoleValue::COURIER, RoleValue::SABOTEUR => $rolePreference,
+            default => random_int(0, 1) === 0 ? RoleValue::COURIER : RoleValue::SABOTEUR,
+        };
+        $botRole = $playerRole === RoleValue::COURIER ? RoleValue::SABOTEUR : RoleValue::COURIER;
+        $intensity = (string)($validatedBody[MatchRequestFieldName::BOT_INTENSITY] ?? BotConfig::INTENSITY_DEFAULT);
+        $timerSeconds = (int)($validatedBody[MatchRequestFieldName::TIMER_SECONDS] ?? 0);
+        $timerEnabled = $mode !== MatchModeValue::PRACTICE;
+        $timerTotalMs = !$timerEnabled ? BotConfig::PRACTICE_TIMER_MS : ($timerSeconds > 0 ? $timerSeconds * 1000 : DifficultyConfig::timerMs($difficulty));
+
+        $matchId = $this->matchIdCreate();
+        $mapAllocation = $this->mapSnapshotAllocate($matchId, $validatedBody[MatchRequestFieldName::CITY_PLAN] ?? null);
+        $mapSnapshot = $mapAllocation['mapSnapshot'];
+
+        $this->_mapBootstrapService->activeMatchMapStore($matchId, $mapSnapshot, $timerTotalMs, $mapAllocation['sharedMapKey']);
+        $this->_matchRulesGridService->gridStoreIfMissing($mapSnapshot);
+
+        $matchState = $this->initialMatchStateCreate($authContext, $matchId, $playerRole, $difficulty, $timerTotalMs, $mapSnapshot);
+        $matchState['mode'] = $mode;
+        $matchState['timerEnabled'] = $timerEnabled;
+        $botSeat = $playerRole === RoleValue::COURIER ? MatchStateFieldName::SABOTEUR : MatchStateFieldName::COURIER;
+        $matchState[$botSeat][MatchStateFieldName::USERNAME] = 'bot';
+        $matchState[$botSeat][MatchStateFieldName::NAME] = BotConfig::name($botRole, $intensity);
+        $matchState[$botSeat]['isBot'] = true;
+        $matchState = $this->matchActivate($matchState);
+        $matchState['bot'] = MatchBotService::botCreate($botRole, $intensity, (int)$matchState[MatchStateFieldName::STARTED_AT_MS]);
+        $matchState['opponentRole'] = $botRole;
+
+        $this->_matchStateService->matchStateStore($matchState);
+
+        return $this->matchCreateResponse($matchState, $playerRole, $botRole);
     }
 
     //a waiting match is live while its player keeps polling the waiting screen
@@ -160,8 +217,12 @@ class MatchService
     }
 
     //returns ['mapSnapshot' => readable map, 'sharedMapKey' => bootstrap item key or null when generated on demand]
-    private function mapSnapshotAllocate(int $matchId): array
+    private function mapSnapshotAllocate(int $matchId, ?string $cityPlan = null): array
     {
+        if ($cityPlan !== null) {
+            return $this->_mapBootstrapService->featuredMapAllocate($cityPlan); // the chosen plan's checked map
+        }
+
         $bootstrapList = $this->_mapBootstrapService->bootstrapMapListGet(); // tries pre-generated map list
         $mapCount = (int)($bootstrapList['mapCount'] ?? 0); // reads generated map count
 
@@ -218,6 +279,9 @@ class MatchService
             'deliveryProgressPct' => 0, // courier has not moved yet
             MatchStateFieldName::WINNER_ROLE => null, // no winner yet
             MatchStateFieldName::END_REASON => null, // no end reason yet
+            'mode' => MatchModeValue::ONLINE, // bot matches overwrite these two
+            'timerEnabled' => true,
+            'cityPlan' => (string)($mapSnapshot['cityPlan']['plan'] ?? CityPlanValue::fromSeed($mapSeed)),
         ];
 
         $state['assignedRole'] = $assignedRole; // helps first response and polling
@@ -319,6 +383,9 @@ class MatchService
             'mapVersion' => (string)$matchState[MatchStateFieldName::MAP_VERSION], // map version
             'mapGenerationVersion' => (string)$matchState[MatchStateFieldName::MAP_GENERATION_VERSION], // generation version
             'stateVersion' => (int)$matchState[MatchStateFieldName::STATE_VERSION], // current version
+            'mode' => (string)($matchState['mode'] ?? MatchModeValue::ONLINE),
+            'timerEnabled' => (bool)($matchState['timerEnabled'] ?? true),
+            'botIntensity' => isset($matchState['bot']) ? (string)$matchState['bot']['intensity'] : null,
         ];
     }
 }

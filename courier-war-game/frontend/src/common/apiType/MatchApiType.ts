@@ -8,11 +8,21 @@ import type { SaboteurHurdleType } from "../../game/v7/types/SaboteurHurdleType"
 export type MatchRole = "courier" | "saboteur" | "any";
 export type PlayableMatchRole = "courier" | "saboteur";
 
+export type MatchMode = "online" | "bot" | "practice";
+export type BotIntensity = "casual" | "steady" | "intense";
+
 export interface MatchCreateRequest {
   difficulty: string;
   rolePreference: string;
   mapVersion: string;
   mapGenerationVersion: string;
+  // optional: a bot match (timed) or practice (no timer); online when missing
+  mode?: MatchMode | string;
+  botIntensity?: BotIntensity | string;
+  // 0 or missing = the difficulty's timer (bot mode only)
+  timerSeconds?: number;
+  // a city plan id (grid, central-park, lake, ring, river) or "any"
+  cityPlan?: string;
 }
 
 export interface MatchCreateResponse {
@@ -24,6 +34,9 @@ export interface MatchCreateResponse {
   mapVersion?: string;
   mapGenerationVersion?: string;
   stateVersion?: number;
+  mode?: MatchMode;
+  timerEnabled?: boolean;
+  botIntensity?: BotIntensity | null;
 }
 
 export interface BackendMatchCourierState {
@@ -127,6 +140,12 @@ export interface BackendDrawOfferState {
 export interface BackendMatchStateResponse {
   matchId?: string | number;
   status?: number;
+  mode?: MatchMode;
+  // false in practice: the timer is only a server-side cap and is not shown
+  timerEnabled?: boolean;
+  opponentIsBot?: boolean;
+  botIntensity?: BotIntensity | null;
+  cityPlan?: string;
   stateVersion?: number;
   difficulty?: string;
   mapVersion?: string;

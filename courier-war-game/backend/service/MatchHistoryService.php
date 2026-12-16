@@ -29,6 +29,10 @@ class MatchHistoryService
             return $matchState;
         }
 
+        if (isset($matchState['bot'])) {
+            return $this->botMatchRecord($matchState); // bot matches keep their own table and leave online stats alone
+        }
+
         $courierUserId = $matchState[MatchStateFieldName::COURIER][MatchStateFieldName::USER_ID] ?? null;
         $saboteurUserId = $matchState[MatchStateFieldName::SABOTEUR][MatchStateFieldName::USER_ID] ?? null;
         $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null;
@@ -149,6 +153,59 @@ class MatchHistoryService
     }
 
     //the history table predates drawAgreement and cancelled: both are stored as draw
+    private function botMatchRecord(array $matchState): array
+    {
+        $botRole = (string)($matchState['bot']['role'] ?? '');
+        $playerRole = $botRole === RoleValue::COURIER ? RoleValue::SABOTEUR : RoleValue::COURIER;
+        $userId = $matchState[$playerRole][MatchStateFieldName::USER_ID] ?? null;
+        $startedAtMs = $matchState[MatchStateFieldName::STARTED_AT_MS] ?? null;
+
+        if (!is_int($userId) || !is_int($startedAtMs)) {
+            $matchState['historyRecordedAtMs'] = Clock::unixMilliseconds();
+            return $matchState;
+        }
+
+        $counters = $matchState[MatchStateFieldName::COUNTERS] ?? [];
+        $endedAtMs = max($startedAtMs, (int)($matchState['endedAtMs'] ?? Clock::unixMilliseconds()));
+        $winnerRole = $matchState[MatchStateFieldName::WINNER_ROLE] ?? null;
+
+        try {
+            require_once __DIR__ . '/../database/repository/CwBotMatchHistoryRepository.php';
+            (new CwBotMatchHistoryRepository())->insert([
+                'matchId' => (int)$matchState[MatchStateFieldName::MATCH_ID],
+                'userId' => $userId,
+                'matchMode' => (string)($matchState['mode'] ?? 'bot') === 'practice' ? 'practice' : 'bot',
+                'playerRole' => $playerRole,
+                'botIntensity' => (string)($matchState['bot']['intensity'] ?? 'steady'),
+                'difficulty' => (string)($matchState[MatchStateFieldName::DIFFICULTY] ?? 'medium'),
+                'cityPlan' => substr((string)($matchState['cityPlan'] ?? ''), 0, 16),
+                'winnerRole' => is_string($winnerRole) ? $winnerRole : null,
+                'endReason' => $this->historyEndReason((string)($matchState[MatchStateFieldName::END_REASON] ?? MatchEndReasonValue::DRAW)),
+                'startedAt' => $this->sqlTime($startedAtMs),
+                'endedAt' => $this->sqlTime($endedAtMs),
+                'timerTotalMs' => min(16777215, (int)$matchState[MatchStateFieldName::TIMER_TOTAL_MS]),
+                'matchTimeMs' => min(16777215, $endedAtMs - $startedAtMs),
+                'courierLivesRemaining' => max(0, min(255, (int)($matchState[MatchStateFieldName::COURIER][MatchStateFieldName::LIVES] ?? 0))),
+                'livesLost' => max(0, min(255, (int)($counters['livesLost'] ?? 0))),
+                'deliveryProgressPct' => MatchConfig::deliveryProgressClamp((int)($matchState['deliveryProgressPct'] ?? 0)),
+                'hurdlesPlaced' => max(0, min(65535, (int)($counters['hurdlesActivated'] ?? 0))),
+                'abilitiesUsed' => max(0, min(65535, (int)($counters['abilitiesUsed'] ?? 0))),
+                'obstacleEnergySpent' => max(0, min(16777215, (int)($matchState[MatchStateFieldName::SABOTEUR][MatchStateFieldName::ENERGY_SPENT] ?? 0))),
+            ]);
+        } catch (mysqli_sql_exception $exception) {
+            if ($exception->getCode() !== self::MYSQL_DUPLICATE_KEY) {
+                error_log('Courier War: bot match ' . (int)$matchState[MatchStateFieldName::MATCH_ID] . ' history not saved: ' . $exception->getMessage());
+                return $matchState;
+            }
+        } catch (Throwable $exception) {
+            error_log('Courier War: bot match ' . (int)$matchState[MatchStateFieldName::MATCH_ID] . ' history not saved: ' . $exception->getMessage());
+            return $matchState;
+        }
+
+        $matchState['historyRecordedAtMs'] = Clock::unixMilliseconds();
+        return $matchState;
+    }
+
     private function historyEndReason(string $endReason): string
     {
         $stored = [

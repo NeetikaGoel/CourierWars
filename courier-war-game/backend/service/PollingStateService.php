@@ -9,6 +9,7 @@ require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
 require_once __DIR__ . '/../utility/Clock.php';
+require_once __DIR__ . '/MatchBotService.php';
 require_once __DIR__ . '/MatchHistoryService.php';
 require_once __DIR__ . '/MatchRulesEngine.php';
 require_once __DIR__ . '/MatchRulesGridService.php';
@@ -25,6 +26,8 @@ class PollingStateService
     private ?MatchRulesGridService $_matchRulesGridService;
 
     private MatchHistoryService $_matchHistoryService;
+
+    private ?MatchBotService $_matchBotService = null;
 
     public function __construct(
         ?MatchStateService $matchStateService = null,
@@ -50,11 +53,24 @@ class PollingStateService
         return $this->viewForRole($matchState, $assignedRole, $knownVersion !== $serverVersion, $nowMs);
     }
 
-    //ends a match whose timer ran out and saves finished matches to history, storing the state when either changed
+    //plays the bot up to now (bot matches), ends a match whose timer ran out and saves finished matches
+    //to history, storing the state when any of them changed it
     public function endedStateSettle(array $matchState, int $nowMs): array
     {
         $changed = false;
         $statusBefore = (int)($matchState[MatchStateFieldName::STATUS] ?? -1);
+
+        if (isset($matchState['bot'])) {
+            $this->_matchBotService ??= new MatchBotService($this->_matchRulesGridService);
+            $botTickBefore = (int)($matchState['bot']['lastTickMs'] ?? 0);
+            [$matchState, $botActed] = $this->_matchBotService->advance($matchState, $nowMs);
+            $changed = (int)($matchState['bot']['lastTickMs'] ?? 0) !== $botTickBefore;
+
+            if ($botActed) {
+                $matchState = $this->_matchStateService->stateVersionIncrement($matchState); // the player sees the bot's move
+            }
+        }
+
         $matchState = MatchRulesEngine::timerExpireIfNeeded($matchState, $nowMs);
 
         if ((int)$matchState[MatchStateFieldName::STATUS] !== $statusBefore) {
@@ -118,7 +134,12 @@ class PollingStateService
         $view[MatchStateFieldName::ACTIVE_HURDLES] = $this->activeHurdleListForView($view[MatchStateFieldName::ACTIVE_HURDLES] ?? []);
         $view['events'] = $this->eventListForRole($view['events'] ?? [], $assignedRole);
 
-        unset($view[MatchStateFieldName::COURIER]['positionLog'], $view['historyRecordedAtMs']);
+        $view['mode'] = (string)($matchState['mode'] ?? 'online');
+        $view['timerEnabled'] = (bool)($matchState['timerEnabled'] ?? true);
+        $view['opponentIsBot'] = isset($matchState['bot']);
+        $view['botIntensity'] = isset($matchState['bot']) ? (string)($matchState['bot']['intensity'] ?? '') : null;
+
+        unset($view[MatchStateFieldName::COURIER]['positionLog'], $view['historyRecordedAtMs'], $view['bot']); // the bot's plan would give its route away
 
         $isEnded = MatchConfig::matchStatusIsEnded((int)($view[MatchStateFieldName::STATUS] ?? -1));
         $radar = MatchRulesEngine::radarGet($matchState, $nowMs);

@@ -3,7 +3,7 @@
 
 import type { GameConfigResponse, SaboteurHurdleConfig } from "../../common/apiType/GameInfoApiType";
 import type { MapCurrentResponse } from "../../common/apiType/MapApiType";
-import type { ProfileRecentMatch, ProfileStatsResponse } from "../../common/apiType/ProfileApiType";
+import type { ProfileBotStats, ProfileRecentMatch, ProfileStatsResponse } from "../../common/apiType/ProfileApiType";
 import {
   clockTextFromMs,
   difficultyLabel,
@@ -138,8 +138,62 @@ function statText(value: number | null | undefined): string {
   return String(value ?? 0);
 }
 
+const BOT_INTENSITY_LABEL: Record<string, string> = { casual: "Casual", steady: "Steady", intense: "Intense" };
+
+function botStatsHtml(botStats: ProfileBotStats | undefined): string {
+  if (!botStats) {
+    return "";
+  }
+
+  const intensityRows = ["casual", "steady", "intense"]
+    .map((intensity) => {
+      const row = botStats.winsByIntensity[intensity] ?? { matches: 0, wins: 0 };
+      return `<tr><td>${BOT_INTENSITY_LABEL[intensity]}</td><td class="info-panel-number">${row.wins} / ${row.matches}</td></tr>`;
+    })
+    .join("");
+  const recentRows = botStats.recentMatches.length
+    ? botStats.recentMatches
+        .map(
+          (match) => `
+          <tr>
+            <td>${htmlEscape(match.mode === "practice" ? "Practice" : "Vs Bot")}</td>
+            <td>${htmlEscape(difficultyLabel(match.role))}</td>
+            <td>${htmlEscape(BOT_INTENSITY_LABEL[match.botIntensity] ?? match.botIntensity)}</td>
+            <td>${htmlEscape(difficultyLabel(match.cityPlan || "any"))}</td>
+            <td class="info-panel-outcome-${htmlEscape(match.result)}">${htmlEscape(difficultyLabel(match.result))}</td>
+            <td>${htmlEscape(endReasonLabel(match.endReason))}</td>
+            <td class="info-panel-number">${clockTextFromMs(match.matchTimeMs)}</td>
+          </tr>`
+        )
+        .join("")
+    : `<tr><td colspan="7" class="info-panel-muted">No bot matches yet. Pick "Vs Bot" or "Practice" on the home screen.</td></tr>`;
+
+  return `
+    <h3>Against the bot</h3>
+    <div class="info-panel-stat-grid">
+      <div class="info-panel-stat"><span>Bot wins</span><strong>${botStats.bot.wins} / ${botStats.bot.matches}</strong></div>
+      <div class="info-panel-stat"><span>Bot win rate</span><strong>${botStats.bot.winRatePct}%</strong></div>
+      <div class="info-panel-stat"><span>Practice runs</span><strong>${botStats.practice.matches}</strong></div>
+      <div class="info-panel-stat"><span>Fastest delivery</span><strong>${clockTextFromMs(botStats.fastestDeliveryMs)}</strong></div>
+      <div class="info-panel-stat"><span>Time played</span><strong>${clockTextFromMs(botStats.playTimeMs)}</strong></div>
+      <div class="info-panel-stat"><span>Hurdles placed</span><strong>${botStats.hurdlesPlaced}</strong></div>
+    </div>
+    <div class="info-panel-columns">
+      <div>
+        <h3>Bot wins by strength</h3>
+        <table class="info-panel-table"><tbody>${intensityRows}</tbody></table>
+      </div>
+    </div>
+    <h3>Recent bot matches</h3>
+    <table class="info-panel-table">
+      <thead><tr><th>Mode</th><th>Role</th><th>Bot</th><th>City</th><th>Result</th><th>How</th><th class="info-panel-number">Time</th></tr></thead>
+      <tbody>${recentRows}</tbody>
+    </table>
+  `;
+}
+
 export function profileStatsHtml(
-  profile: { stats?: ProfileStatsResponse | null; recentMatches?: ProfileRecentMatch[] },
+  profile: { stats?: ProfileStatsResponse | null; recentMatches?: ProfileRecentMatch[]; botStats?: ProfileBotStats },
   config: GameConfigResponse | null
 ): string {
   const stats = profile.stats ?? {};
@@ -216,6 +270,7 @@ export function profileStatsHtml(
         <table class="info-panel-table"><tbody>${hurdleUsage}</tbody></table>
       </div>
     </div>
+    ${botStatsHtml(profile.botStats)}
   `;
 }
 

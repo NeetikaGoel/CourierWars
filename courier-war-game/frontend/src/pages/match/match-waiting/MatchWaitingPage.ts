@@ -3,6 +3,7 @@ import matchWaitingPageHtml from "./MatchWaitingPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { FrontendMatchStatusValue } from "../../../constants/FrontendMatchStatusValue";
 import type { GameConfigResponse, MatchmakingStatsResponse } from "../../../common/apiType/GameInfoApiType";
+import type { MatchCreateRequest, MatchCreateResponse } from "../../../common/apiType/MatchApiType";
 import type { ProfileRecentMatch, ProfileStatsResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
 import { comingSoonShow, infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
@@ -22,6 +23,8 @@ export interface MatchWaitingPageMatchState {
 export interface MatchWaitingPageMatchApi {
   getState?: (matchId: string, knownVersion: number) => Promise<MatchWaitingPageMatchState>;
   cancelMatch?: (matchId: string) => Promise<unknown>;
+  // starts a bot match in place of the search (the "play a bot instead" button)
+  createMatch?: (payload: MatchCreateRequest) => Promise<MatchCreateResponse>;
 }
 
 export interface MatchWaitingPageGameInfoApi {
@@ -74,6 +77,7 @@ export interface MatchWaitingPageDependencies {
 
 type MatchWaitingRole = "courier" | "saboteur";
 
+const MATCH_WAITING_BOT_OFFER_MS = 8000; // after this long without an opponent, offer a bot match
 const MATCH_WAITING_SIMULATED_SECONDS = 10;
 const MATCH_WAITING_PROGRESS_INTERVAL_MS = 100;
 const MATCH_WAITING_POLL_INTERVAL_MS = 1000;
@@ -212,6 +216,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   const homeButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-button]");
   const homeNavButton = root.querySelector<HTMLButtonElement>("[data-waiting-home-nav]");
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-waiting-cancel-button]");
+  const botButton = root.querySelector<HTMLButtonElement>("[data-waiting-bot-button]");
   const inactiveNavButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>("[data-waiting-features-nav], [data-waiting-settings-nav]")
   );
@@ -333,6 +338,11 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     setProgress(root, progress);
     setText(root, "[data-waiting-estimated-time]", clockTextFromMs(elapsedMs));
 
+    if (botButton?.hidden && deps.matchApi?.createMatch && elapsedMs >= MATCH_WAITING_BOT_OFFER_MS) {
+      botButton.hidden = false;
+      setText(root, "[data-waiting-tip-text]", "Nobody yet? Play the same match against a bot, or keep waiting.");
+    }
+
     if (deps.matchApi?.getState) {
       const isStable = lastPollOkAtMs > 0 && Date.now() - lastPollOkAtMs < MATCH_WAITING_CONNECTION_STALE_MS;
       setText(root, "[data-waiting-connection]", lastPollOkAtMs === 0 ? "Connecting" : isStable ? "Stable" : "Reconnecting");
@@ -407,6 +417,63 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     }
   };
 
+  // nobody came: leave the queue and play the same role, difficulty and city against a bot
+  const onBotInstead = async (): Promise<void> => {
+    if (!deps.matchApi?.createMatch || didNavigateToLoading) {
+      return;
+    }
+
+    pageErrorClear(root);
+    botButton?.setAttribute("disabled", "true");
+
+    try {
+      if (deps.matchApi.cancelMatch) {
+        await deps.matchApi.cancelMatch(matchId);
+      }
+    } catch {
+      // the opponent may have joined a moment ago; if so, play them instead
+      await pollMatchState();
+
+      if (didNavigateToLoading) {
+        return;
+      }
+    }
+
+    try {
+      const response = await deps.matchApi.createMatch({
+        difficulty,
+        rolePreference: selfRole,
+        mapVersion,
+        mapGenerationVersion,
+        mode: "bot",
+        cityPlan: mapId || "any",
+      });
+      const assignedRole = roleFromValue(response.assignedRole);
+
+      disposed = true;
+      didNavigateToLoading = true;
+      deps.actions.goToMatchLoading({
+        matchId: String(response.matchId),
+        assignedRole,
+        opponentRole: response.opponentRole ? roleFromValue(response.opponentRole) : oppositeRole(assignedRole),
+        rolePreference: selfRole,
+        difficulty,
+        mapId,
+        mapName,
+        mapVersion,
+        mapGenerationVersion,
+        stateVersion: response.stateVersion ?? 0,
+      });
+    } catch (errorObject) {
+      pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Unable to start a bot match");
+      botButton?.removeAttribute("disabled");
+    }
+  };
+
+  const onBotInsteadClick = (): void => {
+    void onBotInstead();
+  };
+
   // leaving through the logo or nav also cancels, so the player does not stay in the queue
   const onLeave = (): void => {
     void onCancel();
@@ -415,6 +482,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   homeButton?.addEventListener("click", onLeave);
   homeNavButton?.addEventListener("click", onLeave);
   cancelButton?.addEventListener("click", onCancel);
+  botButton?.addEventListener("click", onBotInsteadClick);
   statsNavButton?.addEventListener("click", onStatsClick);
   howToPlayNavButton?.addEventListener("click", onHowToPlay);
 
@@ -455,6 +523,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     homeButton?.removeEventListener("click", onLeave);
     homeNavButton?.removeEventListener("click", onLeave);
     cancelButton?.removeEventListener("click", onCancel);
+    botButton?.removeEventListener("click", onBotInsteadClick);
     statsNavButton?.removeEventListener("click", onStatsClick);
     howToPlayNavButton?.removeEventListener("click", onHowToPlay);
 

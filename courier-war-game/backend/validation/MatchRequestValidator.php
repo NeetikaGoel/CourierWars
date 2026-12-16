@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 //validates match creation body and polling query params
 
+require_once __DIR__ . '/../config/BotConfig.php';
 require_once __DIR__ . '/../config/MapGenerationConfig.php';
 require_once __DIR__ . '/../config/MatchConfig.php';
 require_once __DIR__ . '/../config/MatchmakingConfig.php';
+require_once __DIR__ . '/../constants/BotIntensityValue.php';
+require_once __DIR__ . '/../constants/CityPlanValue.php';
+require_once __DIR__ . '/../constants/MatchModeValue.php';
 require_once __DIR__ . '/../constants/MatchRequestFieldName.php';
 require_once __DIR__ . '/CommonFieldValidator.php';
 
@@ -45,11 +49,46 @@ class MatchRequestValidator
             throw new InvalidArgumentException('map generation version is invalid'); // rejects unsupported generator version
         }
 
+        //optional: play a bot (timed) or practise against one (no timer); online is the default
+        $mode = $this->_commonFieldValidator->optionalStringGet($body, MatchRequestFieldName::MODE) ?? MatchModeValue::ONLINE;
+
+        if (!MatchModeValue::isValid($mode)) {
+            throw new InvalidArgumentException('mode is invalid');
+        }
+
+        $botIntensity = $this->_commonFieldValidator->optionalStringGet($body, MatchRequestFieldName::BOT_INTENSITY) ?? BotConfig::INTENSITY_DEFAULT;
+
+        if (!BotIntensityValue::isValid($botIntensity)) {
+            throw new InvalidArgumentException('bot intensity is invalid');
+        }
+
+        //0 = the difficulty's timer
+        $timerSeconds = $this->optionalUnsignedIntGet($body[MatchRequestFieldName::TIMER_SECONDS] ?? null, MatchRequestFieldName::TIMER_SECONDS, 0, BotConfig::TIMER_SECONDS_MAX, 0);
+
+        if ($timerSeconds !== 0 && $timerSeconds < BotConfig::TIMER_SECONDS_MIN) {
+            throw new InvalidArgumentException('timerSeconds is out of range');
+        }
+
+        //a city plan picks that plan's featured map; missing or "any" keeps the shared random maps
+        $cityPlan = $this->_commonFieldValidator->optionalStringGet($body, MatchRequestFieldName::CITY_PLAN);
+
+        if ($cityPlan === 'any') {
+            $cityPlan = null;
+        }
+
+        if ($cityPlan !== null && !CityPlanValue::isValid($cityPlan)) {
+            throw new InvalidArgumentException('city plan is invalid');
+        }
+
         return [
             MatchRequestFieldName::DIFFICULTY => $difficulty, // returns validated difficulty
             MatchRequestFieldName::ROLE_PREFERENCE => $rolePreference, // returns validated role preference
             MatchRequestFieldName::MAP_VERSION => $mapVersion, // returns validated map version
             MatchRequestFieldName::MAP_GENERATION_VERSION => $mapGenerationVersion, // returns validated generator version
+            MatchRequestFieldName::MODE => $mode,
+            MatchRequestFieldName::BOT_INTENSITY => $botIntensity,
+            MatchRequestFieldName::TIMER_SECONDS => $timerSeconds,
+            MatchRequestFieldName::CITY_PLAN => $cityPlan,
         ];
     }
 

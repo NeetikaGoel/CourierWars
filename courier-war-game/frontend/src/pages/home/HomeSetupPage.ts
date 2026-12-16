@@ -16,6 +16,7 @@ import {
 } from "../../common/format/GameTextFormatter";
 import { comingSoonShow, infoPanelOpen, infoNoticeShow } from "../shared/InfoPanel";
 import { howToPlayHtml, mapInfoHtml, profileStatsHtml } from "../shared/GameGuideContent";
+import { cityDisplaySettingsGet, cityDisplaySettingsSave } from "../../game/city/CityMatchGameController";
 
 export interface HomeSetupPageProfileStats {
   totalMatches?: number;
@@ -63,6 +64,10 @@ export interface HomeSetupPageMatchApi {
     rolePreference: string;
     mapVersion: string;
     mapGenerationVersion: string;
+    mode?: string;
+    botIntensity?: string;
+    timerSeconds?: number;
+    cityPlan?: string;
   }) => Promise<HomeSetupPageMatchCreateResponse>;
 }
 
@@ -100,10 +105,64 @@ export interface HomeSetupPageDependencies {
   actions: HomeSetupPageActions;
 }
 
-// the city is generated per match; this id/name only labels the single map card
-const HOME_MAP_ID = "neo-city";
-const HOME_MAP_NAME = "Neo City";
 const QUEUE_STATS_REFRESH_MS = 5000;
+const HOME_SETUP_STORAGE_KEY = "courierWar.homeSetup";
+
+type HomeMode = "online" | "bot" | "practice";
+
+interface HomeCityOption {
+  name: string;
+  caption: string;
+  image: string;
+}
+
+// "any" uses the shared pool of generated maps; a plan uses that plan's checked map
+const HOME_CITY_OPTIONS: Record<string, HomeCityOption> = {
+  any: { name: "Any City", caption: "A random map from the city pool", image: "/assets/homepage/map.png" },
+  grid: { name: "Grid City", caption: "Avenues on a shifted grid around the downtown towers", image: "/assets/homepage/cities/grid.jpg" },
+  "central-park": { name: "Central Park", caption: "A big park in the middle; the roads run around it", image: "/assets/homepage/cities/central-park.jpg" },
+  lake: { name: "Lake City", caption: "A lake crossed by wide bridges", image: "/assets/homepage/cities/lake.jpg" },
+  ring: { name: "Ring Road", caption: "A fast ring road around downtown", image: "/assets/homepage/cities/ring.jpg" },
+  river: { name: "River City", caption: "A river splits the city; three bridges cross it", image: "/assets/homepage/cities/river.jpg" },
+};
+
+const HOME_MODE_TEXT: Record<HomeMode, { hint: string; start: string }> = {
+  online: { hint: "Play a real opponent. If nobody turns up, switch to a bot from the waiting screen.", start: "Find Match" },
+  bot: { hint: "A bot takes the other role and plays to win. Pick its strength and your time limit.", start: "Play Vs Bot" },
+  practice: { hint: "No timer, no pressure: learn the roads and the deck against a bot.", start: "Start Practice" },
+};
+
+interface HomeSetupChoices {
+  mode: HomeMode;
+  intensity: string;
+  city: string;
+  customTimer: boolean;
+  timerSeconds: number;
+}
+
+const HOME_SETUP_DEFAULTS: HomeSetupChoices = { mode: "online", intensity: "steady", city: "any", customTimer: false, timerSeconds: 90 };
+
+function homeSetupChoicesGet(): HomeSetupChoices {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(HOME_SETUP_STORAGE_KEY) ?? "{}") as Partial<HomeSetupChoices>;
+    const mode = stored.mode === "bot" || stored.mode === "practice" ? stored.mode : "online";
+    const intensity = ["casual", "steady", "intense"].includes(String(stored.intensity)) ? String(stored.intensity) : HOME_SETUP_DEFAULTS.intensity;
+    const city = typeof stored.city === "string" && stored.city in HOME_CITY_OPTIONS ? stored.city : HOME_SETUP_DEFAULTS.city;
+    const timerSeconds = Math.min(600, Math.max(45, Math.round(Number(stored.timerSeconds) || HOME_SETUP_DEFAULTS.timerSeconds)));
+
+    return { mode, intensity, city, customTimer: stored.customTimer === true, timerSeconds };
+  } catch {
+    return { ...HOME_SETUP_DEFAULTS };
+  }
+}
+
+function homeSetupChoicesSave(choices: HomeSetupChoices): void {
+  try {
+    window.localStorage.setItem(HOME_SETUP_STORAGE_KEY, JSON.stringify(choices));
+  } catch {
+    // private mode: choices are simply not remembered
+  }
+}
 
 interface HomeMapVersion {
   mapVersion: string;
@@ -139,7 +198,16 @@ function matchSettingsRender(root: HTMLElement, config: GameConfigResponse, prof
   setText(root, "[data-home-setting-deck-value]", `${config.saboteur.hurdles.length} Hurdles · ${profile.activeHurdleCountMax} Active Max`);
 }
 
-function queueTextRender(root: HTMLElement, stats: MatchmakingStatsResponse, difficulty: string): void {
+function queueTextRender(root: HTMLElement, stats: MatchmakingStatsResponse | null, difficulty: string, mode: string): void {
+  if (mode !== "online") {
+    setText(root, "[data-home-queue-text]", mode === "practice" ? "Practice runs count in your bot stats, not your online record." : "The bot is ready when you are. Wins count in your bot stats.");
+    return;
+  }
+
+  if (!stats) {
+    return;
+  }
+
   const courierCount = stats.waitingByRole.courier?.[difficulty] ?? 0;
   const saboteurCount = stats.waitingByRole.saboteur?.[difficulty] ?? 0;
   const label = difficultyLabel(difficulty);
@@ -148,7 +216,7 @@ function queueTextRender(root: HTMLElement, stats: MatchmakingStatsResponse, dif
     root,
     "[data-home-queue-text]",
     courierCount + saboteurCount === 0
-      ? `Nobody is waiting on ${label} right now. Start a match and share the link with a friend.`
+      ? `Nobody is waiting on ${label} right now. Open a match and wait, or play a bot.`
       : `Waiting on ${label}: ${courierCount} Courier · ${saboteurCount} Saboteur`
   );
 }
@@ -179,6 +247,11 @@ function setText(root: HTMLElement, selector: string, value: string): void {
   if (element) {
     element.textContent = value;
   }
+}
+
+function setPressed(button: HTMLButtonElement, isSelected: boolean): void {
+  button.classList.toggle("home-setup-choice-selected", isSelected);
+  button.setAttribute("aria-pressed", String(isSelected));
 }
 
 function setSelectedButton(buttonList: HTMLButtonElement[], selectedButton: HTMLButtonElement): void {
@@ -275,15 +348,16 @@ function goToWaitingOrLoading(
   selectedRole: string,
   selectedDifficulty: string,
   status: number | undefined,
-  mapVersion: HomeMapVersion | null
+  mapVersion: HomeMapVersion | null,
+  cityId: string
 ): void {
   if (status === FrontendMatchStatusValue.Waiting && deps.actions.goToMatchWaiting) {
     deps.actions.goToMatchWaiting(matchId, {
       assignedRole,
       rolePreference: selectedRole,
       difficulty: selectedDifficulty,
-      mapId: HOME_MAP_ID,
-      mapName: HOME_MAP_NAME,
+      mapId: cityId,
+      mapName: HOME_CITY_OPTIONS[cityId]?.name ?? "Any City",
       mapVersion: mapVersion?.mapVersion ?? "",
       mapGenerationVersion: mapVersion?.mapGenerationVersion ?? "",
     });
@@ -303,20 +377,27 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
 
   let selectedRole = "any";
   let selectedDifficulty = "medium";
+  const choices = homeSetupChoicesGet();
 
   const roleButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-role-option]"));
   const difficultyButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-difficulty-option]"));
   const startButton = root.querySelector<HTMLButtonElement>("[data-home-start-match]");
   const backButton = root.querySelector<HTMLButtonElement>("[data-home-back-button]");
   const backButtonSecondary = root.querySelector<HTMLButtonElement>("[data-home-back-button-secondary]");
-  const mapCard = root.querySelector<HTMLButtonElement>("[data-home-map-option]");
   const mapInfoButton = root.querySelector<HTMLElement>("[data-home-map-info]");
+  const cityButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-city-option]"));
+  const modeButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-mode-option]"));
+  const intensityButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-intensity-option]"));
+  const botOptions = root.querySelector<HTMLElement>("[data-home-bot-options]");
+  const timerInput = root.querySelector<HTMLInputElement>("[data-home-timer-input]");
+  const timerCustomInput = root.querySelector<HTMLInputElement>("[data-home-timer-custom]");
+  const trafficButton = root.querySelector<HTMLButtonElement>("[data-home-setting-traffic]");
   const comingSoonButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>("[data-home-nav-features], [data-home-nav-settings]")
   );
   const howToPlayButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>(
-      "[data-home-nav-how-to-play], [data-home-setting-mode], [data-home-setting-lives], [data-home-setting-cooldown]"
+      "[data-home-nav-how-to-play], [data-home-setting-lives], [data-home-setting-cooldown]"
     )
   );
   const statsNavButton = root.querySelector<HTMLButtonElement>("[data-home-nav-stats]");
@@ -340,13 +421,89 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       queueStats = await deps.gameInfoApi.matchmakingStatsGet();
 
       if (isMounted) {
-        queueTextRender(root, queueStats, selectedDifficulty);
+        queueTextRender(root, queueStats, selectedDifficulty, choices.mode);
       }
     } catch {
       // the queue line is optional; keep the previous text
     }
   };
   const homeNavButton = root.querySelector<HTMLButtonElement>("[data-home-nav-home]");
+
+  // ---------- city, opponent, bot strength, time limit, traffic ----------
+
+  const choicesRender = (): void => {
+    const city = HOME_CITY_OPTIONS[choices.city] ?? HOME_CITY_OPTIONS.any;
+    const image = root.querySelector<HTMLImageElement>("[data-home-city-image]");
+
+    if (image && image.getAttribute("src") !== city.image) {
+      image.src = city.image;
+      image.alt = `${city.name} preview`;
+    }
+
+    setText(root, "[data-home-city-name]", city.name);
+    setText(root, "[data-home-city-caption]", choices.mode === "online" && choices.city !== "any"
+      ? `${city.caption}. Used when you open the match; joining someone plays their city.`
+      : city.caption);
+    cityButtons.forEach((button) => setPressed(button, button.dataset.homeCityOption === choices.city));
+    modeButtons.forEach((button) => setPressed(button, button.dataset.homeModeOption === choices.mode));
+    intensityButtons.forEach((button) => setPressed(button, button.dataset.homeIntensityOption === choices.intensity));
+
+    if (botOptions) botOptions.hidden = choices.mode === "online";
+    root.querySelector<HTMLElement>("[data-home-timer-row]")?.toggleAttribute("hidden", choices.mode !== "bot");
+    root.querySelector<HTMLElement>("[data-home-timer-custom-row]")?.toggleAttribute("hidden", choices.mode !== "bot");
+
+    if (timerInput) {
+      timerInput.value = String(choices.timerSeconds);
+      timerInput.disabled = !choices.customTimer;
+    }
+
+    if (timerCustomInput) timerCustomInput.checked = choices.customTimer;
+    setText(root, "[data-home-timer-value]", choices.customTimer ? clockTextFromMs(choices.timerSeconds * 1000) : "Auto");
+    setText(root, "[data-home-mode-hint]", HOME_MODE_TEXT[choices.mode].hint);
+    setText(root, "[data-home-start-match] span", HOME_MODE_TEXT[choices.mode].start);
+    queueTextRender(root, queueStats, selectedDifficulty, choices.mode);
+
+    const traffic = cityDisplaySettingsGet().traffic;
+    setText(root, "[data-home-traffic-value]", traffic ? "On" : "Off");
+    trafficButton?.setAttribute("aria-pressed", String(traffic));
+  };
+
+  const choiceSet = (change: Partial<HomeSetupChoices>): void => {
+    Object.assign(choices, change);
+    homeSetupChoicesSave(choices);
+    pageErrorClear(root);
+    choicesRender();
+  };
+
+  const onChoiceClick = (event: Event): void => {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>("button");
+
+    if (!button) return;
+    if (button.dataset.homeCityOption) choiceSet({ city: button.dataset.homeCityOption });
+    if (button.dataset.homeModeOption) choiceSet({ mode: button.dataset.homeModeOption as HomeMode });
+    if (button.dataset.homeIntensityOption) choiceSet({ intensity: button.dataset.homeIntensityOption });
+  };
+
+  const onTimerInput = (): void => {
+    choiceSet({ timerSeconds: Number(timerInput?.value ?? HOME_SETUP_DEFAULTS.timerSeconds) });
+  };
+
+  const onTimerCustomChange = (): void => {
+    choiceSet({ customTimer: timerCustomInput?.checked === true });
+  };
+
+  const onTrafficClick = (): void => {
+    const display = cityDisplaySettingsGet();
+    cityDisplaySettingsSave({ ...display, traffic: !display.traffic });
+    choicesRender();
+  };
+
+  const choiceButtonList = [...cityButtons, ...modeButtons, ...intensityButtons];
+  choiceButtonList.forEach((button) => button.addEventListener("click", onChoiceClick));
+  timerInput?.addEventListener("input", onTimerInput);
+  timerCustomInput?.addEventListener("change", onTimerCustomChange);
+  trafficButton?.addEventListener("click", onTrafficClick);
+  choicesRender();
 
   const onRoleClickHandlers = roleButtons.map((button) => {
     const handler = (): void => {
@@ -369,7 +526,7 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       }
 
       if (queueStats) {
-        queueTextRender(root, queueStats, selectedDifficulty);
+        queueTextRender(root, queueStats, selectedDifficulty, choices.mode);
       }
     };
 
@@ -425,7 +582,7 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
 
     try {
       startButton?.setAttribute("disabled", "true");
-      pageLoadingSet(root, true, "Creating match...");
+      pageLoadingSet(root, true, choices.mode === "online" ? "Finding a match..." : "Setting up the bot match...");
 
       if (deps.matchApi && !mapVersion && deps.mapApi) {
         mapInfo = await deps.mapApi.currentMapGet();
@@ -443,6 +600,10 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
             rolePreference: selectedRole,
             mapVersion: mapVersion.mapVersion,
             mapGenerationVersion: mapVersion.mapGenerationVersion,
+            mode: choices.mode,
+            botIntensity: choices.intensity,
+            timerSeconds: choices.mode === "bot" && choices.customTimer ? choices.timerSeconds : 0,
+            cityPlan: choices.city,
           })
         : {
             matchId: "prototype-match",
@@ -466,7 +627,8 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
         selectedRole,
         selectedDifficulty,
         response.status,
-        mapVersion
+        mapVersion,
+        choices.city
       );
     } catch (errorObject) {
       pageErrorShow(root, errorObject instanceof Error ? errorObject.message : "Unable to create match");
@@ -489,19 +651,14 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       return;
     }
 
-    infoPanelOpen(HOME_MAP_NAME, mapInfoHtml(mapInfo), "Generated city map");
-  };
-
-  const onMapClick = (): void => {
-    pageErrorClear(root);
-    mapCard?.classList.add("home-setup-choice-selected");
+    const city = HOME_CITY_OPTIONS[choices.city] ?? HOME_CITY_OPTIONS.any;
+    infoPanelOpen(city.name, mapInfoHtml(mapInfo), city.caption);
   };
 
   startButton?.addEventListener("click", onStartMatch);
   backButton?.addEventListener("click", onBack);
   backButtonSecondary?.addEventListener("click", onBack);
   homeNavButton?.addEventListener("click", onBack);
-  mapCard?.addEventListener("click", onMapClick);
   mapInfoButton?.addEventListener("click", onMapInfo);
   statsNavButton?.addEventListener("click", onStatsClick);
 
@@ -572,7 +729,10 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     backButton?.removeEventListener("click", onBack);
     backButtonSecondary?.removeEventListener("click", onBack);
     homeNavButton?.removeEventListener("click", onBack);
-    mapCard?.removeEventListener("click", onMapClick);
+    choiceButtonList.forEach((button) => button.removeEventListener("click", onChoiceClick));
+    timerInput?.removeEventListener("input", onTimerInput);
+    timerCustomInput?.removeEventListener("change", onTimerCustomChange);
+    trafficButton?.removeEventListener("click", onTrafficClick);
     mapInfoButton?.removeEventListener("click", onMapInfo);
     statsNavButton?.removeEventListener("click", onStatsClick);
 

@@ -25,6 +25,11 @@ class DrawService
         return $this->_matchActionRunner->run($authContext, $matchId, 'drawOffer', $validatedBody, $idempotencyKey, null,
             function (array $matchState, string $role, int $nowMs): array {
                 $this->activeRequire($matchState);
+
+                if (isset($matchState['bot'])) {
+                    throw new LogicException('the bot plays on: leave or forfeit to stop'); // nobody would answer the offer
+                }
+
                 $activeOffer = $this->activeDrawOfferGet($matchState, $nowMs);
 
                 if ($activeOffer !== null && (string)$activeOffer['offeredByRole'] !== $role) {

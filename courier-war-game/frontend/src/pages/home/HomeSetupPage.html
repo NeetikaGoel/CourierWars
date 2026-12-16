@@ -339,43 +339,62 @@
       <aside class="home-setup-rightbar">
         <section class="home-setup-map-section">
           <div class="home-setup-section-heading">
-            <h2>2. Select Map</h2>
-            <p>A new city is generated for every match</p>
+            <h2>2. Select City</h2>
+            <p data-home-city-caption>Any city: a random map from the city pool</p>
           </div>
 
-          <button
-            class="home-setup-map-card home-setup-choice-card home-setup-choice-selected"
-            type="button"
-            data-home-map-option="neo-city"
-            aria-pressed="true"
-          >
-            <span class="home-setup-choice-light"></span>
+          <div class="home-setup-city-preview">
+            <img data-home-city-image src="/assets/homepage/map.png" alt="City preview" />
+            <span class="home-setup-city-name" data-home-city-name>Any City</span>
+            <button class="home-setup-map-info-button" type="button" data-home-map-info>
+              <b>Map Info</b>
+              <i>i</i>
+            </button>
+          </div>
 
-            <span class="home-setup-map-preview">
-              <img src="/assets/homepage/map.png" alt="Neo City map preview" />
-            </span>
-
-            <span class="home-setup-map-copy">
-              <span>
-                <strong>Neo City</strong>
-                <p>A generated city full of hidden routes, shortcuts, and high-risk zones.</p>
-              </span>
-
-              <span class="home-setup-map-info-button" data-home-map-info>
-                <b>Map Info</b>
-                <i>i</i>
-              </span>
-            </span>
-          </button>
+          <div class="home-setup-city-grid" role="radiogroup" aria-label="City">
+            <button class="home-setup-city-chip home-setup-choice-selected" type="button" data-home-city-option="any" aria-pressed="true">Any</button>
+            <button class="home-setup-city-chip" type="button" data-home-city-option="grid" aria-pressed="false">Grid</button>
+            <button class="home-setup-city-chip" type="button" data-home-city-option="central-park" aria-pressed="false">Park</button>
+            <button class="home-setup-city-chip" type="button" data-home-city-option="lake" aria-pressed="false">Lake</button>
+            <button class="home-setup-city-chip" type="button" data-home-city-option="ring" aria-pressed="false">Ring</button>
+            <button class="home-setup-city-chip" type="button" data-home-city-option="river" aria-pressed="false">River</button>
+          </div>
         </section>
 
         <section class="home-setup-match-settings">
           <h2>Match Settings</h2>
 
-          <button class="home-setup-setting-row" type="button" data-home-setting-mode>
-            <span>👥</span>
-            <strong>Mode</strong>
-            <em>1 Courier vs 1 Saboteur</em>
+          <div class="home-setup-segment" role="radiogroup" aria-label="Opponent">
+            <button type="button" class="home-setup-segment-option home-setup-choice-selected" data-home-mode-option="online" aria-pressed="true">Online</button>
+            <button type="button" class="home-setup-segment-option" data-home-mode-option="bot" aria-pressed="false">Vs Bot</button>
+            <button type="button" class="home-setup-segment-option" data-home-mode-option="practice" aria-pressed="false">Practice</button>
+          </div>
+          <p class="home-setup-mode-hint" data-home-mode-hint>Play a real opponent. If nobody turns up, switch to a bot from the waiting screen.</p>
+
+          <div class="home-setup-bot-options" data-home-bot-options hidden>
+            <span class="home-setup-option-label">Bot Strength</span>
+            <div class="home-setup-segment home-setup-segment-small" role="radiogroup" aria-label="Bot strength">
+              <button type="button" class="home-setup-segment-option" data-home-intensity-option="casual" aria-pressed="false">Casual</button>
+              <button type="button" class="home-setup-segment-option home-setup-choice-selected" data-home-intensity-option="steady" aria-pressed="true">Steady</button>
+              <button type="button" class="home-setup-segment-option" data-home-intensity-option="intense" aria-pressed="false">Intense</button>
+            </div>
+
+            <label class="home-setup-timer-row" data-home-timer-row>
+              <span class="home-setup-option-label">Time Limit</span>
+              <input type="range" min="45" max="600" step="15" value="90" data-home-timer-input aria-label="Time limit in seconds" />
+              <output data-home-timer-value>1:30</output>
+            </label>
+            <label class="home-setup-check-row" data-home-timer-custom-row>
+              <input type="checkbox" data-home-timer-custom />
+              <span>Custom time limit (otherwise the difficulty's timer)</span>
+            </label>
+          </div>
+
+          <button class="home-setup-setting-row" type="button" data-home-setting-traffic aria-pressed="true">
+            <span>🚦</span>
+            <strong>City Traffic</strong>
+            <em data-home-traffic-value>On</em>
           </button>
 
           <button class="home-setup-setting-row" type="button" data-home-setting-lives>

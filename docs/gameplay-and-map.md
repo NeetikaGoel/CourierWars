@@ -86,6 +86,17 @@ Difficulty changes what each player knows and how strong the Saboteur is, not ju
 
 Hard gives the Courier more time because they have to find their own way against longer, more frequent hurdles.
 
+## Bot opponent
+
+Vs Bot and Practice matches put a bot in the other seat. `MatchBotEngine` holds the bot decisions (the same functions the balance simulator plays, so the simulator's balance numbers describe these bots). `MatchBotService` plays them on the live server. There is no game loop: every poll and every player action first replays the bot's decisions in 50 ms steps from its last step up to now (`PollingStateService::endedStateSettle`), so the bot acts at the right moments and always before the player's own action. After a long gap (a hidden tab) it replays only the last minute.
+
+- **Courier bot:** plans the cheapest route around the hurdles it has noticed, waits at short red lights, and uses Shield and Speed Boost.
+- **Saboteur bot:** sees the Courier only at radar pings, guesses where it is now, and aims the best affordable card ahead of it.
+- **Strength:** `BotConfig` sets how late a hurdle is noticed, how far the route judgement is off, extra step and turn delay (Courier), and the time between decisions and the aim error (Saboteur). Steady is the simulator's balanced human; Casual is slower and sloppier; Intense reacts in about 0.4 s and aims exactly.
+- **State and privacy:** the bot's memory is `state.bot`. The view removes it, because the Courier bot's plan is its route; the player only sees `opponentIsBot` and `botIntensity`. Draw offers are refused in bot matches.
+- **Timers:** Practice sets `timerEnabled: false`; the server keeps a 30-minute cap, and the HUD shows ∞.
+- **Results:** results are saved to `cw_bot_match_history`.
+
 ## Balance tuning
 
 `backend/scripts/balance-simulate.php` plays bot-versus-bot matches through the real engine on real generated maps. The Courier bot has human-like reaction time, route noise and turn delay that grow with difficulty; the Saboteur bot only sees radar pings and aims with error.

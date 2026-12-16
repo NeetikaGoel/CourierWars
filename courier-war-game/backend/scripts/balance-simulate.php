@@ -24,6 +24,7 @@ require_once __DIR__ . '/../constants/HurdleTypeValue.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/../service/MapGenerationService.php';
+require_once __DIR__ . '/../service/MatchBotEngine.php';
 require_once __DIR__ . '/../service/MatchRouteFinder.php';
 require_once __DIR__ . '/../service/MatchRulesEngine.php';
 require_once __DIR__ . '/../service/MatchRulesGrid.php';
@@ -44,6 +45,7 @@ const SIM_COURIER_TURN_DELAY_MS = 70; // a human needs a moment to change key
 const SIM_COURIER_LIFE_PENALTY_COST = 20.0; // how many tile-cost units a human would pay to keep a life
 const SIM_SABOTEUR_THINK_MS = 1100; // time between two Saboteur decisions (look, pick a card, click)
 const SIM_SABOTEUR_AIM_ERROR_TILES = 1; // clicks land up to this far off the intended tile along the route
+const SIM_SABOTEUR_MODEL = ['thinkMs' => SIM_SABOTEUR_THINK_MS, 'thinkJitterMs' => 250, 'aimErrorTiles' => SIM_SABOTEUR_AIM_ERROR_TILES];
 
 $matchesPerDifficulty = (int)($argv[1] ?? 24);
 $mapCount = (int)($argv[2] ?? 6);
@@ -121,8 +123,8 @@ function simulateMatch(array $grid, string $difficulty): array
 {
     $startMs = 1_000_000;
     $state = simulateStateCreate($grid, $difficulty, $startMs);
-    $courierModel = SIM_COURIER_MODEL[$difficulty];
-    $noise = simulateNoiseCreate($grid, (float)$courierModel['routeNoise']);
+    $courierModel = SIM_COURIER_MODEL[$difficulty] + ['clientPollMs' => SIM_CLIENT_POLL_MS, 'lifePenaltyCost' => SIM_COURIER_LIFE_PENALTY_COST];
+    $noise = MatchBotEngine::noiseCreate($grid, (float)$courierModel['routeNoise']);
     $courierPlan = ['route' => [], 'knownKey' => null];
     $saboteurNextDecisionMs = $startMs + SIM_SABOTEUR_THINK_MS;
     $courierLastDirection = null;
@@ -140,9 +142,9 @@ function simulateMatch(array $grid, string $difficulty): array
 
         //Saboteur
         if ($nowMs >= $saboteurNextDecisionMs) {
-            $saboteurNextDecisionMs = $nowMs + SIM_SABOTEUR_THINK_MS + mt_rand(-250, 250);
+            $saboteurNextDecisionMs = $nowMs + MatchBotEngine::saboteurThinkMs(SIM_SABOTEUR_MODEL);
             $hurdleSequence++;
-            $state = simulateSaboteurAct($state, $grid, $nowMs, 'sim-' . $hurdleSequence);
+            $state = MatchBotEngine::saboteurAct($state, $grid, $nowMs, 'sim-' . $hurdleSequence, SIM_SABOTEUR_MODEL);
         }
 
         //Courier
@@ -150,7 +152,7 @@ function simulateMatch(array $grid, string $difficulty): array
             continue;
         }
 
-        [$state, $courierPlan, $moved, $direction] = simulateCourierAct($state, $grid, $nowMs, $courierModel, $noise, $courierPlan);
+        [$state, $courierPlan, $moved, $direction] = MatchBotEngine::courierAct($state, $grid, $nowMs, $courierModel, $noise, $courierPlan);
 
         if ($moved && $courierLastDirection !== null && $direction !== $courierLastDirection) {
             $state[MatchStateFieldName::COURIER]['nextMoveAtMs'] += SIM_COURIER_TURN_DELAY_MS;
@@ -213,247 +215,4 @@ function simulateStateCreate(array $grid, string $difficulty, int $startMs): arr
     ];
 }
 
-//a fixed per-tile misjudgement: the Courier's idea of how good each tile is
-function simulateNoiseCreate(array $grid, float $routeNoise): array
-{
-    if ($routeNoise <= 0) {
-        return [];
-    }
-
-    $noise = [];
-    $tileCount = (int)$grid['widthTiles'] * (int)$grid['heightTiles'];
-
-    for ($index = 0; $index < $tileCount; $index++) {
-        $noise[$index] = 1.0 + (mt_rand(-1000, 1000) / 1000) * $routeNoise;
-    }
-
-    return $noise;
-}
-
-// ---------- Courier bot ----------
-
-function simulateCourierAct(array $state, array $grid, int $nowMs, array $model, array $noise, array $plan): array
-{
-    $position = $state[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION];
-
-    //only hurdles placed at least one reaction time ago are on the Courier's mind
-    $knownState = $state;
-    $knownState[MatchStateFieldName::ACTIVE_HURDLES] = array_filter(
-        $state[MatchStateFieldName::ACTIVE_HURDLES],
-        fn(array $hurdle): bool => (int)$hurdle['startedAtMs'] + (int)$model['reactionMs'] <= $nowMs
-    );
-    $knownKey = implode(',', array_keys($knownState[MatchStateFieldName::ACTIVE_HURDLES]));
-
-    if ($plan['knownKey'] !== $knownKey || $plan['route'] === [] || $plan['from'] !== $position) {
-        $plan = simulateCourierPlan($knownState, $grid, $position, $noise, $nowMs);
-        $plan['knownKey'] = $knownKey;
-    }
-
-    if ($plan['route'] === []) {
-        return [$state, $plan, false, null]; // boxed in: wait for hurdles to expire
-    }
-
-    $next = $plan['route'][0];
-    $knownEffects = MatchRulesEngine::tileEffectsGet($knownState, $nowMs);
-    $nextIndex = MatchRulesGrid::index($grid, $next['x'], $next['y']);
-    $positionIndex = MatchRulesGrid::index($grid, $position['x'], $position['y']);
-
-    //a known red light ahead: wait if it turns green soon, otherwise run it (the plan already priced the life)
-    $signalId = $knownEffects['redSignal'][$nextIndex] ?? null;
-
-    if ($signalId !== null && ($knownEffects['redSignal'][$positionIndex] ?? null) !== $signalId) {
-        $redUntilMs = (int)($state[MatchStateFieldName::TRAFFIC_SIGNALS][$signalId]['redUntilMs'] ?? 0);
-        $waitCost = ($redUntilMs - $nowMs) / CourierMovementConfig::BASE_MOVE_DURATION_MS;
-
-        if ($waitCost < simulateLifePenalty($state) && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
-            return [$state, $plan, false, null];
-        }
-    }
-
-    //the client's auto-stop: a red light or barrier on the next tile that reached the screen (one
-    //poll) stops the Courier even before the player has reacted; the player then decides
-    $assistState = $state;
-    $assistState[MatchStateFieldName::ACTIVE_HURDLES] = array_filter(
-        $state[MatchStateFieldName::ACTIVE_HURDLES] ?? [],
-        fn(array $hurdle): bool => (int)$hurdle['startedAtMs'] + SIM_CLIENT_POLL_MS <= $nowMs
-    );
-    $assistEffects = MatchRulesEngine::tileEffectsGet($assistState, $nowMs);
-    $assistStop = (isset($assistEffects['hazard'][$nextIndex]) && !isset($knownEffects['hazard'][$nextIndex]))
-        || (($assistEffects['redSignal'][$nextIndex] ?? null) !== null && $signalId === null
-            && ($assistEffects['redSignal'][$positionIndex] ?? null) === null);
-
-    //on the last life a human never crashes a known barrier: it waits for it to go
-    $lastLifeStop = isset($knownEffects['hazard'][$nextIndex]) && simulateLifePenalty($state) > SIM_COURIER_LIFE_PENALTY_COST;
-
-    if (($assistStop || $lastLifeStop) && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
-        return [$state, $plan, false, null];
-    }
-
-    //a known road block on the next tile: wait for it to clear (the plan found no way round)
-    if (isset($knownEffects['blocked'][$nextIndex]) && !MatchRulesEngine::shieldIsActive($state, $nowMs)) {
-        return [simulateCourierAbilities($state, $plan, $knownEffects, $grid, $nowMs), $plan, false, null];
-    }
-
-    $state = simulateCourierAbilities($state, $plan, $knownEffects, $grid, $nowMs);
-    $direction = simulateDirection($position, $next);
-
-    try {
-        $state = MatchRulesEngine::courierMove($state, $grid, $position, $next, $direction, $nowMs);
-    } catch (LogicException) {
-        //a block the Courier had not noticed yet: it bumps into it and replans next tick
-        $plan['route'] = [];
-        return [$state, $plan, false, null];
-    }
-
-    array_shift($plan['route']);
-    $plan['from'] = $next;
-
-    return [$state, $plan, true, $direction];
-}
-
-//tile-cost units a human pays to keep a life; on the last life nothing is worth it
-function simulateLifePenalty(array $state): float
-{
-    return (int)($state[MatchStateFieldName::COURIER][MatchStateFieldName::LIVES] ?? 3) <= 1 ? 1000.0 : SIM_COURIER_LIFE_PENALTY_COST;
-}
-
-function simulateCourierPlan(array $knownState, array $grid, array $position, array $noise, int $nowMs): array
-{
-    $effects = MatchRulesEngine::tileEffectsGet($knownState, $nowMs);
-    $extraCost = [];
-
-    foreach (array_keys($effects['hazard']) as $index) {
-        $extraCost[$index] = simulateLifePenalty($knownState);
-    }
-
-    foreach ($effects['redSignal'] as $index => $signalId) {
-        $redUntilMs = (int)($knownState[MatchStateFieldName::TRAFFIC_SIGNALS][$signalId]['redUntilMs'] ?? 0);
-        $extraCost[$index] = min(simulateLifePenalty($knownState), max(0, $redUntilMs - $nowMs) / CourierMovementConfig::BASE_MOVE_DURATION_MS);
-    }
-
-    $multiplier = $effects['slow'];
-
-    foreach ($noise as $index => $factor) {
-        $multiplier[$index] = ($multiplier[$index] ?? 1.0) * $factor;
-    }
-
-    $result = MatchRouteFinder::cheapestRoute($grid, $position, $grid['deliveryTilePoint'], $effects['blocked'], $extraCost, $multiplier);
-
-    return ['route' => $result === null ? [] : $result['route'], 'from' => $position, 'knownKey' => null];
-}
-
-function simulateCourierAbilities(array $state, array $plan, array $knownEffects, array $grid, int $nowMs): array
-{
-    $cooldowns = $state[MatchStateFieldName::COURIER]['cooldowns'] ?? [];
-    $ready = fn(string $ability): bool => (int)($cooldowns[$ability] ?? 0) <= $nowMs;
-
-    //shield when a known hazard, red light or block is within the next few tiles of the plan
-    if ($ready(AbilityTypeValue::SHIELD)) {
-        foreach (array_slice($plan['route'], 0, 4) as $tile) {
-            $index = MatchRulesGrid::index($grid, $tile['x'], $tile['y']);
-
-            if (isset($knownEffects['hazard'][$index]) || isset($knownEffects['redSignal'][$index]) || isset($knownEffects['blocked'][$index])) {
-                return MatchRulesEngine::abilityUse($state, AbilityTypeValue::SHIELD, $nowMs);
-            }
-        }
-    }
-
-    if ($ready(AbilityTypeValue::SPEED_BOOST) && count($plan['route']) > 12) {
-        return MatchRulesEngine::abilityUse($state, AbilityTypeValue::SPEED_BOOST, $nowMs);
-    }
-
-    return $state;
-}
-
-// ---------- Saboteur bot ----------
-
-function simulateSaboteurAct(array $state, array $grid, int $nowMs, string $hurdleId): array
-{
-    $radar = MatchRulesEngine::radarGet($state, $nowMs);
-    //the Saboteur expects the Courier to go around the hurdles already on the map
-    $predictState = $state;
-    $predictState[MatchStateFieldName::COURIER][MatchStateFieldName::POSITION] = $radar['position'];
-    $route = MatchRulesEngine::routeGet($grid, $predictState, DifficultyConfig::ROUTE_HELP_SAFEST, $nowMs);
-
-    if ($route === []) {
-        return $state;
-    }
-
-    //where the Courier probably is now: tiles walked since the ping at an average pace
-    $tilesSincePing = (int)floor(($nowMs - (int)$radar['lastPingAtMs']) / (CourierMovementConfig::BASE_MOVE_DURATION_MS * 0.8));
-    $energy = MatchRulesEngine::energyAt($state, $nowMs);
-    $cooldowns = $state[MatchStateFieldName::SABOTEUR][MatchStateFieldName::COOLDOWNS] ?? [];
-    $candidateList = [];
-
-    foreach (HurdleConfig::ENABLED_HURDLE_TYPES as $hurdleType) {
-        $rule = HurdleConfig::ruleFor($hurdleType);
-
-        if ((int)($cooldowns[$hurdleType] ?? 0) > $nowMs || $energy < (int)$rule['energyCost']) {
-            continue;
-        }
-
-        //hazards are aimed close so the Courier cannot react; blocks and slows further ahead so they are still up on arrival
-        [$leadMin, $leadMax] = match ((string)$rule['effect']) {
-            HurdleEffectValue::HAZARD => [HurdleConfig::courierDistanceMinTiles($hurdleType) + 1, HurdleConfig::courierDistanceMinTiles($hurdleType) + 5],
-            HurdleEffectValue::SIGNAL => [HurdleConfig::COURIER_DISTANCE_MIN_TILES + 1, HurdleConfig::COURIER_DISTANCE_MIN_TILES + 14],
-            default => [HurdleConfig::COURIER_DISTANCE_MIN_TILES + 3, HurdleConfig::COURIER_DISTANCE_MIN_TILES + 18],
-        };
-
-        for ($lead = $leadMin; $lead <= $leadMax; $lead++) {
-            $routeIndex = $tilesSincePing + $lead + mt_rand(-SIM_SABOTEUR_AIM_ERROR_TILES, SIM_SABOTEUR_AIM_ERROR_TILES);
-
-            if (!isset($route[$routeIndex])) {
-                break;
-            }
-
-            $tile = $route[$routeIndex];
-            $footprint = MatchRulesEngine::hurdleFootprint($grid, $hurdleType, $tile['x'], $tile['y']);
-
-            if ($footprint === []) {
-                continue;
-            }
-
-            $candidateList[] = ['type' => $hurdleType, 'tile' => $tile, 'value' => simulateHurdleValue($rule, $footprint, $lead)];
-        }
-    }
-
-    if ($candidateList === []) {
-        return $state;
-    }
-
-    usort($candidateList, fn(array $left, array $right): int => $right['value'] <=> $left['value']);
-
-    foreach (array_slice($candidateList, 0, 4) as $candidate) {
-        try {
-            return MatchRulesEngine::hurdlePlace($state, $grid, $candidate['type'], $candidate['tile'], null, $hurdleId, $nowMs);
-        } catch (LogicException) {
-            continue; // too close, overlapping, or the guess was off: try the next idea
-        }
-    }
-
-    return $state;
-}
-
-//a rough human sense of how good a card is here: rare chances (signals, gates) and hazards rank high
-function simulateHurdleValue(array $rule, array $footprint, int $lead): float
-{
-    $value = match ((string)$rule['effect']) {
-        HurdleEffectValue::HAZARD => 9.0,
-        HurdleEffectValue::SIGNAL => 8.0,
-        HurdleEffectValue::BLOCK => $rule['target'] === HurdleEffectValue::TARGET_FEATURE ? 8.5 : 6.0,
-        HurdleEffectValue::SLOW => 4.0 + count($footprint) / 10,
-        default => 0.0,
-    };
-
-    return $value - $lead * 0.05 + mt_rand(0, 100) / 100; // people do not always pick the best card
-}
-
-function simulateDirection(array $from, array $to): string
-{
-    return match (true) {
-        $to['x'] < $from['x'] => 'left',
-        $to['x'] > $from['x'] => 'right',
-        $to['y'] < $from['y'] => 'up',
-        default => 'down',
-    };
-}
+//the bots themselves live in service/MatchBotEngine.php, shared with the live bot opponent

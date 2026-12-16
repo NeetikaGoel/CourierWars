@@ -51,8 +51,43 @@ export interface ProfileRecentMatch {
   endedAt: string;
 }
 
+// matches against the bot; "bot" is timed, "practice" has no timer
+export interface ProfileBotModeStats {
+  matches: number;
+  wins: number;
+  winRatePct: number;
+  courierMatches: number;
+  courierWins: number;
+  saboteurMatches: number;
+  saboteurWins: number;
+}
+
+export interface ProfileBotRecentMatch {
+  matchId: number;
+  mode: "bot" | "practice" | string;
+  role: "courier" | "saboteur" | string;
+  botIntensity: string;
+  difficulty: string;
+  cityPlan: string;
+  result: "win" | "loss" | "draw" | string;
+  endReason: string;
+  endedAt: string;
+  matchTimeMs: number;
+}
+
+export interface ProfileBotStats {
+  bot: ProfileBotModeStats;
+  practice: ProfileBotModeStats;
+  winsByIntensity: Record<string, { matches: number; wins: number }>;
+  fastestDeliveryMs: number | null;
+  playTimeMs: number;
+  hurdlesPlaced: number;
+  recentMatches: ProfileBotRecentMatch[];
+}
+
 export interface ProfileResponse {
   user: ProfileUserResponse;
   stats: ProfileStatsResponse | null;
   recentMatches?: ProfileRecentMatch[];
+  botStats?: ProfileBotStats;
 }

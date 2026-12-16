@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../auth/AuthContext.php';
 require_once __DIR__ . '/../constants/RoleValue.php';
+require_once __DIR__ . '/../database/repository/CwBotMatchHistoryRepository.php';
 require_once __DIR__ . '/../database/repository/CwMatchHistoryRepository.php';
 require_once __DIR__ . '/../database/repository/CwUserRepository.php';
 require_once __DIR__ . '/../database/repository/CwUserStatsRepository.php';
@@ -51,6 +52,73 @@ class ProfileService
             ],
             'stats' => $stats === null ? null : $this->statsPayloadCreate($stats),
             'recentMatches' => $this->recentMatchListGet($user->getUserId()),
+            'botStats' => $this->botStatsGet($user->getUserId()),
+        ];
+    }
+
+    //matches against the bot, per mode (bot = timed, practice = no timer) and per role
+    private function botStatsGet(int $userId): array
+    {
+        $empty = fn(): array => ['matches' => 0, 'wins' => 0, 'winRatePct' => 0, 'courierMatches' => 0, 'courierWins' => 0, 'saboteurMatches' => 0, 'saboteurWins' => 0];
+        $byMode = ['bot' => $empty(), 'practice' => $empty()];
+        $byIntensity = [];
+        $fastestDeliveryMs = null;
+        $playTimeMs = 0;
+        $hurdlesPlaced = 0;
+        $recent = [];
+
+        try {
+            $repository = new CwBotMatchHistoryRepository();
+
+            foreach ($repository->summaryByUser($userId) as $row) {
+                $mode = $row['match_mode'] === 'practice' ? 'practice' : 'bot';
+                $role = $row['player_role'] === RoleValue::SABOTEUR ? 'saboteur' : 'courier';
+                $byMode[$mode]['matches'] += (int)$row['matches'];
+                $byMode[$mode]['wins'] += (int)$row['wins'];
+                $byMode[$mode][$role . 'Matches'] += (int)$row['matches'];
+                $byMode[$mode][$role . 'Wins'] += (int)$row['wins'];
+                $playTimeMs += (int)$row['play_time_ms'];
+                $hurdlesPlaced += (int)$row['hurdles_placed'];
+
+                if ($row['fastest_delivery_ms'] !== null) {
+                    $fastestDeliveryMs = min($fastestDeliveryMs ?? PHP_INT_MAX, (int)$row['fastest_delivery_ms']);
+                }
+            }
+
+            foreach ($repository->winsByIntensity($userId) as $row) {
+                $byIntensity[(string)$row['bot_intensity']] = ['matches' => (int)$row['matches'], 'wins' => (int)$row['wins']];
+            }
+
+            foreach ($repository->recentByUser($userId, self::RECENT_MATCH_COUNT) as $row) {
+                $recent[] = [
+                    'matchId' => (int)$row['match_id'],
+                    'mode' => (string)$row['match_mode'],
+                    'role' => (string)$row['player_role'],
+                    'botIntensity' => (string)$row['bot_intensity'],
+                    'difficulty' => (string)$row['difficulty'],
+                    'cityPlan' => (string)$row['city_plan'],
+                    'result' => $row['winner_role'] === null ? 'draw' : ($row['winner_role'] === $row['player_role'] ? 'win' : 'loss'),
+                    'endReason' => (string)$row['end_reason'],
+                    'endedAt' => (string)$row['ended_at'],
+                    'matchTimeMs' => (int)$row['match_time_ms'],
+                ];
+            }
+        } catch (Throwable $exception) {
+            error_log('Courier War: bot stats not loaded: ' . $exception->getMessage()); // the rest of the profile still loads
+        }
+
+        foreach ($byMode as $mode => $summary) {
+            $byMode[$mode]['winRatePct'] = $this->ratePct($summary['wins'], $summary['matches']);
+        }
+
+        return [
+            'bot' => $byMode['bot'],
+            'practice' => $byMode['practice'],
+            'winsByIntensity' => $byIntensity,
+            'fastestDeliveryMs' => $fastestDeliveryMs,
+            'playTimeMs' => $playTimeMs,
+            'hurdlesPlaced' => $hurdlesPlaced,
+            'recentMatches' => $recent,
         ];
     }
 

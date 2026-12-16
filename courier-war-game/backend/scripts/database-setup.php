@@ -28,6 +28,7 @@ const DATABASE_SCHEMA_TABLE_BY_FILE = [
     'create_cw_users.sql' => 'cw_users',
     'create_cw_user_stats.sql' => 'cw_user_stats',
     'create_cw_match_history.sql' => 'cw_match_history',
+    'create_cw_bot_match_history.sql' => 'cw_bot_match_history',
 ];
 
 //column changes for tables made by an older schema file: [table, column, condition on information_schema.COLUMNS, ALTER]

@@ -35,6 +35,11 @@ Fixed on `cw-game-city-screen` (verified by `npm run build`, `npm test`, `php ba
 - The match map is the isometric city renderer (see [gameplay-and-map.md](gameplay-and-map.md#official-map-path)); the page's separate Saboteur overview minimap was removed because the city draws its own.
 - The cache server died with "Allowed memory size of 134217728 bytes exhausted" after a few matches, and every later sign-in failed with `INTERNAL_ERROR`. Map snapshots are now stored compressed (4.4 MB to about 100 KB each).
 
+Added on `cw-game-bots` (verified by `php backend/tests/run.php` with 27 new bot assertions, the balance simulator giving identical output before and after the bot logic moved into `MatchBotEngine`, a headless vs-bot match with the bot Courier delivering, a practice match with the bot Saboteur placing hurdles, the waiting-screen bot fallback, and the two-player run):
+
+- Bot opponents (Vs Bot, Practice), bot strength, custom time limit, city choice, the waiting-screen bot fallback and bot stats in the profile.
+- Known limits: the bot is replayed lazily, so two requests racing for the same match could replay the same steps twice; the last write wins, which only matters with concurrent requests (the dev server is single-threaded). The bot does not respond to draw offers (they are refused).
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

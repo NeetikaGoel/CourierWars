@@ -16,6 +16,7 @@ import { gameInfoApi } from "./common/api/GameInfoApi";
 import { mapApi } from "./common/api/MapApi";
 import { CityMatchGameController } from "./game/city/CityMatchGameController";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
+import type { MatchCreateRequest } from "./common/apiType/MatchApiType";
 
 const appRootElement = document.querySelector<HTMLDivElement>("#app");
 
@@ -199,12 +200,7 @@ const trackedAuthApi = {
 const trackedMatchApi = {
   ...backendMatchApi,
 
-  create: async (payload: {
-    difficulty: string;
-    rolePreference: string;
-    mapVersion: string;
-    mapGenerationVersion: string;
-  }) => {
+  create: async (payload: MatchCreateRequest) => {
     const response = await backendMatchApi.create(payload);
 
     currentMatchAssignedRole = playableRoleFromValueGet(response.assignedRole);
@@ -215,7 +211,7 @@ const trackedMatchApi = {
       opponentRole: response.opponentRole,
       rolePreference: payload.rolePreference,
       difficulty: response.difficulty || payload.difficulty,
-      mapId: HOME_MAP_ID,
+      mapId: payload.cityPlan || HOME_MAP_ID,
       mapName: HOME_MAP_NAME,
       mapVersion: response.mapVersion || payload.mapVersion,
       mapGenerationVersion: response.mapGenerationVersion || payload.mapGenerationVersion,
@@ -281,6 +277,7 @@ function goToMatchWaiting(matchId: string, setupData: MatchSetupRouteData): void
       matchApi: {
         getState: backendMatchApi.getState,
         cancelMatch: backendMatchApi.cancel,
+        createMatch: trackedMatchApi.create,
       },
       gameInfoApi,
       profileApi: trackedProfileApi,

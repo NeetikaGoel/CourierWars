@@ -1371,3 +1371,7 @@ body:has(.match-game-page) .info-notice-stack {
   top: auto;
   bottom: clamp(150px, 16dvh, 176px);
 }
+
+.match-game-draw-button[hidden] {
+  display: none;
+}

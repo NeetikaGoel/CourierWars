@@ -6,6 +6,7 @@ require_once __DIR__ . '/../cache/CacheServerKeyFactory.php';
 require_once __DIR__ . '/../cache/CacheServerTtlConfig.php';
 require_once __DIR__ . '/../cache/MapSnapshotCacheCodec.php';
 require_once __DIR__ . '/../config/MapGenerationConfig.php';
+require_once __DIR__ . '/../constants/CityPlanValue.php';
 require_once __DIR__ . '/../utility/Clock.php';
 require_once __DIR__ . '/MapGenerationService.php';
 
@@ -98,6 +99,30 @@ class MapBootstrapService
     //a full map is about 4 MB of json and much more as a php array in the cache server's memory,
     //so a match stores only a small pointer: copying the map per match exhausted the cache server's memory after a few matches
     //$sharedMapKey is the bootstrap item key when the map came from the bootstrap list
+    //the checked map of one city plan (MapGenerationConfig::FEATURED_MAP_SEEDS), generated once and shared by matches
+    //returns ['mapSnapshot' => readable map, 'sharedMapKey' => its cache key]
+    public function featuredMapAllocate(string $cityPlan): array
+    {
+        $seed = MapGenerationConfig::FEATURED_MAP_SEEDS[0];
+
+        foreach (MapGenerationConfig::FEATURED_MAP_SEEDS as $featuredSeed) {
+            if (CityPlanValue::fromSeed($featuredSeed) === $cityPlan) {
+                $seed = $featuredSeed;
+                break;
+            }
+        }
+
+        $mapKey = CacheServerKeyFactory::mapSeedKey(MapGenerationConfig::MAP_VERSION, $seed);
+        $mapSnapshot = MapSnapshotCacheCodec::decode($this->_cacheServerClient->cacheGet($mapKey));
+
+        if ($mapSnapshot === null) {
+            $mapSnapshot = $this->_mapGenerationService->previewMapGenerate((string)$seed);
+            $this->_cacheServerClient->cacheSet($mapKey, MapSnapshotCacheCodec::encode($mapSnapshot), CacheServerTtlConfig::bootstrapMapTtlSeconds());
+        }
+
+        return ['mapSnapshot' => $mapSnapshot, 'sharedMapKey' => $mapKey];
+    }
+
     public function activeMatchMapStore(int $matchId, array $mapSnapshot, int $timerTotalMs, ?string $sharedMapKey = null): void
     {
         $mapSeed = (int)($mapSnapshot['mapSeed'] ?? MapGenerationConfig::PREVIEW_MAP_SEED_DEFAULT);

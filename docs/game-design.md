@@ -102,8 +102,13 @@ The generator validates every map (for example, the delivery point must be reach
 ## Match flow
 
 1. **Sign in:** register, log in, or play as a guest.
-2. **Home:** choose a role (Courier, Saboteur or Any) and a difficulty. The cards show the live timer and rules for each level.
-3. **Matchmaking:** wait for an opponent with the matching difficulty and role.
+2. **Home:** choose a role (Courier, Saboteur or Any), a city (any, or one of the five city plans), a difficulty and an opponent:
+   - **Online:** a real player.
+   - **Vs Bot:** a bot takes the other role, with a strength (Casual, Steady, Intense) and an optional custom time limit (45 s to 10 min).
+   - **Practice:** a bot without a timer.
+
+   City traffic (the moving cars) can be switched off; it is decoration and does not change the rules.
+3. **Matchmaking (online only):** wait for an opponent with the matching difficulty and role. After 8 seconds the waiting screen offers the same match against a bot.
 4. **Loading:** both players load the map, then see a 5-second countdown. The timer starts only after it ends.
 5. **Match:** each role gets its own HUD.
    - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, next radar ping, abilities.

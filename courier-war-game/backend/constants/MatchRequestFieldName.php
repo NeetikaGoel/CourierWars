@@ -22,6 +22,10 @@ class MatchRequestFieldName
     public const ABILITY_TYPE = 'abilityType';
     public const REQUESTED_DURATION_MS = 'requestedDurationMs';
     public const ACCEPTED = 'accepted';
+    public const MODE = 'mode';
+    public const BOT_INTENSITY = 'botIntensity';
+    public const TIMER_SECONDS = 'timerSeconds';
+    public const CITY_PLAN = 'cityPlan';
 
     public static function matchCreateRequired(): array
     {

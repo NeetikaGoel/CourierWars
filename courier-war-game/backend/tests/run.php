@@ -207,5 +207,6 @@ expectThrows(fn() => $validator->statePollValidate(['knownVersion' => '429496729
 expectThrows(fn() => poll(matchStateFixture($startedAtMs, 300000), 99, 8), 'poll rejects users outside the match');
 
 require __DIR__ . '/MatchRulesEngineTest.php';
+require __DIR__ . '/MatchBotTest.php';
 
-fwrite(STDOUT, 'PASS ' . $assertionCount . " backend assertions (polling, timeout, rules engine)\n");
+fwrite(STDOUT, 'PASS ' . $assertionCount . " backend assertions (polling, timeout, rules engine, bots)\n");
