@@ -17,6 +17,7 @@ import { gameInfoApi } from "./common/api/GameInfoApi";
 import { mapApi } from "./common/api/MapApi";
 import { CityMatchGameController } from "./game/city/CityMatchGameController";
 import { reducedMotionApply } from "./pages/shared/SettingsFeaturesPanel";
+import { stageFitInstall } from "./pages/shared/ui/StageFit";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 import type { MatchCreateRequest } from "./common/apiType/MatchApiType";
 import { FrontendMatchStatusValue } from "./constants/FrontendMatchStatusValue";
@@ -28,6 +29,7 @@ if (appRootElement === null) {
 }
 
 const appRoot: HTMLDivElement = appRootElement;
+stageFitInstall();
 reducedMotionApply(); // Settings > Reduce motion, remembered per browser
 
 type PlayableRole = "courier" | "saboteur";
@@ -104,7 +106,13 @@ function sessionButtonWire(): () => void {
   };
 
   buttonList.forEach((button) => {
-    button.textContent = label;
+    // the header's round icon button keeps its icon and only names the action
+    if (button.hasAttribute("data-session-icon")) {
+      button.title = label;
+      button.setAttribute("aria-label", label);
+    } else {
+      button.textContent = label;
+    }
     button.addEventListener("click", onClick);
   });
 
@@ -117,7 +125,10 @@ function sessionButtonWire(): () => void {
 
 function profileHeaderHydrate(): void {
   textSet("[data-current-profile-name]", currentPlayerNameGet());
-  textSet("[data-current-profile-status]", currentSessionTypeGet() === "guest" ? "GUEST ONLINE" : "ONLINE");
+  appRoot.querySelectorAll<HTMLElement>("[data-current-profile-name]").forEach((element) => {
+    element.title = currentPlayerNameGet();
+  });
+  textSet("[data-current-profile-status]", currentSessionTypeGet() === "guest" ? "Guest" : "Player");
   textSet("[data-current-profile-initial]", currentPlayerNameGet().trim().charAt(0).toUpperCase() || "P");
 }
 

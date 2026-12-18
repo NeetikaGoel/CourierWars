@@ -27,7 +27,7 @@ export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?
   ).join("");
   const sessionButton = options.sessionButton === false
     ? ""
-    : `<button class="cw-btn cw-btn-ghost" type="button" data-session-end-button>Logout</button>`;
+    : `<button class="cw-icon-btn" type="button" data-session-end-button data-session-icon title="Log out" aria-label="Log out">${iconSvg("power")}</button>`;
 
   return `
     <header class="cw-header">
@@ -40,7 +40,7 @@ export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?
         <span class="cw-avatar" data-current-profile-initial aria-hidden="true">P</span>
         <span class="cw-player-chip-text">
           <strong data-current-profile-name>Player</strong>
-          <small data-current-profile-status>ONLINE</small>
+          <small data-current-profile-status>Online</small>
         </span>
         ${sessionButton}
       </div>

@@ -11,7 +11,7 @@ import { htmlEscape } from "../shared/InfoPanel";
 import { cityDisplaySettingsGet, cityDisplaySettingsSave } from "../../game/city/CityMatchGameController";
 import { appHeaderBind, appHeaderHtml, gameConfigCachedGet } from "../shared/ui/AppHeader";
 import { iconSvg } from "../shared/ui/Icons";
-import { roleBriefGet, roleBriefItemsHtml } from "../shared/ui/RoleBrief";
+import { emblemSvg } from "../shared/ui/Emblems";
 import { CITY_PLANS, cityPlanInfoGet, cityPreviewSvg } from "../shared/ui/CityPreview";
 import { playerSummaryGet } from "../shared/ui/PlayerProgress";
 
@@ -79,11 +79,24 @@ const HOME_SETUP_STORAGE_KEY = "courierWar.homeSetup";
 
 type HomeMode = "online" | "bot" | "practice";
 
-const HOME_MODE_TEXT: Record<HomeMode, { hint: string; start: string }> = {
-  online: { hint: "A real opponent. If nobody turns up, the waiting screen offers the same match against a bot.", start: "Find Match" },
-  bot: { hint: "A bot takes the other side and plays to win. Pick its strength and, if you like, your own time limit.", start: "Play Vs Bot" },
-  practice: { hint: "No timer, no pressure: learn the roads, the deck and the abilities against a bot.", start: "Start Practice" },
+const HOME_MODE_TEXT: Record<HomeMode, { label: string; start: string }> = {
+  online: { label: "Online", start: "Find Match" },
+  bot: { label: "Vs Bot", start: "Play Vs Bot" },
+  practice: { label: "Practice", start: "Start Practice" },
 };
+
+const BOT_STRENGTH_LABEL: Record<string, string> = { casual: "Casual", steady: "Steady", intense: "Intense" };
+const ROLE_NAME: Record<string, string> = { courier: "Courier", saboteur: "Saboteur", any: "Any role" };
+const ROLE_COLOR: Record<string, string> = { courier: "var(--cw-cyan)", saboteur: "var(--cw-red)", any: "var(--cw-violet)" };
+const ROUTE_HELP_FACT: Record<string, string> = { safestRoute: "Safest", shortestRoute: "Shortest", none: "None" };
+
+function routeHelpFact(routeHelp: string): string {
+  return ROUTE_HELP_FACT[routeHelp] ?? routeHelpShortLabel(routeHelp).replace(/ route$/i, "");
+}
+
+function heartsText(lives: number): string {
+  return "♥".repeat(Math.max(0, Math.min(5, lives)));
+}
 
 interface HomeSetupChoices {
   mode: HomeMode;
@@ -154,12 +167,14 @@ function mapVersionFromInfoGet(info: MapCurrentResponse): HomeMapVersion | null 
 }
 
 function iconsFill(html: string): string {
-  return html.replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
+  return html
+    .replace(/\{emblem:(\w+)\}/g, (_match, role: string) => emblemSvg(role, 70))
+    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 }
 
 function queueText(stats: MatchmakingStatsResponse | null, difficulty: string, mode: HomeMode): string {
-  if (mode === "practice") return "Practice runs count in your bot stats, not your online record.";
-  if (mode === "bot") return "The bot is ready when you are. Wins count in your bot stats.";
+  if (mode === "practice") return "Counts toward your bot record";
+  if (mode === "bot") return "The bot is ready";
   if (!stats) return "Checking the queue...";
 
   const courierCount = stats.waitingByRole.courier?.[difficulty] ?? 0;
@@ -167,8 +182,8 @@ function queueText(stats: MatchmakingStatsResponse | null, difficulty: string, m
   const label = difficultyLabel(difficulty);
 
   return courierCount + saboteurCount === 0
-    ? `Nobody is waiting on ${label}. Open the match and wait, or play a bot.`
-    : `In the ${label} queue: ${courierCount} Courier · ${saboteurCount} Saboteur`;
+    ? `${label} queue is quiet · a bot can step in`
+    : `${label} queue: ${courierCount} Courier · ${saboteurCount} Saboteur`;
 }
 
 export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageDependencies): Promise<() => void> {
@@ -218,7 +233,7 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
   const rulesRender = (): void => {
     const profile = selectedProfileGet();
     const timerText = choices.mode === "practice"
-      ? "No limit"
+      ? "Untimed"
       : choices.mode === "bot" && choices.customTimer
         ? clockTextFromMs(choices.timerSeconds * 1000)
         : profile ? clockTextFromMs(profile.timerMs) : "--:--";
@@ -229,16 +244,16 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       return;
     }
 
-    setText(root, "[data-home-rule-lives]", livesText(profile.courierLives));
-    setText(root, "[data-home-rule-radar]", `every ${secondsTextFromMs(profile.radarPingIntervalMs)}`);
-    setText(root, "[data-home-rule-route]", routeHelpShortLabel(profile.routeHelp));
-    setText(root, "[data-home-setting-deck-value]", `${gameConfig.saboteur.hurdles.length} · ${profile.activeHurdleCountMax} live`);
+    setText(root, "[data-home-rule-lives]", heartsText(profile.courierLives) || livesText(profile.courierLives));
+    setText(root, "[data-home-rule-radar]", secondsTextFromMs(profile.radarPingIntervalMs));
+    setText(root, "[data-home-rule-route]", routeHelpFact(profile.routeHelp));
+    setText(root, "[data-home-setting-deck-value]", `${profile.activeHurdleCountMax} max`);
   };
 
   const difficultyTilesRender = (config: GameConfigResponse): void => {
     config.difficulties.forEach((profile) => {
       setText(root, `[data-home-difficulty-timer="${profile.id}"]`, clockTextFromMs(profile.timerMs));
-      setText(root, `[data-home-difficulty-route-help="${profile.id}"]`, `${routeHelpShortLabel(profile.routeHelp)} · ${livesText(profile.courierLives)}`);
+      setText(root, `[data-home-difficulty-route-help="${profile.id}"]`, `${routeHelpFact(profile.routeHelp)} · ${heartsText(profile.courierLives)}`);
       const tile = root.querySelector<HTMLElement>(`[data-home-difficulty-option="${profile.id}"]`);
       if (tile) tile.title = profile.description;
     });
@@ -263,17 +278,21 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     pressedSet("[data-home-difficulty-option]", "data-home-difficulty-option", choices.difficulty);
 
     setText(root, "[data-home-city-name]", plan?.name ?? "Any City");
-    setText(root, "[data-home-city-caption]", plan
-      ? `${plan.tagline}${choices.mode === "online" ? " Joining someone else's match plays their city." : ""}`
-      : "A different city plan each match. The preview cycles through all five.");
+    setText(root, "[data-home-city-caption]", plan ? plan.tagline : "A new city every match");
+    const cityTitle = root.querySelector<HTMLElement>("[data-home-city-caption]");
+    if (cityTitle) cityTitle.title = choices.mode === "online" && plan ? "Joining someone else's match plays their city." : "";
 
     const traits = root.querySelector<HTMLElement>("[data-home-city-traits]");
     if (traits) {
-      traits.innerHTML = (plan?.traits ?? ["5 plans", "Surprise"]).map((trait) => `<span class="cw-chip cw-chip-cyan">${htmlEscape(trait)}</span>`).join("");
+      traits.innerHTML = (plan?.traits ?? ["5 plans", "Surprise"]).map((trait) => `<span class="cw-chip cw-chip-gold">${htmlEscape(trait)}</span>`).join("");
     }
 
+    // practice is untimed: no time-limit control, an "Untimed" note instead
     if (botOptions) botOptions.hidden = choices.mode === "online";
     root.querySelector<HTMLElement>("[data-home-timer-row]")?.toggleAttribute("hidden", choices.mode !== "bot");
+    root.querySelector<HTMLElement>("[data-home-untimed]")?.toggleAttribute("hidden", choices.mode !== "practice");
+    setText(root, "[data-home-fact-mode]", HOME_MODE_TEXT[choices.mode].label);
+    versusRender();
 
     if (timerInput) {
       timerInput.value = String(choices.timerSeconds);
@@ -282,7 +301,6 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
 
     if (timerCustomInput) timerCustomInput.checked = choices.customTimer;
     setText(root, "[data-home-timer-value]", choices.customTimer ? clockTextFromMs(choices.timerSeconds * 1000) : "Auto");
-    setText(root, "[data-home-mode-hint]", HOME_MODE_TEXT[choices.mode].hint);
     setText(root, "[data-home-start-match] span", HOME_MODE_TEXT[choices.mode].start);
     setText(root, "[data-home-queue-text]", queueText(queueStats, choices.difficulty, choices.mode));
 
@@ -293,11 +311,24 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     const nightIcon = root.querySelector<HTMLElement>("[data-home-night-icon]");
     if (nightIcon) nightIcon.innerHTML = iconSvg(display.night ? "moon" : "sun");
 
-    setText(root, "[data-home-brief-title]", roleBriefGet(choices.role).title);
-    const briefList = root.querySelector<HTMLElement>("[data-home-brief]");
-    if (briefList) briefList.innerHTML = roleBriefItemsHtml(choices.role);
-
     rulesRender();
+  };
+
+  // the side you chose against the side you will face
+  const versusRender = (): void => {
+    const versus = root.querySelector<HTMLElement>("[data-home-versus]");
+    if (!versus) return;
+
+    const mine = choices.role;
+    const theirs = mine === "courier" ? "saboteur" : mine === "saboteur" ? "courier" : "any";
+    const rival = choices.mode === "online" ? "Rival" : choices.mode === "practice" ? "Practice bot" : `${BOT_STRENGTH_LABEL[choices.intensity] ?? "Steady"} bot`;
+
+    versus.style.setProperty("--vs-left", ROLE_COLOR[mine]);
+    versus.style.setProperty("--vs-right", ROLE_COLOR[theirs]);
+    versus.innerHTML = `
+      <div class="home-vs-side">${emblemSvg(mine, 54)}<b>You</b><small>${ROLE_NAME[mine]}</small></div>
+      <span class="home-vs-mark">VS</span>
+      <div class="home-vs-side">${emblemSvg(theirs, 54)}<b>${rival}</b><small>${theirs === "any" ? "The other side" : ROLE_NAME[theirs]}</small></div>`;
   };
 
   const choiceSet = (change: Partial<HomeSetupChoices>): void => {
@@ -346,6 +377,8 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
     const summary = playerSummaryGet(profile);
 
     setText(root, "[data-home-profile-name]", summary.name);
+    const nameElement = root.querySelector<HTMLElement>("[data-home-profile-name]");
+    if (nameElement) nameElement.title = summary.name;
     setText(root, "[data-home-player-initial]", summary.initial);
     setText(root, "[data-home-player-rank]", summary.rank);
     setText(root, "[data-home-player-level]", String(summary.level));

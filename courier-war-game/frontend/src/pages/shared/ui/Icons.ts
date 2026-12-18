@@ -25,6 +25,23 @@ const ICON_PATHS: Record<string, string> = {
   logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   check: '<path d="M5 12.5 10 17l9-10"/>',
+  crown: '<path d="M4 17 3 7l5 4 4-6 4 6 5-4-1 10z"/><path d="M4 20h16"/>',
+  shield: '<path d="M12 3 19.5 6v6c0 4.5-3.2 7.6-7.5 9-4.3-1.4-7.5-4.5-7.5-9V6z"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  power: '<path d="M12 3v8"/><path d="M6.7 6.5a7.5 7.5 0 1 0 10.6 0"/>',
+  map: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.8z" fill="currentColor" stroke="none"/>',
+  users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c1-3.6 3.4-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.7.8 2.9 2.5 3.5 5.2"/>',
+  hourglass: '<path d="M6.5 3h11M6.5 21h11M7.5 3c0 5 9 6 9 9s-9 4-9 9M16.5 3c0 5-9 6-9 9s9 4 9 9"/>',
+  infinity: '<path d="M6.5 8.5C3.5 8.5 3.5 15.5 6.5 15.5c3 0 8-7 11-7s3 7 0 7c-3 0-8-7-11-7z"/>',
+  barrier: '<path d="M3 9h18v5H3z"/><path d="M7 9l-3 5M12 9l-3 5M17 9l-3 5M21 9l-3 5M5 14v5M19 14v5"/>',
+  light: '<rect x="8" y="2.5" width="8" height="15" rx="3"/><circle cx="12" cy="6.5" r="1.6" fill="currentColor"/><circle cx="12" cy="10" r="1.6"/><circle cx="12" cy="13.5" r="1.6"/><path d="M12 17.5V21.5"/>',
+  gate: '<path d="M4 21V6M20 21V6M4 9h16M4 14h16M8 9v5M12 9v5M16 9v5"/>',
+  jam: '<path d="M3 15v-3l1.5-3.5h6L12 12v3z"/><path d="M12 15v-3l1.5-3.5h6L21 12v3z"/><circle cx="6" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15" cy="15.5" r="1.2" fill="currentColor"/>',
+  block: '<circle cx="12" cy="12" r="8.5"/><path d="M6 12h12"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+  mouse: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3"/>',
+  sparkle: '<path d="M12 2.5l1.6 4.9 4.9 1.6-4.9 1.6L12 15.5l-1.6-4.9L5.5 9l4.9-1.6z"/><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
 };
 
 export function iconSvg(name: string, extraClass = ""): string {

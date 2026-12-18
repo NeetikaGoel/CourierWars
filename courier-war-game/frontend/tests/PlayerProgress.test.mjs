@@ -79,3 +79,17 @@ test("every city plan renders a deterministic preview", () => {
   assert.match(cityPreviewSvg("grid", { build: true }), /class="cp [^"]*cp-build/);
   assert.equal(cityPlanNameGet("unknown"), "Any City");
 });
+
+import { stageSizeGet } from "../src/pages/shared/ui/StageFit.ts";
+
+test("the stage is 800 design px tall and at least 1280 wide, filling the window", () => {
+  const laptop = stageSizeGet(1536, 730);
+  assert.equal(laptop.height.toFixed(2), "800.00");
+  assert.ok(laptop.width > 1280);
+  assert.equal((laptop.width * laptop.scale).toFixed(2), "1536.00");
+
+  const narrow = stageSizeGet(1000, 900);
+  assert.equal(narrow.width.toFixed(2), "1280.00");
+  assert.ok(narrow.height > 800);
+  assert.equal((narrow.height * narrow.scale).toFixed(2), "900.00");
+});

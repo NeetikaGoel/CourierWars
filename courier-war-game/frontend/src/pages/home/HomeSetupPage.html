@@ -2,183 +2,147 @@
   <!--app-header-->
 
   <main class="cw-main home-main">
-    <section class="home-side">
-      <div class="home-block cw-rise" style="--cw-i: 0">
-        <p class="cw-label"><b>01</b> Choose your side</p>
+    <section class="home-side" aria-label="Choose your side">
+      <p class="cw-label cw-rise">Choose your side</p>
 
-        <div class="home-roles">
-          <button class="home-role home-role-courier" type="button" data-home-role-option="courier" aria-pressed="false">
-            <span class="home-role-art"><img src="/assets/homepage/courier.png" alt="" /></span>
-            <span class="home-role-text">
-              <strong>Courier</strong>
-              <small>Ride the roads and deliver before the clock hits zero.</small>
-              <span class="home-role-keys"><i>Q Boost</i><i>W Shield</i><i>E Route</i></span>
-            </span>
-          </button>
+      <div class="home-roles">
+        <button class="home-role home-role-courier cw-rise" style="--cw-i: 1" type="button" data-home-role-option="courier" aria-pressed="false">
+          <span class="home-role-crest">{emblem:courier}</span>
+          <span class="home-role-text">
+            <strong>Courier</strong>
+            <em class="cw-flourish">Race the clock, deliver the parcel</em>
+            <span class="home-role-keys"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><small>abilities</small></span>
+          </span>
+        </button>
 
-          <button class="home-role home-role-saboteur" type="button" data-home-role-option="saboteur" aria-pressed="false">
-            <span class="home-role-art"><img src="/assets/homepage/saboteur.png" alt="" /></span>
-            <span class="home-role-text">
-              <strong>Saboteur</strong>
-              <small>Read the radar and drop hurdles where the Courier goes next.</small>
-              <span class="home-role-keys"><i>5 hurdles</i><i>Energy</i><i>Radar</i></span>
-            </span>
-          </button>
+        <button class="home-role home-role-saboteur cw-rise" style="--cw-i: 2" type="button" data-home-role-option="saboteur" aria-pressed="false">
+          <span class="home-role-crest">{emblem:saboteur}</span>
+          <span class="home-role-text">
+            <strong>Saboteur</strong>
+            <em class="cw-flourish">Read the radar, block the road</em>
+            <span class="home-role-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><small>hurdles</small></span>
+          </span>
+        </button>
 
-          <button class="home-role home-role-any" type="button" data-home-role-option="any" aria-pressed="false">
-            <span class="home-role-art">{shuffle}</span>
-            <span class="home-role-text">
-              <strong>Any Role</strong>
-              <small>Fastest match: take whichever side is open.</small>
-            </span>
-          </button>
-        </div>
+        <button class="home-role home-role-any cw-rise" style="--cw-i: 3" type="button" data-home-role-option="any" aria-pressed="false">
+          <span class="home-role-crest">{emblem:any}</span>
+          <span class="home-role-text">
+            <strong>Any Role</strong>
+            <em class="cw-flourish">Fastest match</em>
+          </span>
+        </button>
       </div>
 
-      <article class="home-player cw-panel cw-rise" style="--cw-i: 1">
+      <article class="home-player cw-panel cw-rise" style="--cw-i: 4">
         <div class="home-player-head">
           <span class="home-player-avatar" data-home-player-initial>P</span>
-          <div>
+          <div class="home-player-id">
             <strong data-home-profile-name>Player</strong>
-            <small><span data-home-player-rank>Rookie</span> · Level <span data-home-player-level>1</span></small>
+            <span><b data-home-player-rank>Rookie</b> · Level <b data-home-player-level>1</b></span>
           </div>
         </div>
-
-        <div class="home-player-xp" title="Level comes from matches played and won">
-          <span data-home-player-xp-fill></span>
-        </div>
-        <small class="home-player-xp-text" data-home-player-xp-text>0 / 100 XP</small>
-
+        <div class="home-player-xp" title="Experience to the next level"><span data-home-player-xp-fill></span></div>
+        <p class="home-player-xp-text" data-home-player-xp-text>0 / 100 XP</p>
         <dl class="home-player-stats">
           <div><dt>Matches</dt><dd data-home-stat-total-matches>0</dd></div>
           <div><dt>Wins</dt><dd data-home-stat-total-wins>0</dd></div>
           <div><dt>Win rate</dt><dd data-home-stat-win-rate>0%</dd></div>
         </dl>
-
-        <div class="home-player-form">
-          <small>Recent</small>
-          <span class="cw-form" data-home-player-form></span>
+        <div class="home-player-foot">
+          <div class="cw-form" data-home-player-form aria-label="Recent results"></div>
+          <button class="cw-btn cw-btn-ghost home-player-link" type="button" data-nav="profile">{profile}<span>Profile</span></button>
         </div>
-
-        <button class="cw-btn cw-btn-ghost home-player-button" type="button" data-nav="profile">View Profile</button>
       </article>
     </section>
 
-    <section class="home-stage cw-rise" style="--cw-i: 1">
-      <div class="home-stage-board">
+    <section class="home-centre" aria-label="The city">
+      <div class="home-stage cw-rise" style="--cw-i: 1">
         <div class="home-stage-map" data-home-stage-map></div>
 
-        <div class="home-stage-info">
-          <p class="cw-label"><b>02</b> The city</p>
-          <h1 class="cw-title" data-home-city-name>Any City</h1>
-          <p data-home-city-caption>A random city plan for every match.</p>
-          <div class="home-stage-traits" data-home-city-traits></div>
-        </div>
+        <header class="home-stage-head">
+          <div class="home-stage-title">
+            <p class="cw-label">The city</p>
+            <h1 data-home-city-name>Any City</h1>
+            <p class="home-city-caption cw-flourish" data-home-city-caption>A new city every match</p>
+            <div class="home-traits" data-home-city-traits></div>
+          </div>
+          <div class="home-stage-toggles">
+            <button class="home-toggle" type="button" data-home-night aria-pressed="false" title="Day or night city">
+              <span data-home-night-icon>{sun}</span><span data-home-night-label>Day</span>
+            </button>
+            <button class="home-toggle" type="button" data-home-setting-traffic aria-pressed="true" title="Cars on the roads (decoration)">
+              {car}<span data-home-traffic-value>On</span>
+            </button>
+          </div>
+        </header>
 
-        <div class="home-stage-toggles">
-          <button class="home-toggle" type="button" data-home-night aria-pressed="false">
-            <span data-home-night-icon></span><span data-home-night-label>Day</span>
-          </button>
-          <button class="home-toggle" type="button" data-home-setting-traffic aria-pressed="true">
-            {car}Traffic <b data-home-traffic-value>On</b>
-          </button>
-        </div>
-
-        <dl class="home-stage-rules">
-          <div><dt>Timer</dt><dd data-home-rule-timer>--:--</dd></div>
-          <div><dt>Courier lives</dt><dd data-home-rule-lives>-</dd></div>
-          <div><dt>Radar ping</dt><dd data-home-rule-radar>-</dd></div>
-          <div><dt>Route help</dt><dd data-home-rule-route>-</dd></div>
-          <div><dt>Hurdles</dt><dd data-home-setting-deck-value>-</dd></div>
+        <dl class="home-facts">
+          <div class="home-fact home-fact-mode"><dt>{globe}Mode</dt><dd data-home-fact-mode>Online</dd></div>
+          <div class="home-fact"><dt>{timer}Timer</dt><dd data-home-rule-timer>--:--</dd></div>
+          <div class="home-fact"><dt>{heart}Lives</dt><dd data-home-rule-lives>-</dd></div>
+          <div class="home-fact"><dt>{route}Route help</dt><dd data-home-rule-route>-</dd></div>
+          <div class="home-fact"><dt>{radar}Radar</dt><dd data-home-rule-radar>-</dd></div>
+          <div class="home-fact"><dt>{barrier}Hurdles</dt><dd data-home-setting-deck-value>-</dd></div>
         </dl>
       </div>
 
-      <div class="home-cities" role="group" aria-label="City">
-        <button class="home-city" type="button" data-home-city-option="any" aria-pressed="false">
-          <span class="home-city-thumb home-city-thumb-any" data-home-city-thumb="any"></span>
-          <span class="home-city-name">Any City</span>
-        </button>
-        <button class="home-city" type="button" data-home-city-option="grid" aria-pressed="false">
-          <span class="home-city-thumb" data-home-city-thumb="grid"></span>
-          <span class="home-city-name">Grid</span>
-        </button>
-        <button class="home-city" type="button" data-home-city-option="central-park" aria-pressed="false">
-          <span class="home-city-thumb" data-home-city-thumb="central-park"></span>
-          <span class="home-city-name">Central Park</span>
-        </button>
-        <button class="home-city" type="button" data-home-city-option="lake" aria-pressed="false">
-          <span class="home-city-thumb" data-home-city-thumb="lake"></span>
-          <span class="home-city-name">Lake</span>
-        </button>
-        <button class="home-city" type="button" data-home-city-option="ring" aria-pressed="false">
-          <span class="home-city-thumb" data-home-city-thumb="ring"></span>
-          <span class="home-city-name">Ring Road</span>
-        </button>
-        <button class="home-city" type="button" data-home-city-option="river" aria-pressed="false">
-          <span class="home-city-thumb" data-home-city-thumb="river"></span>
-          <span class="home-city-name">River</span>
-        </button>
+      <div class="home-cities cw-rise" style="--cw-i: 2" aria-label="City plan">
+        <button class="home-city" type="button" data-home-city-option="any" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="any"></span><span class="home-city-name">Any City</span></button>
+        <button class="home-city" type="button" data-home-city-option="grid" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="grid"></span><span class="home-city-name">Grid</span></button>
+        <button class="home-city" type="button" data-home-city-option="central-park" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="central-park"></span><span class="home-city-name">Central Park</span></button>
+        <button class="home-city" type="button" data-home-city-option="lake" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="lake"></span><span class="home-city-name">Lake</span></button>
+        <button class="home-city" type="button" data-home-city-option="ring" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="ring"></span><span class="home-city-name">Ring Road</span></button>
+        <button class="home-city" type="button" data-home-city-option="river" aria-pressed="false"><span class="home-city-thumb" data-home-city-thumb="river"></span><span class="home-city-name">River</span></button>
       </div>
     </section>
 
-    <section class="home-setup cw-panel cw-rise" style="--cw-i: 2">
-      <p class="cw-label"><b>03</b> Match setup</p>
-
-      <div class="cw-seg home-modes" role="group" aria-label="Opponent">
-        <button type="button" data-home-mode-option="online" aria-pressed="false">{globe}Online</button>
-        <button type="button" data-home-mode-option="bot" aria-pressed="false">{bot}Vs Bot</button>
-        <button type="button" data-home-mode-option="practice" aria-pressed="false">{target}Practice</button>
+    <section class="home-setup cw-panel cw-rise" style="--cw-i: 2" aria-label="Match setup">
+      <p class="cw-label">Mode</p>
+      <div class="home-modes">
+        <button class="home-mode" type="button" data-home-mode-option="online" aria-pressed="false">{users}<span>Online</span></button>
+        <button class="home-mode" type="button" data-home-mode-option="bot" aria-pressed="false">{bot}<span>Vs Bot</span></button>
+        <button class="home-mode" type="button" data-home-mode-option="practice" aria-pressed="false">{target}<span>Practice</span></button>
       </div>
-      <p class="home-hint" data-home-mode-hint></p>
 
-      <p class="cw-label home-sub-label">Difficulty</p>
-      <div class="home-difficulty" role="group" aria-label="Difficulty">
-        <button type="button" data-home-difficulty-option="easy" aria-pressed="false">
-          <strong>Easy</strong>
-          <span data-home-difficulty-timer="easy">--:--</span>
-          <small data-home-difficulty-route-help="easy">Route help</small>
+      <p class="cw-label">Difficulty</p>
+      <div class="home-diffs">
+        <button class="home-diff home-diff-easy" type="button" data-home-difficulty-option="easy" aria-pressed="false">
+          <span class="home-diff-gems" aria-hidden="true"><i></i></span><strong>Easy</strong><b data-home-difficulty-timer="easy">--:--</b><small data-home-difficulty-route-help="easy">-</small>
         </button>
-        <button type="button" data-home-difficulty-option="medium" aria-pressed="false">
-          <strong>Medium</strong>
-          <span data-home-difficulty-timer="medium">--:--</span>
-          <small data-home-difficulty-route-help="medium">Route help</small>
+        <button class="home-diff home-diff-medium" type="button" data-home-difficulty-option="medium" aria-pressed="false">
+          <span class="home-diff-gems" aria-hidden="true"><i></i><i></i></span><strong>Medium</strong><b data-home-difficulty-timer="medium">--:--</b><small data-home-difficulty-route-help="medium">-</small>
         </button>
-        <button type="button" data-home-difficulty-option="hard" aria-pressed="false">
-          <strong>Hard</strong>
-          <span data-home-difficulty-timer="hard">--:--</span>
-          <small data-home-difficulty-route-help="hard">Route help</small>
+        <button class="home-diff home-diff-hard" type="button" data-home-difficulty-option="hard" aria-pressed="false">
+          <span class="home-diff-gems" aria-hidden="true"><i></i><i></i><i></i></span><strong>Hard</strong><b data-home-difficulty-timer="hard">--:--</b><small data-home-difficulty-route-help="hard">-</small>
         </button>
       </div>
 
       <div class="home-bot" data-home-bot-options hidden>
-        <p class="cw-label home-sub-label">Bot strength</p>
-        <div class="cw-seg" role="group" aria-label="Bot strength">
+        <p class="cw-label">Bot strength</p>
+        <div class="cw-seg">
           <button type="button" data-home-intensity-option="casual" aria-pressed="false">Casual</button>
           <button type="button" data-home-intensity-option="steady" aria-pressed="false">Steady</button>
           <button type="button" data-home-intensity-option="intense" aria-pressed="false">Intense</button>
         </div>
-
-        <div class="home-timer" data-home-timer-row hidden>
-          <label class="home-timer-head">
-            <input type="checkbox" data-home-timer-custom />
-            <span>Custom time limit</span>
-            <b data-home-timer-value>Auto</b>
-          </label>
-          <input type="range" min="45" max="600" step="15" value="90" data-home-timer-input aria-label="Time limit in seconds" />
-          <div class="home-timer-scale"><span>0:45</span><span>5:00</span><span>10:00</span></div>
-        </div>
       </div>
 
-      <div class="home-brief">
-        <p class="cw-label home-sub-label" data-home-brief-title>Briefing</p>
-        <ul data-home-brief></ul>
+      <div class="home-timer" data-home-timer-row hidden>
+        <label class="home-timer-switch">
+          <input type="checkbox" data-home-timer-custom />
+          <span class="home-timer-knob" aria-hidden="true"></span>
+          <span>Own time limit</span>
+        </label>
+        <input type="range" min="45" max="600" step="15" data-home-timer-input aria-label="Time limit in seconds" />
+        <b data-home-timer-value>Auto</b>
       </div>
+
+      <p class="home-untimed" data-home-untimed hidden>{infinity}<span>Untimed: practise at your own pace</span></p>
+
+      <div class="home-versus" data-home-versus aria-label="Who you will face"></div>
 
       <div class="home-launch">
         <p class="home-queue" data-home-queue-text>Checking the queue...</p>
-        <button class="cw-btn cw-btn-primary cw-btn-xl home-play" type="button" data-home-start-match>
-          {play}<span>Find Match</span>
-        </button>
+        <button class="cw-btn cw-btn-primary cw-btn-xl home-start" type="button" data-home-start-match>{play}<span>Find Match</span></button>
       </div>
     </section>
   </main>
