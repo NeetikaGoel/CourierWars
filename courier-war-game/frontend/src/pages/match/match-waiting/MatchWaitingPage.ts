@@ -8,6 +8,7 @@ import type { ProfileResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
 import { infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
 import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { emblemSvg } from "../../shared/ui/Emblems";
 import { iconSvg } from "../../shared/ui/Icons";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
 import { profileDashboardHtml } from "../../shared/ui/ProfileDashboard";
@@ -127,10 +128,6 @@ function roleTitle(role: MatchWaitingRole): string {
   return role === "courier" ? "Courier" : "Saboteur";
 }
 
-function roleImage(role: MatchWaitingRole): string {
-  return role === "courier" ? "/assets/homepage/courier.png" : "/assets/homepage/saboteur.png";
-}
-
 function roleCopy(role: MatchWaitingRole, isSelf: boolean): string {
   if (role === "courier") {
     return isSelf
@@ -154,12 +151,12 @@ function setText(root: HTMLElement, selector: string, value: string): void {
 
 function setRoleCard(root: HTMLElement, role: MatchWaitingRole, isSelf: boolean): void {
   const cardSelector = isSelf ? "[data-waiting-self-card]" : "[data-waiting-opponent-card]";
-  const imageSelector = isSelf ? "[data-waiting-self-role-image]" : "[data-waiting-opponent-role-image]";
+  const artSelector = isSelf ? "[data-waiting-self-role-art]" : "[data-waiting-opponent-role-art]";
   const titleSelector = isSelf ? "[data-waiting-self-role-title]" : "[data-waiting-opponent-role-title]";
   const copySelector = isSelf ? "[data-waiting-self-role-copy]" : "[data-waiting-opponent-role-copy]";
 
   const card = root.querySelector<HTMLElement>(cardSelector);
-  const image = root.querySelector<HTMLImageElement>(imageSelector);
+  const art = root.querySelector<HTMLElement>(artSelector);
 
   if (card) {
     card.classList.remove("match-waiting-role-card-courier");
@@ -167,8 +164,8 @@ function setRoleCard(root: HTMLElement, role: MatchWaitingRole, isSelf: boolean)
     card.classList.add(role === "courier" ? "match-waiting-role-card-courier" : "match-waiting-role-card-saboteur");
   }
 
-  if (image) {
-    image.src = roleImage(role);
+  if (art) {
+    art.innerHTML = emblemSvg(role, 150);
   }
 
   setText(root, titleSelector, roleTitle(role));
@@ -245,7 +242,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     }
 
     try {
-      infoPanelOpen("Your Profile", profileDashboardHtml(await deps.profileApi.getProfile(), gameConfig, { compact: true }), "You stay in the queue while this is open.");
+      infoPanelOpen("Your Profile", profileDashboardHtml(await deps.profileApi.getProfile(), gameConfig, { compact: true }), "You stay in the queue while this is open.", "wide");
     } catch {
       infoNoticeShow("Stats are unavailable right now", "warning");
     }

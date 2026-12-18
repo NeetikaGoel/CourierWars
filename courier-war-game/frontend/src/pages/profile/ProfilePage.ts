@@ -19,12 +19,6 @@ export async function mountProfilePage(root: HTMLElement, deps: ProfilePageDepen
     ${appHeaderHtml("profile")}
     <main class="cw-main profile-main">
       <div class="profile-wrap">
-        <div class="profile-bar cw-rise">
-          <h2 class="cw-title">Player Profile</h2>
-          <div class="profile-bar-actions">
-            <button class="cw-btn cw-btn-primary" type="button" data-nav="play">${iconSvg("play")}Play Now</button>
-          </div>
-        </div>
         <div data-profile-dashboard><div class="profile-loading">Loading your record...</div></div>
       </div>
     </main>
@@ -50,7 +44,9 @@ export async function mountProfilePage(root: HTMLElement, deps: ProfilePageDepen
     const target = root.querySelector<HTMLElement>("[data-profile-dashboard]");
 
     if (!disposed && target) {
-      target.innerHTML = profileDashboardHtml(profile, config);
+      target.innerHTML = profileDashboardHtml(profile, config, {
+        action: `<button class="cw-btn cw-btn-primary profile-play" type="button" data-nav="play">${iconSvg("play")}Play</button>`,
+      });
       target.classList.add("cw-rise");
     }
   } catch (errorObject) {

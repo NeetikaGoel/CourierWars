@@ -7,16 +7,16 @@
 
     <div class="waiting-layout">
       <header class="waiting-top cw-rise">
-        <span class="cw-chip cw-chip-cyan"><i class="waiting-live"></i>Online match</span>
-        <span class="cw-chip">City <strong data-waiting-city-name>Any City</strong></span>
-        <span class="cw-chip"><span data-waiting-difficulty-label>Difficulty</span> <strong data-waiting-matches-found>-</strong></span>
-        <span class="cw-chip"><span data-waiting-edge-label>Route Help</span> <strong data-waiting-average-time>-</strong></span>
+        <div class="waiting-fact waiting-fact-live">{users}<span>Mode</span><strong><i class="waiting-live"></i>Online match</strong></div>
+        <div class="waiting-fact">{map}<span>City</span><strong data-waiting-city-name>Any City</strong></div>
+        <div class="waiting-fact">{timer}<span data-waiting-difficulty-label>Difficulty</span><strong data-waiting-matches-found>-</strong></div>
+        <div class="waiting-fact">{route}<span data-waiting-edge-label>Route Help</span><strong data-waiting-average-time>-</strong></div>
       </header>
 
       <aside class="waiting-card waiting-card-self cw-rise" style="--cw-i: 1" data-waiting-self-card>
         <span class="waiting-card-tag">You</span>
         <h2 data-waiting-self-name>Player</h2>
-        <span class="waiting-card-art"><img data-waiting-self-role-image src="/assets/homepage/courier.png" alt="" /></span>
+        <span class="waiting-card-art" data-waiting-self-role-art></span>
         <strong class="waiting-card-role" data-waiting-self-role-title>Courier</strong>
         <p data-waiting-self-role-copy>Deliver the package before time runs out. Find the safest route.</p>
       </aside>
@@ -44,7 +44,7 @@
       <aside class="waiting-card waiting-card-opponent match-waiting-role-card-searching cw-rise" style="--cw-i: 3" data-waiting-opponent-card>
         <span class="waiting-card-tag">Opponent</span>
         <h2 data-waiting-opponent-name>Searching...</h2>
-        <span class="waiting-card-art"><img data-waiting-opponent-role-image src="/assets/homepage/saboteur.png" alt="" /></span>
+        <span class="waiting-card-art" data-waiting-opponent-role-art></span>
         <strong class="waiting-card-role" data-waiting-opponent-role-title>Saboteur</strong>
         <p data-waiting-opponent-role-copy>Predicts your route and places hurdles to stop the delivery.</p>
       </aside>

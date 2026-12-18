@@ -7,6 +7,7 @@ import { clockTextFromMs, difficultyLabel } from "../../../common/format/GameTex
 import type { MatchResultResponse } from "../../../common/apiType/MatchApiType";
 import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
 import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { emblemSvg } from "../../shared/ui/Emblems";
 import { iconSvg } from "../../shared/ui/Icons";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
 
@@ -148,9 +149,9 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
     .filter((hurdle) => !gameConfig?.saboteur.disabledHurdleTypes.includes(hurdle.type))
     .map((hurdle) => hurdle.type);
 
-  // older matches may have used hurdles that are no longer in the deck; they are still listed
+  // older matches may have used hurdles that are no longer in the deck; used ones are still listed
   Object.keys(hurdleCounts).forEach((type) => {
-    if (!deckTypeList.includes(type)) {
+    if (!deckTypeList.includes(type) && (hurdleCounts[type] ?? 0) > 0) {
       deckTypeList.push(type);
     }
   });
@@ -235,6 +236,7 @@ export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultP
   infoNoticesClear();
   root.innerHTML = matchResultPageHtml
     .replace("<!--app-header-->", appHeaderHtml(null))
+    .replace(/\{emblem:(\w+)\}/g, (_match, role: string) => emblemSvg(role, 96))
     .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const playAgainButton = root.querySelector<HTMLButtonElement>("[data-play-again-button]");

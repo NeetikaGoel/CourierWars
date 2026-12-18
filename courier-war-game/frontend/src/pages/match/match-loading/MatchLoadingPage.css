@@ -49,10 +49,10 @@
   text-transform: uppercase;
 }
 
-.loading-player img {
+.loading-player-art .cw-emblem {
+  display: block;
   width: 64px;
-  height: 64px;
-  image-rendering: pixelated;
+  height: auto;
   filter: drop-shadow(0 0 12px color-mix(in srgb, var(--side) 70%, transparent));
 }
 

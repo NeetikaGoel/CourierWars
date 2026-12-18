@@ -9,6 +9,7 @@ import { cityRuntimeLoad, citySpritesLoad } from "../../../game/city/CityScriptL
 import { cityDisplaySettingsGet } from "../../../game/city/CityMatchGameController";
 import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
+import { emblemSvg } from "../../shared/ui/Emblems";
 import { roleBriefGet, roleBriefItemsHtml } from "../../shared/ui/RoleBrief";
 
 export interface MatchLoadingPageMatchState {
@@ -83,10 +84,6 @@ function roleTitleGet(role: MatchLoadingRole): string {
   return role === "courier" ? "Courier" : "Saboteur";
 }
 
-function roleImageGet(role: MatchLoadingRole): string {
-  return role === "courier" ? "/assets/homepage/courier.png" : "/assets/homepage/saboteur.png";
-}
-
 function roleCopyGet(role: MatchLoadingRole, isSelf: boolean): string {
   if (role === "courier") {
     return isSelf
@@ -129,20 +126,20 @@ function setActiveStep(root: HTMLElement, stepIndex: number): void {
 
 function roleCardSet(root: HTMLElement, role: MatchLoadingRole, isSelf: boolean): void {
   const cardSelector = isSelf ? "[data-loading-self-role-card]" : "[data-loading-opponent-role-card]";
-  const imageSelector = isSelf ? "[data-loading-self-role-image]" : "[data-loading-opponent-role-image]";
+  const artSelector = isSelf ? "[data-loading-self-role-art]" : "[data-loading-opponent-role-art]";
   const titleSelector = isSelf ? "[data-loading-self-role-title]" : "[data-loading-opponent-role-title]";
   const copySelector = isSelf ? "[data-loading-self-role-copy]" : "[data-loading-opponent-role-copy]";
 
   const card = root.querySelector<HTMLElement>(cardSelector);
-  const image = root.querySelector<HTMLImageElement>(imageSelector);
+  const art = root.querySelector<HTMLElement>(artSelector);
 
   if (card) {
     card.classList.toggle("match-loading-side-card-blue", role === "courier");
     card.classList.toggle("match-loading-side-card-red", role === "saboteur");
   }
 
-  if (image) {
-    image.src = roleImageGet(role);
+  if (art) {
+    art.innerHTML = emblemSvg(role, 64);
   }
 
   setText(root, titleSelector, roleTitleGet(role));
