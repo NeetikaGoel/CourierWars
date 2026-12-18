@@ -1,6 +1,6 @@
-import "./AuthLoadingPage.css";
 import authLoadingPageHtml from "./AuthLoadingPage.html?raw";
 import { ApiClientError } from "../../../common/api/ApiClient";
+import { entryShellHtml } from "../../shared/ui/EntryShell";
 
 type AuthLoadingStepName = "tokens" | "profile" | "userData" | "gameData";
 type AuthLoadingStepStatus = "waiting" | "active" | "complete" | "error";
@@ -46,7 +46,7 @@ const EXPECTED_NO_SESSION_MESSAGE_PARTS = [
 ];
 
 export async function mountAuthLoadingPage(root: HTMLElement, deps: AuthLoadingPageDependencies): Promise<() => void> {
-  root.innerHTML = authLoadingPageHtml;
+  root.innerHTML = entryShellHtml("loading", authLoadingPageHtml);
 
   let isDestroyed = false;
   const timeoutList: number[] = [];

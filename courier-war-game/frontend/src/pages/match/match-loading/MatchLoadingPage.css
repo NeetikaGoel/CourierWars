@@ -29,8 +29,8 @@
   border: 1px solid color-mix(in srgb, var(--side) 50%, transparent);
   background:
     radial-gradient(circle at 15% 50%, color-mix(in srgb, var(--side) 22%, transparent), transparent 60%),
-    rgba(7, 18, 27, 0.92);
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    rgba(18, 15, 46, 0.92);
+  border-radius: 20px;
 }
 
 .loading-player.match-loading-side-card-red {
@@ -93,7 +93,7 @@
   margin-top: 8px;
   padding: 14px;
   border: 1px solid var(--cw-line);
-  background: rgba(7, 18, 27, 0.85);
+  background: rgba(18, 15, 46, 0.85);
 }
 
 .loading-brief ul {
@@ -125,7 +125,7 @@
   margin-top: auto;
   padding: 14px;
   border: 1px solid var(--cw-line);
-  background: rgba(7, 18, 27, 0.85);
+  background: rgba(18, 15, 46, 0.85);
 }
 
 .loading-facts p:last-child {
@@ -143,9 +143,9 @@
   overflow: hidden;
   border: 1px solid var(--cw-line);
   background:
-    radial-gradient(ellipse at 50% 60%, rgba(24, 221, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse at 50% 60%, rgba(155, 123, 255, 0.16), transparent 60%),
     linear-gradient(180deg, #071520, #02070c);
-  clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+  border-radius: 20px;
 }
 
 .loading-stage::before {
@@ -153,8 +153,8 @@
   position: absolute;
   inset: 0;
   background:
-    repeating-linear-gradient(90deg, transparent 0 39px, rgba(24, 221, 255, 0.06) 39px 40px),
-    repeating-linear-gradient(0deg, transparent 0 39px, rgba(24, 221, 255, 0.05) 39px 40px);
+    repeating-linear-gradient(90deg, transparent 0 39px, rgba(155, 123, 255, 0.06) 39px 40px),
+    repeating-linear-gradient(0deg, transparent 0 39px, rgba(155, 123, 255, 0.05) 39px 40px);
   mask-image: radial-gradient(ellipse at 50% 60%, #000 30%, transparent 75%);
 }
 
@@ -170,7 +170,7 @@
 
 .loading-stage-head h1 {
   font-size: clamp(26px, 2.6vw, 42px);
-  text-shadow: 0 0 22px rgba(24, 221, 255, 0.4);
+  text-shadow: 0 0 22px rgba(155, 123, 255, 0.4);
 }
 
 .loading-city-line {
@@ -192,7 +192,7 @@
 
 .loading-city .cp {
   max-height: 100%;
-  filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 26px 30px rgba(18, 15, 46, 0.6));
 }
 
 .loading-scan {
@@ -200,7 +200,7 @@
   left: 0;
   right: 0;
   height: 120px;
-  background: linear-gradient(180deg, transparent, rgba(24, 221, 255, 0.12), transparent);
+  background: linear-gradient(180deg, transparent, rgba(155, 123, 255, 0.12), transparent);
   animation: loadingScan 2.8s linear infinite;
   pointer-events: none;
 }
@@ -359,7 +359,7 @@
   gap: 6px;
   padding: 12px;
   border: 1px solid var(--cw-line);
-  background: rgba(3, 9, 15, 0.55);
+  background: rgba(18, 15, 46, 0.55);
 }
 
 .loading-tip p:last-child {

@@ -1,8 +1,8 @@
-import "./RegisterPage.css";
 import registerPageHtml from "./RegisterPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageEmailLooksValid, pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";
 import { pageLoadingSet } from "../../shared/PageLoadingSpinner";
+import { entryShellHtml } from "../../shared/ui/EntryShell";
 
 export interface RegisterPageAuthApi {
   register: (payload: { username: string; email: string; password: string; name?: string; preferredRole: string }) => Promise<void>;
@@ -21,7 +21,7 @@ export interface RegisterPageDependencies {
 }
 
 export async function mountRegisterPage(root: HTMLElement, deps: RegisterPageDependencies): Promise<() => void> {
-  root.innerHTML = registerPageHtml;
+  root.innerHTML = entryShellHtml("register", registerPageHtml);
 
   const form = root.querySelector<HTMLFormElement>("[data-register-form]");
   const backButton = root.querySelector<HTMLButtonElement>("[data-back-button]");

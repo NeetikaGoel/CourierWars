@@ -47,6 +47,14 @@ Added on `cw-game-ui-redesign` (verified by `npm run build`, `npm test` with a n
 - Fixed while testing: the waiting screen's bottom bar was cut off and the result cards overlapped the buttons on 720 px high screens (there is no global `box-sizing: border-box`); in-match notices no longer carry over onto the result screen.
 - Not covered: the match screen itself keeps its own HUD layout and brand block (`LegacyHeader.css`); mobile widths below about 820 px were not reviewed.
 
+Added on `cw-ui-royal-shell` and `cw-ui-royal-pages` (verified by `npm run build`, `npm test`, a headless fit check of every page in Edge and Chrome at 1280×720, 1366×650, 1536×730 and 1920×960 that fails on any element past the window or any scrolling box, and two full two-player matches from `npm run screenshots`):
+
+- Royal theme (gold, sapphire Courier, ruby Saboteur; Cinzel, Outfit and Cormorant fonts), role crests instead of pixel art, and a fitted stage: every page is one screen with no scrolling in Edge and Chrome.
+- New home, landing, login, register, guest and auth-loading pages; profile, waiting, loading and result pages redone to fit; Mode, City, Difficulty and timer, and Route help are large cards on the waiting screen and the result.
+- How To Play is an animated 30-second match with chapters (an in-browser animation, not a video file) beside icon cards for abilities and hurdles; Features and Settings are visual cards.
+- Practice no longer shows a time limit (a global `[hidden]` rule was being overridden).
+- Not covered: the match screen HUD (stage 3) and screens narrower than 1280 design px are only scaled, not re-laid out.
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).
