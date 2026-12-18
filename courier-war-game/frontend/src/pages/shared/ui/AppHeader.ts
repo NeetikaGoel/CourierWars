@@ -5,6 +5,7 @@ import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType
 import { howToPlayHtml } from "../GameGuideContent";
 import { infoNoticeShow, infoPanelOpen } from "../InfoPanel";
 import { featuresPanelOpen, settingsPanelOpen } from "../SettingsFeaturesPanel";
+import { tutorialPlayerMount } from "./TutorialPlayer";
 
 // One header for every signed-in page: brand, the five sections, and the player chip.
 // main.ts fills [data-current-profile-name] / [data-current-profile-status] and wires
@@ -63,7 +64,8 @@ export function gameConfigCachedGet(): Promise<GameConfigResponse> {
 
 export async function howToPlayPanelOpen(): Promise<void> {
   try {
-    infoPanelOpen("How To Play", howToPlayHtml(await gameConfigCachedGet()), "Every number here comes from the live game rules.");
+    const handle = infoPanelOpen("How To Play", howToPlayHtml(await gameConfigCachedGet()), "Watch a 30-second match, then pick your side", "wide");
+    tutorialPlayerMount(handle.bodyElement);
   } catch {
     infoNoticeShow("Game rules could not be loaded. Check that the game server is running.", "warning");
   }

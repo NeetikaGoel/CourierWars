@@ -21,13 +21,15 @@ export function htmlEscape(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-export function infoPanelOpen(title: string, bodyHtml: string, subtitle = ""): InfoPanelHandle {
+export type InfoPanelSize = "normal" | "wide";
+
+export function infoPanelOpen(title: string, bodyHtml: string, subtitle = "", size: InfoPanelSize = "normal"): InfoPanelHandle {
   openPanel?.close();
 
   const overlay = document.createElement("div");
   overlay.className = "info-panel-overlay";
   overlay.innerHTML = `
-    <section class="info-panel" role="dialog" aria-modal="true" aria-label="${htmlEscape(title)}">
+    <section class="info-panel${size === "wide" ? " info-panel-wide" : ""}" role="dialog" aria-modal="true" aria-label="${htmlEscape(title)}">
       <header class="info-panel-header">
         <div>
           <h2>${htmlEscape(title)}</h2>

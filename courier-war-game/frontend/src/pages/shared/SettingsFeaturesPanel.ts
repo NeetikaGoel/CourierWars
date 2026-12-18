@@ -1,6 +1,9 @@
 // the Settings and Features panels behind the nav buttons on the home, waiting and loading screens
 import { cityDisplaySettingsGet, cityDisplaySettingsSave } from "../../game/city/CityMatchGameController";
 import { infoNoticeShow, infoPanelOpen } from "./InfoPanel";
+import { CITY_PLANS, cityPreviewSvg } from "./ui/CityPreview";
+import { emblemSvg } from "./ui/Emblems";
+import { iconSvg } from "./ui/Icons";
 
 const REDUCED_MOTION_KEY = "courierWar.reducedMotion";
 const SAVED_KEYS = ["courierWar.display", "courierWar.homeSetup", REDUCED_MOTION_KEY];
@@ -18,13 +21,16 @@ export function reducedMotionApply(): void {
   document.body.classList.toggle("cw-reduced-motion", reduced);
 }
 
-function toggleRowHtml(key: string, label: string, help: string, on: boolean): string {
+function toggleRowHtml(key: string, icon: string, label: string, help: string, on: boolean): string {
   return `
     <button type="button" class="settings-toggle" data-settings-toggle="${key}" aria-pressed="${on}">
+      <span class="settings-toggle-icon" aria-hidden="true">${iconSvg(icon)}</span>
       <span class="settings-toggle-copy"><strong>${label}</strong><small>${help}</small></span>
       <span class="settings-toggle-switch" aria-hidden="true"><i></i></span>
     </button>`;
 }
+
+const keys = (...names: string[]): string => names.map((name) => `<kbd>${name}</kbd>`).join("");
 
 export function settingsPanelOpen(): void {
   const display = cityDisplaySettingsGet();
@@ -32,31 +38,42 @@ export function settingsPanelOpen(): void {
   const handle = infoPanelOpen(
     "Settings",
     `
-    <h3>City display</h3>
-    <div class="settings-list">
-      ${toggleRowHtml("night", "Night city", "Street lamps and lit windows. N switches it during a match.", display.night)}
-      ${toggleRowHtml("traffic", "City traffic", "Cars driving through the city. Decoration only; T switches it during a match.", display.traffic)}
-    </div>
-
-    <h3>Comfort</h3>
-    <div class="settings-list">
-      ${toggleRowHtml("motion", "Reduce motion", "Stops the pulsing and sweeping effects on the menus.", reduced)}
+    <h3>Display</h3>
+    <div class="set-toggles">
+      ${toggleRowHtml("night", "moon", "Night city", "Lamps and lit windows · N", display.night)}
+      ${toggleRowHtml("traffic", "car", "City traffic", "Cars on the avenues · T", display.traffic)}
+      ${toggleRowHtml("motion", "sparkle", "Reduce motion", "Calmer menus", reduced)}
     </div>
 
     <h3>Controls</h3>
-    <table class="info-panel-table">
-      <tbody>
-        <tr><td>Courier</td><td>Arrow keys ride one tile at a time · Space holds still · Q / W / E abilities · C recentres</td></tr>
-        <tr><td>Saboteur</td><td>1-5 pick a hurdle · click a road to place it · right-click or Esc cancels · drag to pan · wheel or + / − zoom · click the minimap to look there</td></tr>
-        <tr><td>Both</td><td>N night · T traffic</td></tr>
-      </tbody>
-    </table>
+    <div class="set-controls">
+      <section class="set-control-card">
+        <header>${emblemSvg("courier", 30)}Courier</header>
+        <ul>
+          <li>${keys("↑", "→", "↓", "←")} Steer</li>
+          <li>${keys("Space")} Hold still</li>
+          <li>${keys("Q", "W", "E")} Abilities</li>
+          <li>${keys("C")} Recentre</li>
+        </ul>
+      </section>
+      <section class="set-control-card">
+        <header>${emblemSvg("saboteur", 30)}Saboteur</header>
+        <ul>
+          <li>${keys("1", "–", "5")} Pick a hurdle, click a road</li>
+          <li>${keys("Esc")} Cancel · right-click too</li>
+          <li>${iconSvg("mouse")} Drag to pan · wheel to zoom</li>
+          <li>${iconSvg("map")} Click the minimap to look there</li>
+        </ul>
+      </section>
+    </div>
 
-    <h3>Saved on this device</h3>
-    <p class="info-panel-muted">Your home screen choices (city, opponent, bot strength, time limit) and these settings are kept in this browser.</p>
-    <button type="button" class="info-panel-button" data-settings-reset>Forget saved choices</button>
+    <div class="set-footer">
+      <span>Your home choices and these settings stay in this browser.</span>
+      <button type="button" class="info-panel-button" data-settings-reset>Forget saved choices</button>
+    </div>
     `,
-    "Changes apply at once and are remembered"
+    "Changes apply at once and are remembered",
+    "wide"
   );
 
   handle.bodyElement.addEventListener("click", (event) => {
@@ -98,48 +115,53 @@ export function settingsPanelOpen(): void {
   });
 }
 
+const medal = (icon: string, value: string, label: string): string =>
+  `<div class="feat-medal"><span class="feat-medal-icon">${iconSvg(icon)}</span><div><strong>${value}</strong><span>${label}</span></div></div>`;
+
+const mode = (icon: string, title: string, line: string): string =>
+  `<div class="feat-mode">${iconSvg(icon)}<b>${title}</b><small>${line}</small></div>`;
+
+const badge = (icon: string, line: string): string => `<div class="feat-badge">${iconSvg(icon)}<span>${line}</span></div>`;
+
 export function featuresPanelOpen(): void {
+  const cities = CITY_PLANS.map(
+    (plan) => `
+      <div class="feat-city">
+        <div class="feat-city-art">${cityPreviewSvg(plan.id, { cells: 16, animated: false, route: true, seed: 7 })}</div>
+        <b>${plan.name}</b>
+        <small>${plan.traits[0] ?? ""}</small>
+      </div>`
+  ).join("");
+
   infoPanelOpen(
     "Features",
     `
-    <div class="info-panel-stat-grid">
-      <div class="info-panel-stat"><span>Ways To Play</span><strong>3 Modes</strong></div>
-      <div class="info-panel-stat"><span>Cities</span><strong>5 plans</strong></div>
-      <div class="info-panel-stat"><span>Hurdles</span><strong>5 cards</strong></div>
-      <div class="info-panel-stat"><span>Abilities</span><strong>3</strong></div>
+    <div class="feat-hero">
+      ${medal("users", "3", "Ways to play")}
+      ${medal("map", "5", "City plans")}
+      ${medal("barrier", "5", "Hurdle cards")}
+      ${medal("bolt", "3", "Courier powers")}
     </div>
 
     <h3>Ways to play</h3>
-    <table class="info-panel-table">
-      <tbody>
-        <tr><td>Online</td><td>A real opponent with the same difficulty. Waiting too long? The waiting screen offers the same match against a bot.</td></tr>
-        <tr><td>Vs Bot</td><td>A bot takes the other role and plays to win. Casual, Steady or Intense, with your own time limit from 0:45 to 10:00.</td></tr>
-        <tr><td>Practice</td><td>No timer: learn the roads, the deck and the abilities against a bot. Counts in bot stats only.</td></tr>
-      </tbody>
-    </table>
+    <div class="feat-modes">
+      ${mode("users", "Online", "A real rival · a bot steps in if the queue is quiet")}
+      ${mode("bot", "Vs Bot", "Casual, Steady or Intense · your own timer")}
+      ${mode("infinity", "Practice", "Untimed · learn the roads and the deck")}
+    </div>
 
-    <h3>Five city plans</h3>
-    <table class="info-panel-table">
-      <tbody>
-        <tr><td>Grid City</td><td>Avenues on a shifted grid around the downtown towers.</td></tr>
-        <tr><td>Central Park</td><td>A big park in the middle; the roads run around it.</td></tr>
-        <tr><td>Lake City</td><td>A lake crossed by wide bridges.</td></tr>
-        <tr><td>Ring Road</td><td>A fast ring road around downtown.</td></tr>
-        <tr><td>River City</td><td>A river splits the city; three bridges cross it.</td></tr>
-      </tbody>
-    </table>
+    <h3>Five cities, new every match</h3>
+    <div class="feat-cities">${cities}</div>
 
     <h3>Fair by design</h3>
-    <ul>
-      <li>The server runs every rule: moves, hurdles, lives, energy and the timer.</li>
-      <li>The Saboteur sees the Courier only at radar pings; the Courier sees every hurdle.</li>
-      <li>Timers were tuned by simulating matches between bots of equal skill, aiming for about half the wins each.</li>
-      <li>Start and delivery sit far apart on every map, and only real roads can be driven.</li>
-    </ul>
-
-    <h3>Coming later</h3>
-    <p class="info-panel-muted">Ranked play with a leaderboard, invite links for private matches, sound and replays.</p>
+    <div class="feat-fair">
+      ${badge("shield", "The server runs every rule and the clock")}
+      ${badge("radar", "The Saboteur sees you only at radar pings")}
+      ${badge("trophy", "Timers tuned by bot-vs-bot matches")}
+      ${badge("flag", "Start and delivery always far apart")}
+    </div>
     `,
-    "What Courier War has today"
+    "What Courier War has today",
+    "wide"
   );
 }
