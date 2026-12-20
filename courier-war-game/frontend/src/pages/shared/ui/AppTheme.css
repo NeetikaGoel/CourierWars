@@ -71,10 +71,11 @@ body {
   font-size: 15px;
   line-height: 1.35;
   background:
-    radial-gradient(900px 520px at 8% -12%, rgba(92, 200, 255, 0.16), transparent 62%),
-    radial-gradient(900px 560px at 102% 112%, rgba(255, 79, 123, 0.16), transparent 62%),
-    radial-gradient(1100px 700px at 50% 40%, rgba(155, 123, 255, 0.12), transparent 70%),
-    linear-gradient(180deg, #0c0a26, var(--cw-bg) 45%, #060514);
+    radial-gradient(1000px 640px at 50% 45%, rgba(12, 10, 38, 0.5), rgba(7, 6, 26, 0.62) 90%),
+    linear-gradient(90deg, rgba(37, 99, 201, 0.22), rgba(12, 10, 38, 0.35) 35% 65%, rgba(163, 18, 63, 0.24)),
+    linear-gradient(180deg, rgba(12, 10, 38, 0.15), rgba(7, 6, 26, 0.5)),
+    url("/assets/landing/landing-characters-bg.png") center / cover no-repeat,
+    var(--cw-bg);
   isolation: isolate;
   -webkit-font-smoothing: antialiased;
 }

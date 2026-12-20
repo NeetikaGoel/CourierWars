@@ -1,8 +1,8 @@
+import "./GuestEntryPage.css";
 import guestEntryPageHtml from "./GuestEntryPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";
 import { pageLoadingSet } from "../../shared/PageLoadingSpinner";
-import { entryShellHtml } from "../../shared/ui/EntryShell";
 
 export interface GuestEntryPageAuthApi {
   guest: (payload: { name?: string }) => Promise<void>;
@@ -21,7 +21,7 @@ export interface GuestEntryPageDependencies {
 }
 
 export async function mountGuestEntryPage(root: HTMLElement, deps: GuestEntryPageDependencies): Promise<() => void> {
-  root.innerHTML = entryShellHtml("guest", guestEntryPageHtml);
+  root.innerHTML = guestEntryPageHtml;
 
   const form = root.querySelector<HTMLFormElement>("[data-guest-form]");
   const backButton = root.querySelector<HTMLButtonElement>("[data-back-button]");

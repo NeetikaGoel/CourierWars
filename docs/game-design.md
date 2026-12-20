@@ -128,7 +128,7 @@ Every signed-in screen shares one header: Play, Profile, How To Play, Features a
 | 1–5, click | — | Select and place a hurdle |
 | Esc | — | Clear the selection |
 | Drag / wheel | Look around / zoom | Look around / zoom |
-| C or Space | Recentre on the Courier | Recentre the camera |
+| C or Space | Recentre on the Courier | Follow the Courier's last ping again (the camera follows by itself; panning pauses it for 5 s) |
 | Offer Draw / Forfeit | Both | Both |
 
 ## Not built yet

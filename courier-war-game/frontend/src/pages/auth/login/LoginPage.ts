@@ -1,8 +1,8 @@
+import "./LoginPage.css";
 import loginPageHtml from "./LoginPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";
 import { pageLoadingSet } from "../../shared/PageLoadingSpinner";
-import { entryShellHtml } from "../../shared/ui/EntryShell";
 
 export interface LoginPageAuthApi {
   login: (payload: { identifier: string; password: string }) => Promise<void>;
@@ -23,7 +23,7 @@ export interface LoginPageDependencies {
 const LOGIN_IDENTIFIER_STORAGE_KEY = "cw_login_identifier";
 
 export async function mountLoginPage(root: HTMLElement, deps: LoginPageDependencies): Promise<() => void> {
-  root.innerHTML = entryShellHtml("login", loginPageHtml);
+  root.innerHTML = loginPageHtml;
 
   const form = root.querySelector<HTMLFormElement>("[data-login-form]");
   const backButton = root.querySelector<HTMLButtonElement>("[data-back-button]");

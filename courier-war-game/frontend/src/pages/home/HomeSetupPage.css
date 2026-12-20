@@ -667,9 +667,19 @@
   gap: 10px;
 }
 
+.home-timer.is-locked {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  cursor: not-allowed;
+}
+
+.home-timer.is-locked * {
+  pointer-events: none;
+}
+
 .home-timer {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 52px;
+  grid-template-columns: auto minmax(0, 1fr) 64px;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;

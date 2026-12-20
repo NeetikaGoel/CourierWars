@@ -1,5 +1,5 @@
-/* result: one fitted screen. Left: the outcome over the match's city, the match facts,
-   the two crests face to face and the actions. Right: both sides' numbers. */
+/* result: an arena. The outcome banner on top, the two champions facing each other around
+   the match's city, and the actions centred below. One fitted screen, no scrolling. */
 
 .result {
   --result-accent: var(--cw-gold);
@@ -18,172 +18,186 @@
 
 .result-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    "hero courier"
-    "versus saboteur"
-    "actions saboteur";
-  gap: 14px 18px;
-  width: min(1560px, 100%);
+  gap: 14px;
+  width: min(1480px, 100%);
   height: 100%;
   margin: 0 auto;
-  padding: 18px 24px 20px;
+  padding: 14px 28px 18px;
   overflow: hidden;
 }
 
-/* ---------- hero ---------- */
+/* ---------- banner ---------- */
 
-.result-hero {
-  grid-area: hero;
-  position: relative;
+.result-banner {
   display: grid;
-  gap: 14px;
-  overflow: hidden;
-  padding: 20px 26px 18px;
-  border: 1px solid color-mix(in srgb, var(--result-accent) 50%, transparent);
-  border-radius: 22px;
-  background:
-    radial-gradient(520px 220px at 12% 30%, color-mix(in srgb, var(--result-accent) 26%, transparent), transparent 70%),
-    linear-gradient(110deg, rgba(29, 24, 70, 0.96) 35%, rgba(16, 13, 43, 0.7));
-  box-shadow: inset 0 0 0 5px rgba(7, 6, 26, 0.35);
-}
-
-.result-hero-city {
-  position: absolute;
-  top: -12%;
-  right: -4%;
-  bottom: 10%;
-  width: 55%;
-  opacity: 0.55;
-  mask-image: linear-gradient(90deg, transparent, #000 40%);
-  pointer-events: none;
-}
-
-.result-hero-text {
-  position: relative;
-  display: grid;
+  justify-items: center;
   gap: 2px;
+  text-align: center;
 }
 
 .result-outcome {
   margin: 0;
   font-family: var(--cw-font-brand);
-  font-size: 64px;
+  font-size: 72px;
   font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   background: linear-gradient(180deg, #fff 10%, var(--result-accent-soft) 55%, var(--result-accent));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--result-accent) 45%, transparent));
+  filter: drop-shadow(0 4px 24px color-mix(in srgb, var(--result-accent) 55%, transparent));
+  animation: resultSlam 700ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes resultSlam {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+    letter-spacing: 0.4em;
+  }
 }
 
 .result-title {
-  margin: 4px 0 0;
-  color: var(--cw-text);
-  font-family: var(--cw-font-display);
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.result-reason {
-  margin: 2px 0 0;
-  color: var(--cw-text-2);
-  font-family: var(--cw-font-flourish);
-  font-size: 21px;
-  font-style: italic;
-}
-
-.result-facts {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.result-facts div {
-  display: grid;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 1px solid var(--cw-line-strong);
-  border-radius: 14px;
-  background: rgba(7, 6, 26, 0.62);
-}
-
-.result-facts dt {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--cw-gold);
+  gap: 16px;
+  margin: 2px 0 0;
+  color: var(--cw-text);
   font-family: var(--cw-font-display);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.result-facts dt svg {
-  width: 14px;
-  height: 14px;
+.result-title::before,
+.result-title::after {
+  content: "";
+  width: 90px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--result-accent));
+}
+
+.result-title::after {
+  transform: scaleX(-1);
+}
+
+.result-reason {
+  margin: 0;
+  color: var(--cw-text-2);
+  font-family: var(--cw-font-flourish);
+  font-size: 20px;
+  font-style: italic;
+}
+
+.result-facts {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+
+.result-facts div {
+  display: grid;
+  grid-template-columns: 16px auto;
+  align-items: center;
+  gap: 0 8px;
+  min-width: 150px;
+  padding: 7px 16px;
+  border: 1px solid var(--cw-line-strong);
+  border-radius: 99px;
+  background: rgba(7, 6, 26, 0.7);
+  text-align: left;
+}
+
+.result-facts svg {
+  grid-row: span 2;
+  width: 16px;
+  height: 16px;
+  color: var(--cw-gold);
+}
+
+.result-facts dt {
+  color: var(--cw-gold);
+  font-family: var(--cw-font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .result-facts dd {
   margin: 0;
-  overflow: hidden;
-  color: var(--cw-text);
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 600;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-/* ---------- versus ---------- */
+/* ---------- arena ---------- */
 
-.result-versus {
-  grid-area: versus;
+.result-arena {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr);
   align-items: stretch;
-  gap: 14px;
+  gap: 18px;
   min-height: 0;
 }
 
 .result-side {
   --side: var(--cw-cyan);
   position: relative;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-height: 0;
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--side) 35%, transparent);
-  border-radius: 20px;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--side) 20%, transparent), transparent 65%), rgba(16, 13, 43, 0.88);
-  text-align: center;
-  transition: opacity 300ms ease, filter 300ms ease;
+  overflow: hidden;
+  padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--side) 40%, transparent);
+  border-radius: 22px;
+  background:
+    radial-gradient(420px 200px at 0% 0%, color-mix(in srgb, var(--side) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(29, 24, 70, 0.92), rgba(12, 10, 34, 0.94));
+  box-shadow: inset 0 0 0 5px rgba(7, 6, 26, 0.35), 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: filter 300ms ease, opacity 300ms ease;
 }
 
 .result-side-saboteur {
   --side: var(--cw-red);
 }
 
-.result-side .cw-emblem {
-  width: auto;
-  height: min(112px, 100%);
-  max-height: 112px;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+.result-side.is-winner {
+  border-color: var(--cw-gold);
+  box-shadow: inset 0 0 0 5px rgba(7, 6, 26, 0.35), 0 0 0 1px rgba(242, 196, 109, 0.4), 0 0 46px rgba(242, 196, 109, 0.22);
+}
+
+.result-side.is-loser {
+  filter: saturate(0.5) brightness(0.85);
+}
+
+.result-hero-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.result-crest {
+  position: relative;
+  display: block;
+}
+
+.result-crest .cw-emblem {
+  display: block;
+  width: 84px;
+  height: auto;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
 }
 
 .result-crown {
   position: absolute;
-  top: 10px;
+  top: -16px;
   left: 50%;
   display: none;
   color: var(--cw-gold);
@@ -191,24 +205,41 @@
 }
 
 .result-crown svg {
-  width: 28px;
-  height: 28px;
-  filter: drop-shadow(0 0 10px rgba(242, 196, 109, 0.7));
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 0 10px rgba(242, 196, 109, 0.8));
+}
+
+.result-side.is-winner .result-crown {
+  display: block;
+}
+
+.result-hero-card > div {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
 }
 
 .result-ribbon {
-  padding: 3px 14px;
+  padding: 2px 12px;
   border: 1px solid var(--cw-line-strong);
   border-radius: 99px;
   color: var(--cw-text-2);
   font-family: var(--cw-font-display);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.result-side h2 {
+.result-side.is-winner .result-ribbon {
+  border-color: transparent;
+  background: linear-gradient(180deg, #ffe6ac, #d9a54a);
+  color: #2b1500;
+}
+
+.result-hero-card h2 {
   margin: 0;
   color: color-mix(in srgb, var(--side) 55%, #fff);
   font-family: var(--cw-font-display);
@@ -218,7 +249,7 @@
   text-transform: uppercase;
 }
 
-.result-side p {
+.result-hero-card p {
   max-width: 100%;
   margin: 0;
   overflow: hidden;
@@ -228,113 +259,30 @@
   text-overflow: ellipsis;
 }
 
-.result-side.is-winner {
-  border-color: var(--cw-gold);
-  box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.35), 0 0 36px rgba(242, 196, 109, 0.18);
-}
-
-.result-side.is-winner .result-crown {
-  display: block;
-}
-
-.result-side.is-winner .result-ribbon {
-  border-color: transparent;
-  background: linear-gradient(180deg, #ffe6ac, #d9a54a);
-  color: #2b1500;
-}
-
-.result-side.is-loser {
-  filter: saturate(0.55);
-  opacity: 0.78;
-}
-
-.result-vs {
-  align-self: center;
+.result-big {
   display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  border: 2px solid var(--cw-gold);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3d3190, #120f2e);
-  color: #ffe6ac;
-  font-family: var(--cw-font-brand);
-  font-size: 18px;
-  font-weight: 900;
-  box-shadow: 0 0 22px rgba(242, 196, 109, 0.3);
-}
-
-/* ---------- actions ---------- */
-
-.result-actions {
-  grid-area: actions;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.result-actions .cw-btn-xl {
-  flex: 1;
-}
-
-.result-actions .cw-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.result-saved {
-  display: none;
-}
-
-/* ---------- stat cards ---------- */
-
-.result-card {
-  --side: var(--cw-cyan);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  overflow: hidden;
-  padding: 16px 18px;
-  border: 1px solid color-mix(in srgb, var(--side) 35%, transparent);
-  border-radius: 20px;
-  background: radial-gradient(360px 160px at 0% 0%, color-mix(in srgb, var(--side) 16%, transparent), transparent 70%), rgba(16, 13, 43, 0.88);
-}
-
-.result-card-courier {
-  grid-area: courier;
-}
-
-.result-card-saboteur {
-  --side: var(--cw-red);
-  grid-area: saboteur;
-}
-
-.result-card header {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 10px;
-}
-
-.result-card header .cw-emblem {
-  width: 36px;
-  height: auto;
-}
-
-.result-card h3 {
-  margin: 0;
-  color: color-mix(in srgb, var(--side) 55%, #fff);
+  justify-items: end;
   font-family: var(--cw-font-display);
-  font-size: 18px;
+  font-size: 38px;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.result-big::after {
+  color: var(--cw-text-3);
+  font-family: var(--cw-font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.result-card header strong {
-  font-size: 26px;
-  font-weight: 700;
+.result-side-courier .result-big::after {
+  content: "Delivered";
+}
+
+.result-side-saboteur .result-big::after {
+  content: "Hurdles";
 }
 
 .result-progress i {
@@ -356,35 +304,31 @@
 
 .result-tiles {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.result-card-saboteur .result-tiles {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .result-tiles div {
   display: grid;
   justify-items: center;
   gap: 2px;
-  padding: 10px 6px 8px;
+  padding: 9px 6px 7px;
   border: 1px solid var(--cw-line);
   border-radius: 14px;
-  background: rgba(7, 6, 26, 0.45);
+  background: rgba(7, 6, 26, 0.5);
   text-align: center;
 }
 
 .result-tiles div > svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
   color: color-mix(in srgb, var(--side) 70%, #fff);
 }
 
 .result-tiles strong {
   max-width: 100%;
   overflow: hidden;
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -396,27 +340,10 @@
   align-items: center;
   gap: 4px;
   color: var(--cw-text-3);
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.result-tiles .result-tile-wide {
-  grid-column: 1 / -1;
-  grid-template-columns: auto auto 1fr;
-  align-items: center;
-  justify-items: start;
-  column-gap: 10px;
-  padding: 8px 14px;
-}
-
-.result-tiles .result-tile-wide strong {
-  font-size: 18px;
-}
-
-.result-tiles .result-tile-wide span {
-  justify-self: end;
 }
 
 .result-tiles em {
@@ -425,8 +352,8 @@
 }
 
 .result-tiles em svg {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   color: var(--cw-red);
 }
 
@@ -437,5 +364,87 @@
 
 .result-hurdles {
   display: grid;
-  gap: 4px;
+  gap: 3px;
+}
+
+/* the city between the two sides */
+.result-centre {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+.result-city {
+  width: 210px;
+  height: 210px;
+  overflow: hidden;
+  border: 2px solid rgba(242, 196, 109, 0.6);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(38, 32, 86, 0.9), rgba(7, 6, 26, 0.95));
+  box-shadow: 0 0 40px rgba(155, 123, 255, 0.3), inset 0 0 30px rgba(0, 0, 0, 0.6);
+}
+
+.result-city .cp {
+  width: 100%;
+  height: 100%;
+  transform: scale(1.25);
+}
+
+.result-vs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--cw-gold);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #3d3190, #120f2e);
+  color: #ffe6ac;
+  font-family: var(--cw-font-brand);
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 0 26px rgba(242, 196, 109, 0.45);
+}
+
+.result-centre small {
+  color: var(--cw-text-3);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+/* ---------- actions ---------- */
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.result-actions .cw-btn-xl {
+  min-width: 340px;
+}
+
+.result-actions .cw-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* the courier has no bar list: its tiles grow to fill the card */
+.result-side-courier .result-tiles {
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+
+.result-side-courier .result-tiles div {
+  align-content: center;
+}
+
+.result-side-courier .result-tiles strong {
+  font-size: 26px;
 }

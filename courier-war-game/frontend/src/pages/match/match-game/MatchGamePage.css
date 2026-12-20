@@ -12,8 +12,10 @@
   color: var(--cw-text);
   font-family: var(--cw-font-ui);
   background:
-    radial-gradient(900px 500px at 50% -10%, rgba(155, 123, 255, 0.16), transparent 70%),
-    linear-gradient(180deg, #0c0a24, #07061a);
+    radial-gradient(1000px 640px at 50% 45%, rgba(12, 10, 38, 0.55), rgba(7, 6, 26, 0.72) 90%),
+    linear-gradient(90deg, rgba(37, 99, 201, 0.2), rgba(12, 10, 38, 0.4) 35% 65%, rgba(163, 18, 63, 0.22)),
+    url("/assets/landing/landing-characters-bg.png") center / cover no-repeat,
+    #07061a;
 }
 
 .match-game-page-saboteur {

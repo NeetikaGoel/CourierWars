@@ -45,15 +45,24 @@ Added on `cw-game-ui-redesign` (verified by `npm run build`, `npm test` with a n
 - One design system and header for every signed-in page (`pages/shared/ui/`), a new home layout with live city previews per plan, a Profile page (level, rank, streaks, per-role and bot records) that replaces the stats panel, and redesigned matchmaking, loading (the city assembles as the real phases finish), result and disconnected screens.
 - The landing nav now works and has the same five items as the app header; the disconnected screen's nav items no longer say "not available yet".
 - Fixed while testing: the waiting screen's bottom bar was cut off and the result cards overlapped the buttons on 720 px high screens (there is no global `box-sizing: border-box`); in-match notices no longer carry over onto the result screen.
-- Not covered: the match screen itself keeps its own HUD layout and brand block (`LegacyHeader.css`); mobile widths below about 820 px were not reviewed.
+- Not covered: mobile widths below about 820 px were not reviewed.
 
 Added on `cw-ui-royal-shell` and `cw-ui-royal-pages` (verified by `npm run build`, `npm test`, a headless fit check of every page in Edge and Chrome at 1280×720, 1366×650, 1536×730 and 1920×960 that fails on any element past the window or any scrolling box, and two full two-player matches from `npm run screenshots`):
 
 - Royal theme (gold, sapphire Courier, ruby Saboteur; Cinzel, Outfit and Cormorant fonts), role crests instead of pixel art, and a fitted stage: every page is one screen with no scrolling in Edge and Chrome.
 - New home, landing, login, register, guest and auth-loading pages; profile, waiting, loading and result pages redone to fit; Mode, City, Difficulty and timer, and Route help are large cards on the waiting screen and the result.
 - How To Play is an animated 30-second match with chapters (an in-browser animation, not a video file) beside icon cards for abilities and hurdles; Features and Settings are visual cards.
-- Practice no longer shows a time limit (a global `[hidden]` rule was being overridden).
+- Practice no longer offers a time limit (a global `[hidden]` rule was being overridden).
 - Not covered: the match screen HUD (stage 3) and screens narrower than 1280 design px are only scaled, not re-laid out.
+
+Changed on `cw-ui-royal-match` and `cw-ui-final-polish` (verified by `npm run build`, `npm test` (18 pass), the same fit check of landing, login, register, guest, home, profile, waiting, loading, match and result in Edge and Chrome with no overflow, scrolling box or page error, and `npm run screenshots`: two full matches, Courier delivered and Saboteur by timer, 12 hurdles accepted, errors none):
+
+- The landing, login, register, guest and auth-loading pages are back to the original design; the original artwork is the tinted backdrop of every other page and the match.
+- Mature crests: dark enamel shields with a thin gold rim and engraved glyphs (winged arrow, hooded figure, crown) instead of the bright cartoon crests.
+- Practice keeps the time-limit row visible but locked ("Untimed", difficulty tiles show ∞), so it no longer looks changeable.
+- The result screen is an arena: outcome banner with Mode, City, Difficulty and Time, a Courier card and a Saboteur card facing each other (the winner crowned and lit in gold), the city in the middle, then Change Setup, Play Again and Profile.
+- The match HUD is royal (stats header, match facts panel, icon docks); Courier steps are sent 60 ms early (server tolerance 80 ms) and animated through the measured pause, so movement is continuous; the Saboteur camera follows the Courier's last radar ping at a wider zoom.
+- Not measured: smoothness on a GPU-backed (headed) browser; headless runs render in software.
 
 Still open:
 

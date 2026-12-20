@@ -252,7 +252,7 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
 
   const difficultyTilesRender = (config: GameConfigResponse): void => {
     config.difficulties.forEach((profile) => {
-      setText(root, `[data-home-difficulty-timer="${profile.id}"]`, clockTextFromMs(profile.timerMs));
+      setText(root, `[data-home-difficulty-timer="${profile.id}"]`, choices.mode === "practice" ? "∞" : clockTextFromMs(profile.timerMs));
       setText(root, `[data-home-difficulty-route-help="${profile.id}"]`, `${routeHelpFact(profile.routeHelp)} · ${heartsText(profile.courierLives)}`);
       const tile = root.querySelector<HTMLElement>(`[data-home-difficulty-option="${profile.id}"]`);
       if (tile) tile.title = profile.description;
@@ -287,20 +287,29 @@ export async function mountHomeSetupPage(root: HTMLElement, deps: HomeSetupPageD
       traits.innerHTML = (plan?.traits ?? ["5 plans", "Surprise"]).map((trait) => `<span class="cw-chip cw-chip-gold">${htmlEscape(trait)}</span>`).join("");
     }
 
-    // practice is untimed: no time-limit control, an "Untimed" note instead
+    // practice is untimed: the time-limit control stays in view but locked, reading "Untimed",
+    // and the difficulty tiles show no clock
+    const isPractice = choices.mode === "practice";
     if (botOptions) botOptions.hidden = choices.mode === "online";
-    root.querySelector<HTMLElement>("[data-home-timer-row]")?.toggleAttribute("hidden", choices.mode !== "bot");
-    root.querySelector<HTMLElement>("[data-home-untimed]")?.toggleAttribute("hidden", choices.mode !== "practice");
+    const timerRow = root.querySelector<HTMLElement>("[data-home-timer-row]");
+    timerRow?.toggleAttribute("hidden", choices.mode === "online");
+    timerRow?.classList.toggle("is-locked", isPractice);
+    if (timerRow) timerRow.title = isPractice ? "Practice has no time limit" : "";
+    root.querySelector<HTMLElement>("[data-home-untimed]")?.setAttribute("hidden", "");
+    if (gameConfig) difficultyTilesRender(gameConfig);
     setText(root, "[data-home-fact-mode]", HOME_MODE_TEXT[choices.mode].label);
     versusRender();
 
     if (timerInput) {
       timerInput.value = String(choices.timerSeconds);
-      timerInput.disabled = !choices.customTimer;
+      timerInput.disabled = isPractice || !choices.customTimer;
     }
 
-    if (timerCustomInput) timerCustomInput.checked = choices.customTimer;
-    setText(root, "[data-home-timer-value]", choices.customTimer ? clockTextFromMs(choices.timerSeconds * 1000) : "Auto");
+    if (timerCustomInput) {
+      timerCustomInput.checked = !isPractice && choices.customTimer;
+      timerCustomInput.disabled = isPractice;
+    }
+    setText(root, "[data-home-timer-value]", isPractice ? "Untimed" : choices.customTimer ? clockTextFromMs(choices.timerSeconds * 1000) : "Auto");
     setText(root, "[data-home-start-match] span", HOME_MODE_TEXT[choices.mode].start);
     setText(root, "[data-home-queue-text]", queueText(queueStats, choices.difficulty, choices.mode));
 

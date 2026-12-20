@@ -2,68 +2,70 @@
   <!--app-header-->
 
   <main class="cw-main result-main">
-    <section class="result-hero cw-rise">
-      <div class="result-hero-city" data-result-city-art aria-hidden="true"></div>
-      <div class="result-hero-text">
-        <p class="result-outcome" data-result-outcome-label>Result</p>
-        <h1 class="result-title" data-result-outcome-title>Loading Result</h1>
-        <p class="result-reason" data-result-outcome-reason>Reading the final match state...</p>
-      </div>
+    <section class="result-banner cw-rise">
+      <p class="result-outcome" data-result-outcome-label>Result</p>
+      <h1 class="result-title" data-result-outcome-title>Loading Result</h1>
+      <p class="result-reason" data-result-outcome-reason>Reading the final match state...</p>
       <dl class="result-facts">
-        <div><dt>{target}Mode</dt><dd data-result-mode>-</dd></div>
-        <div><dt>{map}City</dt><dd data-result-city>-</dd></div>
-        <div><dt>{star}Difficulty</dt><dd data-result-difficulty>-</dd></div>
-        <div><dt>{clock}Match time</dt><dd data-result-match-time>00:00</dd></div>
+        <div>{target}<dt>Mode</dt><dd data-result-mode>-</dd></div>
+        <div>{map}<dt>City</dt><dd data-result-city>-</dd></div>
+        <div>{star}<dt>Difficulty</dt><dd data-result-difficulty>-</dd></div>
+        <div>{clock}<dt>Time</dt><dd data-result-match-time>00:00</dd></div>
       </dl>
     </section>
 
-    <section class="result-versus cw-rise" style="--cw-i: 1">
-      <article class="result-side result-side-courier">
-        <span class="result-crown" aria-hidden="true">{crown}</span>
-        {emblem:courier}
-        <span class="result-ribbon" data-result-courier-ribbon>-</span>
-        <h2 data-result-courier-headline>Courier</h2>
-        <p><strong data-result-courier-name>Courier</strong></p>
+    <section class="result-arena">
+      <article class="result-side result-side-courier cw-rise" style="--cw-i: 1">
+        <header class="result-hero-card">
+          <span class="result-crest">{emblem:courier}<span class="result-crown" aria-hidden="true">{crown}</span></span>
+          <div>
+            <span class="result-ribbon" data-result-courier-ribbon>-</span>
+            <h2 data-result-courier-headline>Courier</h2>
+            <p><strong data-result-courier-name>Courier</strong></p>
+          </div>
+          <strong class="result-big" data-result-delivery-progress>-</strong>
+        </header>
+        <div class="result-progress" title="Delivery progress"><i><b data-result-progress-fill></b></i></div>
+        <div class="result-tiles">
+          <div>{timer}<strong data-result-time-remaining>-</strong><span>Time left</span></div>
+          <div>{heart}<strong data-result-lives>-</strong><span>Lives <em data-result-hearts></em></span></div>
+          <div>{x}<strong data-result-lives-lost>-</strong><span>Lives lost</span></div>
+          <div>{bolt}<strong data-result-abilities-used>-</strong><span>Abilities</span></div>
+          <div>{route}<strong data-result-steps>-</strong><span>Tiles</span></div>
+          <div>{check}<strong data-result-history-saved>-</strong><span>Saved</span></div>
+        </div>
       </article>
-      <span class="result-vs" aria-hidden="true">VS</span>
-      <article class="result-side result-side-saboteur">
-        <span class="result-crown" aria-hidden="true">{crown}</span>
-        {emblem:saboteur}
-        <span class="result-ribbon" data-result-saboteur-ribbon>-</span>
-        <h2 data-result-saboteur-headline>Saboteur</h2>
-        <p><strong data-result-saboteur-name>Saboteur</strong></p>
+
+      <div class="result-centre cw-rise" style="--cw-i: 2">
+        <div class="result-city" data-result-city-art aria-hidden="true"></div>
+        <span class="result-vs" aria-hidden="true">VS</span>
+        <small data-result-match-id>CW-0000</small>
+      </div>
+
+      <article class="result-side result-side-saboteur cw-rise" style="--cw-i: 3">
+        <header class="result-hero-card">
+          <span class="result-crest">{emblem:saboteur}<span class="result-crown" aria-hidden="true">{crown}</span></span>
+          <div>
+            <span class="result-ribbon" data-result-saboteur-ribbon>-</span>
+            <h2 data-result-saboteur-headline>Saboteur</h2>
+            <p><strong data-result-saboteur-name>Saboteur</strong></p>
+          </div>
+          <strong class="result-big" data-result-hurdles-activated>-</strong>
+        </header>
+        <div class="result-tiles result-tiles-three">
+          <div>{bolt}<strong data-result-energy-used>-</strong><span>Energy spent</span></div>
+          <div>{hourglass}<strong data-result-energy-left>-</strong><span>Energy left</span></div>
+          <div>{star}<strong data-result-most-used-hurdle>-</strong><span>Favourite</span></div>
+        </div>
+        <div class="result-hurdles" data-result-hurdle-list></div>
       </article>
     </section>
 
-    <section class="result-actions cw-rise" style="--cw-i: 2">
-      <button class="cw-btn cw-btn-primary cw-btn-xl" type="button" data-play-again-button>Play Again</button>
+    <section class="result-actions cw-rise" style="--cw-i: 4">
       <button class="cw-btn" type="button" data-home-button>{home}Change Setup</button>
-      <button class="cw-btn cw-btn-ghost" type="button" data-nav="profile">{profile}Profile</button>
-      <small class="result-saved">{check}<span>Saved: <b data-result-history-saved>-</b> · <span data-result-match-id>CW-0000</span></span></small>
+      <button class="cw-btn cw-btn-primary cw-btn-xl" type="button" data-play-again-button>Play Again</button>
+      <button class="cw-btn" type="button" data-nav="profile">{profile}Profile</button>
     </section>
-
-    <article class="result-card result-card-courier cw-rise" style="--cw-i: 3">
-      <header>{emblem:courier}<h3>Courier run</h3><strong data-result-delivery-progress>-</strong></header>
-      <div class="result-progress" title="Delivery progress"><i><b data-result-progress-fill></b></i></div>
-      <div class="result-tiles">
-        <div>{timer}<strong data-result-time-remaining>-</strong><span>Time left</span></div>
-        <div>{heart}<strong data-result-lives>-</strong><span>Lives <em data-result-hearts></em></span></div>
-        <div>{x}<strong data-result-lives-lost>-</strong><span>Lives lost</span></div>
-        <div>{bolt}<strong data-result-abilities-used>-</strong><span>Abilities</span></div>
-        <div>{route}<strong data-result-steps>-</strong><span>Tiles ridden</span></div>
-      </div>
-    </article>
-
-    <article class="result-card result-card-saboteur cw-rise" style="--cw-i: 4">
-      <header>{emblem:saboteur}<h3>Saboteur play</h3></header>
-      <div class="result-tiles">
-        <div>{barrier}<strong data-result-hurdles-activated>-</strong><span>Hurdles</span></div>
-        <div>{bolt}<strong data-result-energy-used>-</strong><span>Energy spent</span></div>
-        <div>{hourglass}<strong data-result-energy-left>-</strong><span>Energy left</span></div>
-        <div class="result-tile-wide">{star}<strong data-result-most-used-hurdle>-</strong><span>Favourite hurdle</span></div>
-      </div>
-      <div class="result-hurdles" data-result-hurdle-list></div>
-    </article>
   </main>
 
   <div class="cw-error" data-page-error hidden></div>

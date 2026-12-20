@@ -6,10 +6,12 @@
 // junction where that road exists, the opposite key turns around. It stops by itself at dead
 // ends, closed roads, red lights and barriers; pressing the same way again runs the light or
 // crashes the barrier (the server takes the life). Space holds the courier. Steps are sent at
-// the server's pace (nextMoveAtMs) and animated between tiles.
+// the server's pace (nextMoveAtMs) and animated between tiles; each animation is stretched by the
+// measured gap before the next step, so the ride stays continuous instead of stop-start.
 //
-// Saboteur: a free camera (drag, wheel, arrow keys), the courier's last radar ping, and a green or
-// red preview of the selected hurdle under the mouse; a click places it.
+// Saboteur: a wide camera that follows the courier's last radar ping, a green or red preview of
+// the selected hurdle under the mouse; a click places it. Dragging, the wheel, the arrow keys or
+// the minimap take the camera for a few seconds; C hands it back to the follow.
 import "./CityMatchGame.css";
 
 import type { BackendMatchStateResponse } from "../../common/apiType/MatchApiType";
@@ -38,7 +40,10 @@ const RENDERER_HURDLE_TYPE: Record<string, CityHurdle["type"]> = {
   closedGate: "gate",
 };
 const MATCH_STATUS_ACTIVE = 2;
-const STEP_SEND_LEAD_MS = 45; // inside the server's early tolerance
+const STEP_SEND_LEAD_MS = 60; // inside the server's early tolerance (80 ms)
+const STEP_GAP_MAX_MS = 400; // a longer pause is a stop, not network latency
+const SABOTEUR_ZOOM = 0.85; // wider than the courier's 1.25, close enough to place hurdles
+const SABOTEUR_MANUAL_CAMERA_MS = 5000;
 const LANE_OFFSET = 0.2; // the courier rides on the right-hand side of the tile
 const DRAG_THRESHOLD_PX = 6;
 const CAMERA_PAN_PX = 16;
@@ -114,6 +119,8 @@ export class CityMatchGameController implements MatchGamePageGameController {
   private hold = false;
   private pending = false;
   private animation: { from: CoordinateTilePoint; to: CoordinateTilePoint; startMs: number; durationMs: number } | null = null;
+  private stepGapMs = 0; // running average of the pause between one step's planned end and the next send
+  private stepPlannedEndMs = 0;
   private trail: [number, number][] = [];
   private effects: HurdleEffects = { blocked: new Set(), red: new Map(), hazard: new Map() };
   private effectsKey = "";
@@ -123,6 +130,8 @@ export class CityMatchGameController implements MatchGamePageGameController {
   // saboteur
   private selectedHurdleType: string | null = null;
   private pointer: { x: number; y: number } | null = null;
+  private cameraTile: { x: number; y: number } | null = null; // where the follow camera looks
+  private manualCameraUntilMs = 0;
   private drag: { x: number; y: number; moved: boolean } | null = null;
 
   constructor() {
@@ -230,6 +239,9 @@ export class CityMatchGameController implements MatchGamePageGameController {
       renderer.cameraSnap = true;
     } else {
       renderer.fit();
+      const ping = this.view?.radar.position ?? this.state.courier?.position ?? model.start;
+      this.cameraTile = { x: ping.x + 0.5, y: ping.y + 0.5 };
+      renderer.centreOnTile(this.cameraTile.x, this.cameraTile.y, Math.max(renderer.camera.zoom, SABOTEUR_ZOOM));
     }
 
     this.inputBind();
@@ -274,9 +286,37 @@ export class CityMatchGameController implements MatchGamePageGameController {
       return;
     }
 
+    this.manualCameraUntilMs = 0; // back to following the courier
     const ping = this.view?.radar.position;
-    if (ping) renderer.centreOnTile(ping.x + 0.5, ping.y + 0.5, Math.max(renderer.camera.zoom, 0.9));
-    else renderer.fit();
+    if (ping) {
+      this.cameraTile = { x: ping.x + 0.5, y: ping.y + 0.5 };
+      renderer.centreOnTile(this.cameraTile.x, this.cameraTile.y, Math.max(renderer.camera.zoom, SABOTEUR_ZOOM));
+    } else renderer.fit();
+  }
+
+  private cameraManual(): void {
+    this.manualCameraUntilMs = performance.now() + SABOTEUR_MANUAL_CAMERA_MS;
+  }
+
+  // the saboteur's camera eases toward the courier's last radar ping
+  private cameraFollow(nowMs: number, dt: number): void {
+    const renderer = this.renderer;
+    const ping = this.view?.radar.position;
+
+    if (!renderer || !ping || nowMs < this.manualCameraUntilMs) {
+      this.cameraTile = null; // pick up from wherever the player left the camera
+      return;
+    }
+
+    if (!this.cameraTile) {
+      const [wx, wy] = [renderer.camera.x, renderer.camera.y];
+      this.cameraTile = { x: (wx / 32 + wy / 16) / 2, y: (wy / 16 - wx / 32) / 2 };
+    }
+
+    const k = 1 - Math.exp(-dt * 2.5);
+    this.cameraTile.x += (ping.x + 0.5 - this.cameraTile.x) * k;
+    this.cameraTile.y += (ping.y + 0.5 - this.cameraTile.y) * k;
+    renderer.centreOnTile(this.cameraTile.x, this.cameraTile.y);
   }
 
   // day / night and traffic, from the page's display buttons; remembered for the next match
@@ -547,8 +587,15 @@ export class CityMatchGameController implements MatchGamePageGameController {
     const from = { ...this.tile };
     const baseMs = payload.gameConfig?.courier.baseMoveDurationMs ?? 300;
     const cost = this.grid ? gridTileCost(this.grid, to.x, to.y) ?? 1 : 1;
+    const stepMs = Math.max(120, baseMs * cost * (this.abilityActive("speedBoost") ? 0.65 : 1));
+    const gapMs = nowMs - this.stepPlannedEndMs;
+
+    if (this.stepPlannedEndMs > 0 && gapMs < STEP_GAP_MAX_MS) this.stepGapMs = this.stepGapMs * 0.7 + Math.max(0, gapMs) * 0.3;
+    this.stepPlannedEndMs = nowMs + stepMs;
+    // start from where the courier is drawn (no jump back) and glide through the expected pause
+    const drawn = this.animationPoint(nowMs) ?? from;
     this.pending = true;
-    this.animation = { from, to: { ...to }, startMs: nowMs, durationMs: Math.max(120, baseMs * cost * (this.abilityActive("speedBoost") ? 0.65 : 1)) };
+    this.animation = { from: drawn, to: { ...to }, startMs: nowMs, durationMs: stepMs + Math.min(this.stepGapMs, stepMs * 0.5) };
 
     try {
       const state = await payload.matchApi.courierMove(payload.matchId, {
@@ -577,17 +624,28 @@ export class CityMatchGameController implements MatchGamePageGameController {
     }
   }
 
+  // the courier's drawn tile position (fractional) while an animation runs
+  private animationPoint(nowMs: number): CoordinateTilePoint | null {
+    const animation = this.animation;
+
+    if (!animation) return null;
+
+    const progress = Math.min(1, (nowMs - animation.startMs) / animation.durationMs);
+    return { x: animation.from.x + (animation.to.x - animation.from.x) * progress, y: animation.from.y + (animation.to.y - animation.from.y) * progress };
+  }
+
   private vehicleGet(): CityVehicle {
     let x = this.tile.x + 0.5;
     let y = this.tile.y + 0.5;
     const animation = this.animation;
+    const nowMs = performance.now();
+    const point = this.animationPoint(nowMs);
 
-    if (animation) {
-      const progress = Math.min(1, (performance.now() - animation.startMs) / animation.durationMs);
-      x = animation.from.x + 0.5 + (animation.to.x - animation.from.x) * progress;
-      y = animation.from.y + 0.5 + (animation.to.y - animation.from.y) * progress;
+    if (animation && point) {
+      x = point.x + 0.5;
+      y = point.y + 0.5;
 
-      if (progress >= 1 && !this.pending) this.animation = null;
+      if (nowMs - animation.startMs >= animation.durationMs && !this.pending) this.animation = null;
     }
 
     const [hx, hy] = this.dir;
@@ -759,12 +817,19 @@ export class CityMatchGameController implements MatchGamePageGameController {
         event.preventDefault();
         const [dx, dy] = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[direction];
         this.renderer.panBy(dx * CAMERA_PAN_PX * 2, dy * CAMERA_PAN_PX * 2);
+        this.cameraManual();
       }
 
       if (!event.repeat && (event.key === "n" || event.key === "N")) this.displaySet({ night: !this.display.night });
       if (!event.repeat && (event.key === "t" || event.key === "T")) this.displaySet({ traffic: !this.display.traffic });
-      if ((event.key === "+" || event.key === "=") && this.renderer) this.renderer.zoomAt(1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
-      if ((event.key === "-" || event.key === "_") && this.renderer) this.renderer.zoomAt(1 / 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+      if ((event.key === "+" || event.key === "=") && this.renderer) {
+        this.renderer.zoomAt(1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+        this.cameraManual();
+      }
+      if ((event.key === "-" || event.key === "_") && this.renderer) {
+        this.renderer.zoomAt(1 / 1.2, canvas.clientWidth / 2, canvas.clientHeight / 2);
+        this.cameraManual();
+      }
     });
     this.listen(window, "keyup", (event) => {
       if (event.key === " ") this.hold = false;
@@ -788,6 +853,7 @@ export class CityMatchGameController implements MatchGamePageGameController {
         event.preventDefault();
         const point = this.canvasPoint(event);
         this.renderer?.zoomAt(Math.exp(-event.deltaY * 0.0015), point.x, point.y);
+        if (this.role === "saboteur") this.cameraManual();
       },
       { passive: false }
     );
@@ -807,6 +873,7 @@ export class CityMatchGameController implements MatchGamePageGameController {
         if (this.drag.moved || Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) {
           this.drag = { x: point.x, y: point.y, moved: true };
           this.renderer.panBy(dx, dy);
+          this.cameraManual();
           canvas.classList.add("dragging");
         }
       }
@@ -843,7 +910,10 @@ export class CityMatchGameController implements MatchGamePageGameController {
       const y = Math.floor((wy / 16 - wx / 32) / 2);
 
       if (this.role === "saboteur" && this.selectedHurdleType && this.model.inside(x, y)) void this.hurdlePlace(x, y);
-      else if (this.role === "saboteur") renderer.centreOnTile(x + 0.5, y + 0.5);
+      else if (this.role === "saboteur") {
+        renderer.centreOnTile(x + 0.5, y + 0.5);
+        this.cameraManual();
+      }
     });
   }
 
@@ -860,6 +930,7 @@ export class CityMatchGameController implements MatchGamePageGameController {
       this.traffic!.courierAt = this.vehicleGet();
     } else {
       this.traffic!.courierAt = null;
+      this.cameraFollow(nowMs, dt);
     }
 
     if (this.renderer.options.traffic) this.traffic!.update(dt, nowMs / 1000);
