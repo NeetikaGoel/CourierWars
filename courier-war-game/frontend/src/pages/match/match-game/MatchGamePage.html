@@ -1,87 +1,65 @@
 <section class="match-game-page match-game-page-courier" data-match-game-page>
   <div class="match-game-shell">
-    <div class="match-game-grid" aria-hidden="true"></div>
-    <div class="match-game-vignette" aria-hidden="true"></div>
-
-    <header class="home-setup-header match-game-header">
-      <button class="home-setup-brand match-game-brand" type="button" data-match-home-button aria-label="Courier War home">
-        <span class="home-setup-brand-logo-frame">
-          <img class="home-setup-brand-logo" src="/assets/brand/courier-war-logo.png" alt="" aria-hidden="true" />
-        </span>
-
-        <span class="home-setup-brand-text">
-          <span>Courier</span>
-          <strong>War</strong>
-          <small>Outthink. Outmaneuver. Outdeliver.</small>
-        </span>
+    
+    <header class="mg-header">
+      <button class="mg-brand" type="button" data-match-home-button aria-label="Courier War home">
+        <img src="/assets/brand/courier-war-logo.png" alt="" aria-hidden="true" />
+        <span><b>Courier</b><i>War</i></span>
       </button>
 
-      <section class="match-game-top-card match-game-timer-card">
-        <span class="match-game-top-icon" aria-hidden="true">◷</span>
-        <span>
-          <small data-match-timer-label>Time Remaining</small>
-          <strong data-match-timer>--:--</strong>
-        </span>
+      <section class="mg-stat match-game-courier-only">
+        <span class="mg-stat-label">{heart}Lives</span>
+        <strong class="match-game-life-row" data-match-life-row>♥ ♥ ♥</strong>
       </section>
 
-      <section class="match-game-top-card match-game-courier-only match-game-progress-card">
-        <span>
-          <small>Lives</small>
-          <strong class="match-game-life-row" data-match-life-row>♥ ♥ ♥</strong>
-        </span>
-
-        <span>
-          <small>Delivery Progress</small>
-          <span class="match-game-meter">
-            <i data-match-progress-fill></i>
-          </span>
-          <em data-match-progress-copy>Reach the delivery point before time runs out.</em>
-        </span>
-
-        <b data-match-progress-percent>0%</b>
+      <section class="mg-stat mg-stat-wide match-game-courier-only" title="Delivery progress">
+        <span class="mg-stat-label">{flag}Delivery <b data-match-progress-percent>0%</b></span>
+        <span class="mg-meter"><i data-match-progress-fill></i></span>
+        <em data-match-progress-copy>Reach the delivery point before time runs out.</em>
       </section>
 
-      <section class="match-game-top-card match-game-saboteur-only match-game-energy-card">
-        <span class="match-game-top-icon" aria-hidden="true">ϟ</span>
-        <span>
-          <small>Energy</small>
-          <strong><span data-match-energy-current>0</span> / <span data-match-energy-max>0</span></strong>
-          <span class="match-game-meter match-game-meter-red">
-            <i data-match-energy-fill></i>
-          </span>
-        </span>
+      <section class="mg-stat mg-stat-wide match-game-saboteur-only">
+        <span class="mg-stat-label">{bolt}Energy <b><span data-match-energy-current>0</span> / <span data-match-energy-max>0</span></b></span>
+        <span class="mg-meter mg-meter-ruby"><i data-match-energy-fill></i></span>
         <em data-match-energy-rate>+0 / sec</em>
       </section>
 
-      <section class="match-game-top-card match-game-saboteur-only match-game-hurdle-count-card">
-        <small>Active Hurdles</small>
+      <section class="mg-stat match-game-saboteur-only">
+        <span class="mg-stat-label">{barrier}Hurdles</span>
         <strong><span data-match-hurdle-count>0</span> / <span data-match-hurdle-max>0</span></strong>
       </section>
 
-      <section class="home-setup-player-card match-game-player-card">
-        <span class="home-setup-player-avatar" aria-hidden="true">
-          <img data-match-player-avatar src="/assets/login/ghost.png" alt="" />
-        </span>
-
-        <span class="home-setup-player-info">
-          <strong data-match-player-name data-current-profile-name>Player</strong>
-<small>
-  <i class="fa-solid fa-signal"></i>
-  <span data-current-profile-status>ONLINE</span>
-</small>
-          <button class="home-setup-session-button" type="button" data-session-end-button>Logout</button>
-        </span>
+      <section class="mg-clock">
+        {hourglass}
+        <span><small data-match-timer-label>Time Remaining</small><strong data-match-timer>--:--</strong></span>
       </section>
+
+      <div class="mg-actions">
+        <button class="mg-action" type="button" data-match-draw-button title="Offer a draw">{users}<span>Offer Draw</span></button>
+        <button class="mg-action mg-action-danger" type="button" data-match-forfeit-button title="Forfeit the match">{flag}<span>Forfeit</span></button>
+      </div>
+
+      <div class="cw-player-chip mg-chip">
+        <span class="cw-avatar" data-current-profile-initial aria-hidden="true">P</span>
+        <span class="cw-player-chip-text"><strong data-match-player-name data-current-profile-name>Player</strong><small data-current-profile-status>Online</small></span>
+      </div>
     </header>
 
     <main class="match-game-layout" data-match-hud>
       <aside class="match-game-side match-game-left-side">
-        <section class="match-game-panel match-game-meta-panel">
-          <p>Match ID: <strong data-match-id>#CW-0000</strong></p>
-          <p>Difficulty: <strong class="match-game-yellow" data-match-difficulty>Medium</strong></p>
-          <p>Role: <strong data-match-role>Courier</strong></p>
-          <p>Opponent: <strong data-match-opponent>-</strong></p>
-          <p>Status: <strong data-match-status>Active</strong></p>
+        <section class="match-game-panel mg-facts">
+          <header class="mg-rival">
+            <span data-mg-rival-crest></span>
+            <p><small>Versus</small><strong data-match-opponent>-</strong></p>
+            <em data-match-status>Active</em>
+          </header>
+          <dl>
+            <div>{target}<dt>Mode</dt><dd data-mg-mode>-</dd></div>
+            <div>{map}<dt>City</dt><dd data-mg-city>-</dd></div>
+            <div>{star}<dt>Difficulty</dt><dd><span data-match-difficulty>Medium</span><span data-mg-timer-total></span></dd></div>
+            <div>{route}<dt data-mg-help-label>Route help</dt><dd data-mg-help>-</dd></div>
+          </dl>
+          <p class="mg-id">Match <strong data-match-id>#CW-0000</strong> · <span data-match-role>Courier</span></p>
         </section>
 
         <section class="match-game-panel match-game-courier-only">
@@ -97,14 +75,6 @@
           <div class="match-game-live-list" data-match-courier-hurdle-list>
             <p class="match-game-muted">No hurdles on the map yet.</p>
           </div>
-        </section>
-
-        <section class="match-game-panel match-game-courier-only">
-          <h2>Route Assist</h2>
-          <div class="match-game-list-row"><strong>Mode</strong><span data-match-route-mode>No route</span></div>
-          <p class="match-game-muted" data-match-route-copy>Find your own way to the flag.</p>
-          <div class="match-game-list-row"><strong>Next Radar Ping</strong><span data-match-courier-ping>--</span></div>
-          <span class="match-game-meter"><i data-match-courier-ping-fill></i></span>
         </section>
 
         <section class="match-game-panel match-game-saboteur-only match-game-danger-panel">
@@ -151,6 +121,14 @@
 
       <aside class="match-game-side match-game-right-side">
         <section class="match-game-panel match-game-courier-only">
+          <h2>Route Assist</h2>
+          <div class="match-game-list-row"><strong>Mode</strong><span data-match-route-mode>No route</span></div>
+          <p class="match-game-muted" data-match-route-copy>Find your own way to the flag.</p>
+          <div class="match-game-list-row"><strong>Next Radar Ping</strong><span data-match-courier-ping>--</span></div>
+          <span class="match-game-meter"><i data-match-courier-ping-fill></i></span>
+        </section>
+
+        <section class="match-game-panel match-game-courier-only">
           <h2>Status Overview</h2>
           <div class="match-game-list-row"><strong>Lives</strong><span data-match-lives-text>-</span></div>
           <div class="match-game-list-row"><strong>Walk Time Left</strong><span data-match-destination-text>-</span></div>
@@ -184,12 +162,7 @@
     </main>
 
     <footer class="match-game-bottom">
-      <section class="match-game-courier-only match-game-ability-dock" data-match-ability-dock>
-        <div class="match-game-match-actions">
-          <button class="match-game-draw-button" type="button" data-match-draw-button>Offer Draw</button>
-          <button class="match-game-forfeit-button" type="button" data-match-forfeit-button>Forfeit</button>
-        </div>
-      </section>
+      <section class="match-game-courier-only match-game-ability-dock" data-match-ability-dock></section>
 
       <section class="match-game-saboteur-only match-game-saboteur-deck">
         <article class="match-game-selected-hurdle">
@@ -212,10 +185,6 @@
             <strong>ϟ <span data-hurdle-energy-cost>-</span></strong>
           </div>
 
-          <div class="match-game-match-actions match-game-match-actions-row">
-            <button class="match-game-draw-button" type="button" data-match-draw-button>Offer Draw</button>
-            <button class="match-game-forfeit-button" type="button" data-match-forfeit-button>Forfeit</button>
-          </div>
         </article>
 
         <div class="match-game-hurdle-dock" data-match-hurdle-dock></div>

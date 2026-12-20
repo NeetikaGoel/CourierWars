@@ -10,7 +10,10 @@ import {
 import { MatchStatePoller } from "../../../common/state/MatchStatePoller";
 import { MatchResultNavigationGuard } from "../../../common/state/MatchResultNavigationGuard";
 import { difficultyProfileFind } from "../../../common/api/GameInfoApi";
-import { clockTextFromMs, difficultyLabel, routeHelpShortLabel } from "../../../common/format/GameTextFormatter";
+import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
+import { cityPlanInfoGet } from "../../shared/ui/CityPreview";
+import { emblemSvg } from "../../shared/ui/Emblems";
+import { iconSvg } from "../../shared/ui/Icons";
 import { gridDistanceToDelivery, rulesGridIsValid, type MatchRulesGrid } from "../../../game/v7/rules/MatchRulesGridClient";
 import { energyPredict, matchLiveViewCreate, serverClockReset, serverNowGet, type MatchLiveView } from "../../../game/v7/scene/MatchLiveView";
 import type { CoordinateTilePoint } from "../../../game/v7/types/CoordinateType";
@@ -83,21 +86,13 @@ export interface MatchGamePageDependencies {
 
 type MatchGameRole = "courier" | "saboteur";
 
-// presentation only: the symbol shown on each card; rules and text come from config
-const ABILITY_SYMBOL_BY_TYPE: Record<string, string> = {
-  speedBoost: "»",
-  shield: "▣",
-  revealRoute: "◎",
-};
+// presentation only: the icon shown on each card; rules and text come from config
+const ABILITY_ICON_BY_TYPE: Record<string, string> = { speedBoost: "bolt", shield: "shield", revealRoute: "eye" };
+const HURDLE_ICON_BY_EFFECT: Record<string, string> = { block: "block", slow: "jam", hazard: "barrier", signal: "light", misdirect: "gate" };
 
-const HURDLE_SYMBOL_BY_TYPE: Record<string, string> = {
-  roadBlock: "▤",
-  trafficJam: "▨",
-  redTrafficLight: "▥",
-  movingBarrier: "⇋",
-  closedGate: "⊞",
-  constructionWork: "△",
-};
+function hurdleIconGet(hurdle: SaboteurHurdleConfig | undefined): string {
+  return iconSvg(HURDLE_ICON_BY_EFFECT[hurdle?.effect ?? ""] ?? "barrier");
+}
 
 const HUD_TICK_MS = 200;
 const START_GO_VISIBLE_MS = 900;
@@ -214,7 +209,7 @@ export async function mountMatchGamePage(
   root: HTMLElement,
   deps: MatchGamePageDependencies
 ): Promise<() => void> {
-  root.innerHTML = matchGamePageHtml;
+  root.innerHTML = matchGamePageHtml.replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   let gameConfig: GameConfigResponse | null = null;
 
@@ -281,10 +276,28 @@ export async function mountMatchGamePage(
   // ---------- static values that do not change during a match ----------
 
   setText(root, "[data-match-id]", `#CW-${String(deps.matchId).toUpperCase()}`);
-  setText(root, "[data-match-difficulty]", (profile?.label ?? difficultyLabel(initialState.difficulty)).toUpperCase());
-  setText(root, "[data-match-role]", role.toUpperCase());
+  setText(root, "[data-match-difficulty]", profile?.label ?? difficultyLabel(initialState.difficulty));
+  setText(root, "[data-match-role]", role === "courier" ? "Courier" : "Saboteur");
   const opponentName = (role === "courier" ? initialState.saboteurName : initialState.courierName) ?? "Opponent";
   setText(root, "[data-match-opponent]", initialState.opponentIsBot ? `${opponentName} (bot)` : opponentName);
+
+  // the match facts panel: mode, city, difficulty with its time limit, and the role's help
+  const rivalCrest = root.querySelector<HTMLElement>("[data-mg-rival-crest]");
+  if (rivalCrest) rivalCrest.innerHTML = emblemSvg(role === "courier" ? "saboteur" : "courier", 40);
+  const modeText = initialState.mode === "practice"
+    ? "Practice"
+    : initialState.opponentIsBot ? `Vs ${difficultyLabel(initialState.botIntensity ?? "") || "Steady"} Bot` : "Online";
+  setText(root, "[data-mg-mode]", modeText);
+  setText(root, "[data-mg-city]", cityPlanInfoGet(initialState.cityPlan)?.name ?? "Generated city");
+  const timerTotalMs = initialState.timerTotalMs ?? profile?.timerMs ?? 0;
+  setText(root, "[data-mg-timer-total]", initialState.timerEnabled === false ? " · Untimed" : timerTotalMs > 0 ? ` · ${clockTextFromMs(timerTotalMs)}` : "");
+  if (role === "courier") {
+    setText(root, "[data-mg-help-label]", "Route help");
+    setText(root, "[data-mg-help]", profile ? routeHelpShortLabel(profile.routeHelp) : "-");
+  } else {
+    setText(root, "[data-mg-help-label]", "Radar ping");
+    setText(root, "[data-mg-help]", profile ? `every ${secondsTextFromMs(profile.radarPingIntervalMs)}` : "-");
+  }
   setText(root, "[data-match-countdown-hint]", role === "courier"
     ? "Arrow keys move · follow the yellow arrow to the flag"
     : "Press 1-5 to pick a hurdle, then click a road ahead of the Courier");
@@ -326,7 +339,7 @@ export async function mountMatchGamePage(
       button.dataset.abilityType = ability.type;
       button.title = `${ability.label} (${ability.hotkey})`;
       button.innerHTML = `
-        <span>${htmlEscape(ABILITY_SYMBOL_BY_TYPE[ability.type] ?? "✦")}</span>
+        <span>${iconSvg(ABILITY_ICON_BY_TYPE[ability.type] ?? "spark")}</span>
         <strong>${htmlEscape(ability.label)} <b class="match-game-hotkey">${htmlEscape(ability.hotkey)}</b></strong>
         <p>${htmlEscape(ability.description)}</p>
         <em data-ability-status>Ready</em>
@@ -345,7 +358,7 @@ export async function mountMatchGamePage(
     button.className = "match-game-hurdle-card";
     button.dataset.hurdleType = hurdle.type;
     button.innerHTML = `
-      <span aria-hidden="true">${htmlEscape(HURDLE_SYMBOL_BY_TYPE[hurdle.type] ?? "▥")}</span>
+      <span aria-hidden="true">${hurdleIconGet(hurdle)}</span>
       <strong>${htmlEscape(hurdle.label)}</strong>
       <em>ϟ ${htmlEscape(hurdle.energyCost)}</em>
       <b class="match-game-hotkey">${htmlEscape(hurdle.hotkey)}</b>
@@ -364,7 +377,7 @@ export async function mountMatchGamePage(
     const hurdle = selectedHurdleType ? hurdleConfigByType.get(selectedHurdleType) : undefined;
 
     if (!hurdle || !gameConfig) {
-      setText(root, "[data-selected-hurdle-symbol]", "?");
+      root.querySelectorAll<HTMLElement>("[data-selected-hurdle-symbol]").forEach((element) => setHtmlIfChanged(element, iconSvg("target")));
       setText(root, "[data-selected-hurdle-name]", "None");
       setText(root, "[data-selected-hurdle-description]", `Press 1-${deckHurdleList.length} or click a card, then click a road on the map.`);
       setText(root, "[data-selected-hurdle-effect]", "-");
@@ -372,7 +385,7 @@ export async function mountMatchGamePage(
       setText(root, "[data-hurdle-energy-cost]", "-");
     } else {
       const durationMs = hurdle.durationMs * (profile?.hurdleDurationMultiplier ?? 1);
-      setText(root, "[data-selected-hurdle-symbol]", HURDLE_SYMBOL_BY_TYPE[hurdle.type] ?? "▥");
+      root.querySelectorAll<HTMLElement>("[data-selected-hurdle-symbol]").forEach((element) => setHtmlIfChanged(element, hurdleIconGet(hurdle)));
       setText(root, "[data-selected-hurdle-name]", hurdle.label);
       setText(root, "[data-selected-hurdle-description]", hurdle.description);
       setText(root, "[data-selected-hurdle-effect]", `${hurdleEffectText(hurdle, hurdle.effect)} · ${(durationMs / 1000).toFixed(durationMs % 1000 === 0 ? 0 : 1)}s`);
@@ -424,8 +437,9 @@ export async function mountMatchGamePage(
     }
 
     drawButtonList.forEach((button) => {
-      if (button.textContent !== buttonText) {
-        button.textContent = buttonText;
+      const label = button.querySelector("span") ?? button;
+      if (label.textContent !== buttonText) {
+        label.textContent = buttonText;
       }
 
       button.disabled = disabled;
@@ -850,7 +864,7 @@ export async function mountMatchGamePage(
             .map(({ hurdle, distance }) => {
               const config = hurdleConfigByType.get(hurdle.hurdleType);
               return `<div class="match-game-obstacle-row match-game-effect-${htmlEscape(hurdle.effect)}">
-                <span aria-hidden="true">${htmlEscape(HURDLE_SYMBOL_BY_TYPE[hurdle.hurdleType] ?? "▥")}</span>
+                <span aria-hidden="true">${hurdleIconGet(config)}</span>
                 <p><strong>${htmlEscape(config?.label ?? hurdle.hurdleType)}</strong><small>${htmlEscape(hurdleEffectText(config, hurdle.effect))} · ${distance} tiles away</small><em>${htmlEscape(secondsLeftText(hurdle.expiresAtMs - serverNowMs))}</em></p>
               </div>`;
             })
@@ -872,7 +886,7 @@ export async function mountMatchGamePage(
           ? `${active.remainingBlockCount} block${active.remainingBlockCount === 1 ? "" : "s"} left`
           : ability.description;
       effectRowList.push(
-        `<div class="match-game-effect-row"><span>${htmlEscape(ABILITY_SYMBOL_BY_TYPE[ability.type] ?? "✦")}</span><p><strong>${htmlEscape(ability.label)}</strong><small>${htmlEscape(detail)}</small></p><em>${htmlEscape(secondsLeftText((active.expiresAtMs ?? 0) - serverNowMs))}</em></div>`
+        `<div class="match-game-effect-row"><span>${iconSvg(ABILITY_ICON_BY_TYPE[ability.type] ?? "spark")}</span><p><strong>${htmlEscape(ability.label)}</strong><small>${htmlEscape(detail)}</small></p><em>${htmlEscape(secondsLeftText((active.expiresAtMs ?? 0) - serverNowMs))}</em></div>`
       );
     });
 
@@ -1011,8 +1025,8 @@ export async function mountMatchGamePage(
     const timerShown = latestState.timerEnabled !== false; // practice has no timer to beat
     setText(root, "[data-match-timer]", timerShown ? clockTextFromMs(timerRemainingMs) : "∞");
     setText(root, "[data-match-timer-side]", timerShown ? clockTextFromMs(timerRemainingMs) : "No Limit");
-    setText(root, "[data-match-timer-label]", timerShown ? "Time Remaining" : "Practice");
-    root.querySelector(".match-game-timer-card")?.classList.toggle("match-game-timer-low", timerShown && timerRemainingMs > 0 && timerRemainingMs <= 10000);
+    setText(root, "[data-match-timer-label]", timerShown ? "Time left" : "Practice");
+    root.querySelector(".mg-clock")?.classList.toggle("match-game-timer-low", timerShown && timerRemainingMs > 0 && timerRemainingMs <= 10000);
 
     countdownRender(serverNowMs);
 
