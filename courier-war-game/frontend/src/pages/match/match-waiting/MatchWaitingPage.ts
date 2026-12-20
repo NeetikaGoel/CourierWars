@@ -188,7 +188,7 @@ function shouldLeaveWaiting(state: MatchWaitingPageMatchState): boolean {
 
 export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitingPageDependencies): Promise<() => void> {
   root.innerHTML = matchWaitingPageHtml
-    .replace("<!--app-header-->", appHeaderHtml("play"))
+    .replace("<!--app-header-->", appHeaderHtml("play", { guestCta: false }))
     .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const timeoutList: number[] = [];

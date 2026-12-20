@@ -6,7 +6,8 @@ import { htmlEscape, infoNoticesClear } from "../../shared/InfoPanel";
 import { clockTextFromMs, difficultyLabel } from "../../../common/format/GameTextFormatter";
 import type { MatchResultResponse } from "../../../common/apiType/MatchApiType";
 import type { GameConfigResponse } from "../../../common/apiType/GameInfoApiType";
-import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
+import { HURDLE_ICON_BY_EFFECT } from "../../shared/ui/ProfileDashboard";
+import { appHeaderBind, appHeaderHtml, guestCtaHtml } from "../../shared/ui/AppHeader";
 import { emblemSvg } from "../../shared/ui/Emblems";
 import { iconSvg } from "../../shared/ui/Icons";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
@@ -145,6 +146,7 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
   const numberText = (value: unknown): string => (typeof value === "number" && Number.isFinite(value) ? String(Math.round(value)) : "-");
   const hurdleCounts = result.hurdleCounts && !Array.isArray(result.hurdleCounts) ? result.hurdleCounts : {};
   const hurdleLabelByType = new Map((gameConfig?.saboteur.hurdles ?? []).map((hurdle) => [hurdle.type, hurdle.label]));
+  const hurdleIconByType = new Map((gameConfig?.saboteur.hurdles ?? []).map((hurdle) => [hurdle.type, HURDLE_ICON_BY_EFFECT[hurdle.effect] ?? "barrier"]));
   const deckTypeList = (gameConfig?.saboteur.hurdles ?? [])
     .filter((hurdle) => !gameConfig?.saboteur.disabledHurdleTypes.includes(hurdle.type))
     .map((hurdle) => hurdle.type);
@@ -218,17 +220,14 @@ function resultRender(root: HTMLElement, matchId: string | number, result: Match
 
   if (hurdleList) {
     const countOf = (type: string): number => (typeof hurdleCounts[type] === "number" ? hurdleCounts[type] : 0);
-    const maxCount = Math.max(1, ...deckTypeList.map(countOf));
-
-    hurdleList.innerHTML =
-      deckTypeList
-        .map((type) => {
-          const label = hurdleLabelByType.get(type) ?? type;
-          const count = countOf(type);
-          const width = count > 0 ? Math.max(4, Math.round((count * 100) / maxCount)) : 0;
-          return `<div class="pd-bar" title="${htmlEscape(label)}: ${count}"><span class="pd-bar-label">${htmlEscape(label)}</span><span class="pd-bar-track"><span style="width:${width}%;background:var(--cw-chart-saboteur)"></span></span><span class="pd-bar-value">${count}</span></div>`;
-        })
-        .join("") || '<p class="pd-empty">No hurdles placed</p>';
+    // one icon per hurdle in the deck with the number placed; unused ones are dimmed
+    hurdleList.innerHTML = deckTypeList
+      .map((type) => {
+        const label = hurdleLabelByType.get(type) ?? type;
+        const count = countOf(type);
+        return `<span class="result-hurdle${count > 0 ? "" : " is-unused"}" title="${htmlEscape(label)}: ${count}">${iconSvg(hurdleIconByType.get(type) ?? "barrier")}<b>${count}</b></span>`;
+      })
+      .join("");
   }
 }
 
@@ -236,8 +235,9 @@ export async function mountMatchResultPage(root: HTMLElement, deps: MatchResultP
   infoNoticesClear();
   root.innerHTML = matchResultPageHtml
     .replace("<!--app-header-->", appHeaderHtml(null))
-    .replace(/\{emblem:(\w+)\}/g, (_match, role: string) => emblemSvg(role, 96))
-    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
+    .replace(/\{emblem:(\w+)\}/g, (_match, role: string) => emblemSvg(role, 112))
+    .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name))
+    .replace("<!--guest-cta-->", guestCtaHtml("panel", "Keep this result: save your record"));
 
   const playAgainButton = root.querySelector<HTMLButtonElement>("[data-play-again-button]");
   const homeButtonList = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-home-button]"));

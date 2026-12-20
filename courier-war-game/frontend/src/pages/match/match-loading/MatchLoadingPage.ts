@@ -150,7 +150,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   let cancelled = false;
   const loadingStartedAtMs = Date.now();
 
-  root.innerHTML = matchLoadingPageHtml.replace("<!--app-header-->", appHeaderHtml(null));
+  root.innerHTML = matchLoadingPageHtml.replace("<!--app-header-->", appHeaderHtml(null, { guestCta: false }));
 
   const selfRole = deps.launchData?.assignedRole ?? "courier";
   const opponentRole = deps.launchData?.opponentRole ?? oppositeRoleGet(selfRole);

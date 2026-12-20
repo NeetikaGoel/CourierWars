@@ -64,6 +64,14 @@ Changed on `cw-ui-royal-match` and `cw-ui-final-polish` (verified by `npm run bu
 - The match HUD is royal (stats header, match facts panel, icon docks); Courier steps are sent 60 ms early (server tolerance 80 ms) and animated through the measured pause, so movement is continuous; the Saboteur camera follows the Courier's last radar ping at a wider zoom.
 - Not measured: smoothness on a GPU-backed (headed) browser; headless runs render in software.
 
+Changed on `cw-ui-neon-polish` (verified by `npm run build`, `npm test` (18 pass), the fit check of landing, login, register, guest, home, profile, How To Play, Features, Settings, waiting, loading, match and result in Edge and Chrome at 1280×720, 1366×650, 1440×900, 1536×730 and 1920×960 with no overflow, scrolling box or page error, screenshots reviewed by eye, and `npm run screenshots`: two full matches, Courier delivered and Saboteur by timer, 13 hurdles accepted, errors none):
+
+- Menu pages, panels and the match screen use the landing palette (black-teal, cyan, red, gold) with the royal fonts; the chart pair was re-validated (Courier #1aa6d6, Saboteur #ff4f57 on #06141d: all checks pass).
+- Login, register and guest are one compact game-launcher portal instead of three full-screen forms.
+- Guests are invited to Login / Register in the header, the profile hero and the result screen. There is no server call that turns a guest into an account, so guest stats are not carried over; the copy says so.
+- Profile and result were redrawn to be read at a glance (fewer words, bigger numbers, icons).
+- Not covered: windows narrower than a 1280-design-px stage are only scaled.
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

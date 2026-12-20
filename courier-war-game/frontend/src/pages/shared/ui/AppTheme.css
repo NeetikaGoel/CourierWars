@@ -1,35 +1,36 @@
 @import url("https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500..900&family=Outfit:wght@300..700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap");
 
-/* Courier War royal theme: shared tokens, the fitted stage, header, buttons, panels and controls.
-   Sapphire is the Courier, ruby the Saboteur, champagne gold the crown and the call to action.
+/* Courier War theme: royal fonts on the neon palette of the landing pages (black-teal, cyan, red, gold).
+   Shared tokens, the fitted stage, header, buttons, panels and controls.
+   Cyan is the Courier, red the Saboteur, gold the crown and the call to action.
    The token names predate the royal palette (cyan = Courier, red = Saboteur) and are kept so every page follows. */
 
 :root {
-  --cw-bg: #07061a;
-  --cw-surface: #120f2e;
-  --cw-surface-2: #1a1640;
-  --cw-surface-3: #262056;
-  --cw-line: rgba(242, 196, 109, 0.16);
-  --cw-line-strong: rgba(242, 196, 109, 0.42);
-  --cw-cyan: #5cc8ff;
-  --cw-cyan-soft: #b9e7ff;
-  --cw-cyan-deep: #2563c9;
-  --cw-red: #ff4f7b;
-  --cw-red-soft: #ffa3bb;
-  --cw-red-deep: #a3123f;
-  --cw-gold: #f2c46d;
-  --cw-gold-soft: #ffe6ac;
+  --cw-bg: #02080d;
+  --cw-surface: #06141d;
+  --cw-surface-2: #0a1e2a;
+  --cw-surface-3: #0f2c3b;
+  --cw-line: rgba(33, 220, 255, 0.16);
+  --cw-line-strong: rgba(33, 220, 255, 0.42);
+  --cw-cyan: #18ddff;
+  --cw-cyan-soft: #9cf2ff;
+  --cw-cyan-deep: #0a7fae;
+  --cw-red: #ff4545;
+  --cw-red-soft: #ff8b82;
+  --cw-red-deep: #a8151b;
+  --cw-gold: #ffd36a;
+  --cw-gold-soft: #fff0b8;
   --cw-gold-deep: #b98a2e;
-  --cw-violet: #9b7bff;
+  --cw-violet: #78e8ff;
   --cw-green: #46e0a4;
-  --cw-text: #f7f2ff;
-  --cw-text-2: #c9c1e4;
-  --cw-text-3: #8e86b3;
+  --cw-text: #f7fcff;
+  --cw-text-2: #c4ceda;
+  --cw-text-3: #7f93a6;
   /* chart marks: validated on --cw-surface (dataviz check, dark mode): the pair, and gold for a single series */
-  --cw-chart-courier: #3b97ec;
-  --cw-chart-saboteur: #f0507f;
-  --cw-chart-single: #c8902e;
-  --cw-chart-track: #252052;
+  --cw-chart-courier: #1aa6d6;
+  --cw-chart-saboteur: #ff4f57;
+  --cw-chart-single: #e0a93a;
+  --cw-chart-track: #12303e;
   --cw-font-brand: "Cinzel Decorative", "Cinzel", Georgia, serif;
   --cw-font-display: "Cinzel", Georgia, serif;
   --cw-font-ui: "Outfit", "Segoe UI", system-ui, sans-serif;
@@ -37,7 +38,7 @@
   --cw-radius: 16px;
   --cw-cut: 16px;
   --cw-header-h: 64px;
-  --cw-glass: linear-gradient(180deg, rgba(38, 32, 86, 0.72), rgba(18, 15, 46, 0.86));
+  --cw-glass: linear-gradient(180deg, rgba(12, 38, 52, 0.72), rgba(6, 20, 29, 0.86));
 }
 
 [hidden] {
@@ -48,7 +49,7 @@
 html,
 body {
   margin: 0;
-  background: #05040f;
+  background: #010407;
 }
 
 /* ---------- fitted stage ----------
@@ -71,9 +72,9 @@ body {
   font-size: 15px;
   line-height: 1.35;
   background:
-    radial-gradient(1000px 640px at 50% 45%, rgba(12, 10, 38, 0.5), rgba(7, 6, 26, 0.62) 90%),
-    linear-gradient(90deg, rgba(37, 99, 201, 0.22), rgba(12, 10, 38, 0.35) 35% 65%, rgba(163, 18, 63, 0.24)),
-    linear-gradient(180deg, rgba(12, 10, 38, 0.15), rgba(7, 6, 26, 0.5)),
+    radial-gradient(1000px 640px at 50% 45%, rgba(4, 14, 21, 0.5), rgba(2, 8, 13, 0.62) 90%),
+    linear-gradient(90deg, rgba(0, 140, 190, 0.22), rgba(4, 14, 21, 0.35) 35% 65%, rgba(168, 21, 27, 0.24)),
+    linear-gradient(180deg, rgba(4, 14, 21, 0.15), rgba(2, 8, 13, 0.5)),
     url("/assets/landing/landing-characters-bg.png") center / cover no-repeat,
     var(--cw-bg);
   isolation: isolate;
@@ -95,8 +96,8 @@ body {
   pointer-events: none;
   opacity: 0.5;
   background:
-    linear-gradient(45deg, transparent 48.5%, rgba(242, 196, 109, 0.05) 49.5% 50.5%, transparent 51.5%) 0 0 / 56px 56px,
-    linear-gradient(-45deg, transparent 48.5%, rgba(242, 196, 109, 0.05) 49.5% 50.5%, transparent 51.5%) 0 0 / 56px 56px;
+    linear-gradient(45deg, transparent 48.5%, rgba(33, 220, 255, 0.05) 49.5% 50.5%, transparent 51.5%) 0 0 / 56px 56px,
+    linear-gradient(-45deg, transparent 48.5%, rgba(33, 220, 255, 0.05) 49.5% 50.5%, transparent 51.5%) 0 0 / 56px 56px;
   mask-image: radial-gradient(ellipse at 50% 45%, #000 15%, transparent 78%);
 }
 
@@ -127,7 +128,7 @@ body {
   align-items: center;
   gap: 24px;
   padding: 0 24px;
-  background: linear-gradient(180deg, rgba(20, 16, 50, 0.96), rgba(12, 10, 34, 0.9));
+  background: linear-gradient(180deg, rgba(5, 18, 27, 0.96), rgba(4, 13, 19, 0.9));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
@@ -139,7 +140,7 @@ body {
   right: 0;
   bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(242, 196, 109, 0.7) 20%, rgba(242, 196, 109, 0.9) 50%, rgba(242, 196, 109, 0.7) 80%, transparent);
+  background: linear-gradient(90deg, transparent, rgba(33, 220, 255, 0.7) 20%, rgba(33, 220, 255, 0.9) 50%, rgba(33, 220, 255, 0.7) 80%, transparent);
 }
 
 .cw-header::before {
@@ -151,7 +152,7 @@ body {
   height: 8px;
   background: var(--cw-gold);
   transform: translateX(-50%) rotate(45deg);
-  box-shadow: 0 0 10px rgba(242, 196, 109, 0.8);
+  box-shadow: 0 0 10px rgba(33, 220, 255, 0.8);
 }
 
 .cw-brand {
@@ -171,7 +172,7 @@ body {
   width: 40px;
   height: 40px;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px rgba(242, 196, 109, 0.35));
+  filter: drop-shadow(0 0 10px rgba(33, 220, 255, 0.35));
 }
 
 .cw-brand-text {
@@ -276,7 +277,7 @@ body {
   padding: 4px 4px 4px 4px;
   border: 1px solid var(--cw-line);
   border-radius: 999px;
-  background: rgba(26, 22, 64, 0.75);
+  background: rgba(9, 29, 40, 0.75);
 }
 
 .cw-avatar {
@@ -287,12 +288,12 @@ body {
   flex: none;
   border: 1.5px solid var(--cw-gold);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #4a3c9a, #1f1950 70%);
+  background: radial-gradient(circle at 35% 30%, #1b6a85, #0c2533 70%);
   color: var(--cw-gold-soft);
   font-family: var(--cw-font-display);
   font-size: 15px;
   font-weight: 800;
-  box-shadow: 0 0 12px rgba(242, 196, 109, 0.25);
+  box-shadow: 0 0 12px rgba(33, 220, 255, 0.25);
 }
 
 .cw-player-chip-text {
@@ -338,7 +339,7 @@ body {
   padding: 0;
   border: 1px solid var(--cw-line);
   border-radius: 50%;
-  background: rgba(7, 6, 26, 0.6);
+  background: rgba(2, 8, 13, 0.6);
   color: var(--cw-text-2);
   cursor: pointer;
   transition: color 150ms ease, border-color 150ms ease;
@@ -365,7 +366,7 @@ body {
   padding: 0 20px;
   border: 1px solid var(--cw-line-strong);
   border-radius: 12px;
-  background: rgba(38, 32, 86, 0.7);
+  background: rgba(12, 38, 52, 0.7);
   color: var(--cw-text);
   font-family: var(--cw-font-display);
   font-size: 13px;
@@ -402,7 +403,7 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 -3px 0 rgba(120, 70, 10, 0.35),
-    0 8px 26px rgba(242, 196, 109, 0.35);
+    0 8px 26px rgba(33, 220, 255, 0.35);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -410,24 +411,24 @@ body {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 -3px 0 rgba(120, 70, 10, 0.35),
-    0 10px 34px rgba(242, 196, 109, 0.55);
+    0 10px 34px rgba(33, 220, 255, 0.55);
 }
 
 .cw-btn-cyan {
-  border-color: rgba(92, 200, 255, 0.7);
-  background: linear-gradient(180deg, rgba(92, 200, 255, 0.35), rgba(37, 99, 201, 0.55));
+  border-color: rgba(24, 221, 255, 0.7);
+  background: linear-gradient(180deg, rgba(24, 221, 255, 0.35), rgba(0, 140, 190, 0.55));
   color: #fff;
 }
 
 .cw-btn-danger {
-  border-color: rgba(255, 79, 123, 0.6);
-  background: linear-gradient(180deg, rgba(255, 79, 123, 0.22), rgba(163, 18, 63, 0.4));
+  border-color: rgba(255, 69, 69, 0.6);
+  background: linear-gradient(180deg, rgba(255, 69, 69, 0.22), rgba(168, 21, 27, 0.4));
   color: var(--cw-red-soft);
 }
 
 .cw-btn-ghost {
   border-color: var(--cw-line);
-  background: rgba(7, 6, 26, 0.35);
+  background: rgba(2, 8, 13, 0.35);
   color: var(--cw-text-2);
 }
 
@@ -525,7 +526,7 @@ body {
   padding: 4px;
   border: 1px solid var(--cw-line);
   border-radius: 14px;
-  background: rgba(7, 6, 26, 0.55);
+  background: rgba(2, 8, 13, 0.55);
 }
 
 .cw-seg button {
@@ -547,14 +548,14 @@ body {
 
 .cw-seg button:hover {
   color: var(--cw-text);
-  background: rgba(242, 196, 109, 0.06);
+  background: rgba(33, 220, 255, 0.06);
 }
 
 .cw-seg button[aria-pressed="true"] {
-  border-color: rgba(242, 196, 109, 0.7);
-  background: linear-gradient(180deg, rgba(242, 196, 109, 0.26), rgba(242, 196, 109, 0.08));
+  border-color: rgba(33, 220, 255, 0.7);
+  background: linear-gradient(180deg, rgba(33, 220, 255, 0.26), rgba(33, 220, 255, 0.08));
   color: var(--cw-gold-soft);
-  box-shadow: 0 0 16px rgba(242, 196, 109, 0.15);
+  box-shadow: 0 0 16px rgba(33, 220, 255, 0.15);
 }
 
 .cw-seg svg {
@@ -569,7 +570,7 @@ body {
   padding: 3px 10px;
   border: 1px solid var(--cw-line);
   border-radius: 999px;
-  background: rgba(26, 22, 64, 0.8);
+  background: rgba(9, 29, 40, 0.8);
   color: var(--cw-text-2);
   font-size: 12px;
   font-weight: 600;
@@ -587,17 +588,17 @@ body {
 }
 
 .cw-chip-gold {
-  border-color: rgba(242, 196, 109, 0.5);
+  border-color: rgba(33, 220, 255, 0.5);
   color: var(--cw-gold-soft);
 }
 
 .cw-chip-cyan {
-  border-color: rgba(92, 200, 255, 0.5);
+  border-color: rgba(24, 221, 255, 0.5);
   color: var(--cw-cyan-soft);
 }
 
 .cw-chip-red {
-  border-color: rgba(255, 79, 123, 0.5);
+  border-color: rgba(255, 69, 69, 0.5);
   color: var(--cw-red-soft);
 }
 
@@ -608,7 +609,7 @@ body {
   flex: none;
   border: 1px solid var(--cw-line-strong);
   border-radius: 999px;
-  background: #0d0b24;
+  background: #040f17;
   cursor: pointer;
 }
 
@@ -626,7 +627,7 @@ body {
 
 .cw-switch[aria-pressed="true"] {
   border-color: var(--cw-gold);
-  background: rgba(242, 196, 109, 0.22);
+  background: rgba(33, 220, 255, 0.22);
 }
 
 .cw-switch[aria-pressed="true"]::after {
@@ -650,7 +651,7 @@ body {
   border-radius: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #0b0920;
+  color: #030d14;
 }
 
 .cw-form .is-win { background: var(--cw-green); }
@@ -667,10 +668,10 @@ body {
   width: min(560px, 90%);
   padding: 10px 16px;
   transform: translateX(-50%);
-  border: 1px solid rgba(255, 79, 123, 0.6);
+  border: 1px solid rgba(255, 69, 69, 0.6);
   border-radius: 12px;
   background: rgba(50, 8, 26, 0.95);
-  color: #ffd9e2;
+  color: #ffd0ca;
   text-align: center;
 }
 
@@ -682,7 +683,7 @@ body {
   z-index: 70;
   display: grid;
   place-items: center;
-  background: rgba(5, 4, 15, 0.7);
+  background: rgba(1, 5, 8, 0.7);
   color: var(--cw-gold-soft);
   font-family: var(--cw-font-display);
   font-size: 22px;
@@ -818,4 +819,133 @@ body {
 .cw-reduced-motion .cp-b {
   animation-duration: 1ms !important;
   animation-delay: 0ms !important;
+}
+
+/* ---------- guest invitation: Login / Register ---------- */
+.cw-header-end {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cw-header-end .cw-player-chip {
+  justify-self: auto;
+  min-width: 0;
+}
+
+.cw-guest-cta {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid rgba(255, 211, 106, 0.4);
+  background: rgba(2, 10, 16, 0.8);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.cw-guest-cta-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  color: var(--cw-gold);
+  font-family: var(--cw-font-display);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: none;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.cw-guest-cta-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.cw-guest-cta-btn:hover {
+  background: rgba(255, 211, 106, 0.14);
+}
+
+.cw-guest-cta-btn.is-primary {
+  color: #1d1300;
+  background: linear-gradient(180deg, #ffe39a, #f0b441);
+  box-shadow: 0 0 16px rgba(255, 211, 106, 0.45);
+  animation: cw-cta-glow 2.6s ease-in-out infinite;
+}
+
+.cw-guest-cta-btn.is-primary:hover {
+  filter: brightness(1.1);
+}
+
+/* the panel variant: a ribbon on the profile and result screens */
+.cw-guest-cta-panel {
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 6px 6px 6px 16px;
+  border-color: rgba(255, 211, 106, 0.5);
+  background: linear-gradient(90deg, rgba(255, 211, 106, 0.16), rgba(2, 10, 16, 0.85));
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+.cw-guest-cta-panel p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--cw-gold-soft);
+  font-family: var(--cw-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.cw-guest-cta-panel p svg {
+  width: 18px;
+  height: 18px;
+  color: var(--cw-gold);
+}
+
+.cw-guest-cta-panel > div {
+  display: flex;
+  gap: 4px;
+}
+
+@keyframes cw-cta-glow {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 211, 106, 0.3); }
+  50% { box-shadow: 0 0 22px rgba(255, 211, 106, 0.7); }
+}
+
+/* with the guest buttons the header holds more: the nav tightens so nothing touches */
+.cw-header:has(.cw-guest-cta:not([hidden])) {
+  gap: 14px;
+}
+
+.cw-header:has(.cw-guest-cta:not([hidden])) .cw-nav-item {
+  padding: 0 10px;
+  letter-spacing: 0.08em;
+}
+
+.cw-header-end .cw-player-chip-text {
+  min-width: 64px;
+}
+
+.cw-header:has(.cw-guest-cta:not([hidden])) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.cw-header:has(.cw-guest-cta:not([hidden])) .cw-guest-cta-btn {
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.cw-header:has(.cw-guest-cta:not([hidden])) .cw-player-chip {
+  max-width: 190px;
 }

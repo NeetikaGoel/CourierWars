@@ -1,4 +1,4 @@
-import "./RegisterPage.css";
+import "../AuthPortal.css";
 import registerPageHtml from "./RegisterPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageEmailLooksValid, pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";

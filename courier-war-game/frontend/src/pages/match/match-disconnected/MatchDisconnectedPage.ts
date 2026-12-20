@@ -36,7 +36,7 @@ function setProgress(root: HTMLElement, progress: number): void {
 
 export async function mountMatchDisconnectedPage(root: HTMLElement, deps: MatchDisconnectedPageDependencies): Promise<() => void> {
   root.innerHTML = matchDisconnectedPageHtml
-    .replace("<!--app-header-->", appHeaderHtml(null))
+    .replace("<!--app-header-->", appHeaderHtml(null, { guestCta: false }))
     .replace(/\{(\w+)\}/g, (_match, name: string) => iconSvg(name));
 
   const resultButton = root.querySelector<HTMLButtonElement>("[data-result-button]");

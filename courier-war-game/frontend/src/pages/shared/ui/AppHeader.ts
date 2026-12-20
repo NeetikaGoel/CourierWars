@@ -21,7 +21,7 @@ export const APP_NAV_ITEMS: { id: AppNavId; label: string; icon: string }[] = [
   { id: "settings", label: "Settings", icon: "gear" },
 ];
 
-export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?: boolean } = {}): string {
+export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?: boolean; guestCta?: boolean } = {}): string {
   const items = APP_NAV_ITEMS.map(
     (item) =>
       `<button class="cw-nav-item${item.id === active ? " is-active" : ""}" type="button" data-nav="${item.id}"${item.id === active ? ' aria-current="page"' : ""}>${iconSvg(item.icon)}<span>${item.label}</span></button>`
@@ -37,6 +37,8 @@ export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?
         <span class="cw-brand-text"><b>Courier</b><i>War</i></span>
       </button>
       <nav class="cw-nav" aria-label="Main">${items}</nav>
+      <div class="cw-header-end">
+      ${options.guestCta === false ? "" : guestCtaHtml("header")}
       <div class="cw-player-chip">
         <span class="cw-avatar" data-current-profile-initial aria-hidden="true">P</span>
         <span class="cw-player-chip-text">
@@ -45,7 +47,18 @@ export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?
         </span>
         ${sessionButton}
       </div>
+      </div>
     </header>`;
+}
+
+// Shown only to guests (main.ts unhides every [data-guest-cta]): a guest's record ends at sign-out,
+// so the menus invite them to log in or create an account. The guest session is kept until they do.
+export function guestCtaHtml(variant: "header" | "panel", message = "Save your record"): string {
+  const buttons = `<button class="cw-guest-cta-btn" type="button" data-account-go="login">${iconSvg("profile")}<span>Login</span></button><button class="cw-guest-cta-btn is-primary" type="button" data-account-go="register">${iconSvg("crown")}<span>Register</span></button>`;
+
+  return variant === "header"
+    ? `<div class="cw-guest-cta" data-guest-cta hidden>${buttons}</div>`
+    : `<div class="cw-guest-cta cw-guest-cta-panel" data-guest-cta hidden><p>${iconSvg("shield")}<span>${message}</span></p><div>${buttons}</div></div>`;
 }
 
 export type AppNavHandlers = Partial<Record<AppNavId | "home", () => void>>;

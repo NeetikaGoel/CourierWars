@@ -1,183 +1,43 @@
-<section class="guest-page">
-  <div class="guest-shell">
-    <img
-      class="guest-background-image"
-      src="/assets/landing/landing-characters-bg.png"
-      alt=""
-      aria-hidden="true"
-    />
-
-    <div class="guest-grid" aria-hidden="true"></div>
-    <div class="guest-vignette" aria-hidden="true"></div>
-    <div class="guest-scanline" aria-hidden="true"></div>
-    <div class="guest-center-focus" aria-hidden="true"></div>
-
-    <header class="guest-header">
-      <button class="guest-brand" type="button" data-back-button aria-label="Courier War home">
-        <span class="guest-brand-logo-frame">
-          <img
-            class="guest-brand-logo"
-            src="/assets/brand/courier-war-logo.png"
-            alt=""
-            aria-hidden="true"
-          />
-        </span>
-
-        <span class="guest-brand-text">
-          <span>Courier</span>
-          <strong>War</strong>
-        </span>
-      </button>
-
-      <nav class="guest-auth-nav" aria-label="Authentication navigation">
-        <button class="guest-auth-nav-item" type="button" data-login-tab>
-          <span class="guest-auth-nav-icon" aria-hidden="true">
-            <img
-              class="guest-auth-nav-icon-image guest-auth-nav-icon-image-login"
-              src="/assets/login/next.png"
-              alt=""
-            />
-          </span>
-          <span>LOGIN</span>
-        </button>
-
-        <button class="guest-auth-nav-item" type="button" data-register-tab>
-          <span class="guest-auth-nav-icon" aria-hidden="true">
-            <img
-              class="guest-auth-nav-icon-image guest-auth-nav-icon-image-register"
-              src="/assets/login/register.png"
-              alt=""
-            />
-          </span>
-          <span>REGISTER</span>
-        </button>
-
-        <button class="guest-auth-nav-item guest-auth-nav-item-active" type="button">
-          <span class="guest-auth-nav-icon" aria-hidden="true">
-            <img
-              class="guest-auth-nav-icon-image guest-auth-nav-icon-image-guest"
-              src="/assets/login/ghost.png"
-              alt=""
-            />
-          </span>
-          <span>GUEST PLAY</span>
-        </button>
-      </nav>
-
-      <div class="guest-header-info">
-        <span class="guest-header-cube" aria-hidden="true">
-          <img class="guest-header-cube-image" src="/assets/login/ghost.png" alt="" />
-        </span>
-
-        <span class="guest-header-info-copy">
-          <small>No account? No problem.</small>
-          <strong>Play instantly as a guest.</strong>
-        </span>
-      </div>
-    </header>
-
-    <aside class="guest-side-sign guest-side-sign-left">
-      <span class="guest-side-sign-line">Deliver</span>
-      <span class="guest-side-sign-line">On Time</span>
-
-      <span class="guest-side-sign-image-frame" aria-hidden="true">
-        <img
-          class="guest-side-sign-image"
-          src="/assets/features/deliverthepackage.png"
-          alt=""
-        />
-      </span>
-    </aside>
-
-    <aside class="guest-side-sign guest-side-sign-right">
-      <span class="guest-side-sign-line">Disrupt</span>
-      <span class="guest-side-sign-line">The Route</span>
-      <strong>⚠</strong>
-    </aside>
-
-    <main class="guest-layout">
-      <form class="guest-card" data-guest-form>
-        <div class="guest-card-border" aria-hidden="true"></div>
-
-        <div class="guest-card-heading">
-          <span class="guest-card-icon" aria-hidden="true">
-            <img class="guest-card-icon-image" src="/assets/login/ghost.png" alt="" />
-          </span>
-
-          <h1>Play As Guest</h1>
-
-          <p>
-            Jump in and start playing instantly.
-            <br />
-            No account needed.
-          </p>
+<section class="ap-page ap-guest">
+  <img class="ap-bg" src="/assets/landing/landing-characters-bg.png" alt="" aria-hidden="true" />
+  <div class="ap-plate ap-plate-courier" aria-hidden="true"><small>PLAYER ONE</small><strong>COURIER</strong></div>
+  <div class="ap-plate ap-plate-saboteur" aria-hidden="true"><small>PLAYER TWO</small><strong>SABOTEUR</strong></div>
+  <header class="ap-top">
+    <button class="ap-brand" type="button" data-back-button aria-label="Courier War home">
+      <span class="ap-brand-logo"><img src="/assets/brand/courier-war-logo.png" alt="" /></span>
+      <span class="ap-brand-text"><span>Courier</span> <strong>War</strong></span>
+    </button>
+    <button class="ap-top-link" type="button" data-guest-back-button>Back to <b>Main menu</b></button>
+  </header>
+  <main class="ap-center">
+    <div class="ap-stack">
+    <nav class="ap-tabs" aria-label="Sign in options">
+      <button class="ap-tab ap-tab-login" type="button" data-login-tab><img src="/assets/login/next.png" alt="" />Login</button>
+      <button class="ap-tab ap-tab-register" type="button" data-register-tab><img src="/assets/login/register.png" alt="" />Register</button>
+      <button class="ap-tab ap-tab-guest is-active" type="button" aria-current="page"><img src="/assets/login/ghost.png" alt="" />Guest</button>
+    </nav>
+      <form class="ap-card guest-card" data-guest-form>
+        <div class="ap-head">
+          <p class="ap-kicker">NO ACCOUNT NEEDED</p>
+          <h1 class="ap-title">Quick <span>Play</span></h1>
         </div>
-
-        <div class="guest-section-title">
-          <span></span>
-          <strong>Enter Display Name</strong>
-          <span></span>
-        </div>
-
-        <label class="guest-field">
-          <span class="guest-input-shell">
-            <i>◆</i>
-            <input
-              data-guest-name
-              name="name"
-              maxlength="20"
-              autocomplete="nickname"
-              placeholder="Enter your display name"
-            />
-          </span>
-
-          <span class="guest-character-count" data-guest-name-count>0/20</span>
-
-          <small>Optional. Choose a name visible to other players in the match.</small>
+        <div class="ap-fields">
+        <label class="ap-field">
+          <span class="ap-label">Your name <em data-guest-name-count>0/20</em></span>
+          <span class="ap-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input data-guest-name name="guestName" maxlength="20" autocomplete="nickname" placeholder="Leave empty for a random name" /></span>
         </label>
-
-        <section class="guest-info-box">
-          <span class="guest-info-icon">i</span>
-
-          <div>
-            <strong>Guest Mode Info</strong>
-
-            <ul>
-              <li>Play instantly without creating an account.</li>
-              <li>Guest stats are created for this session.</li>
-              <li>Create an account anytime to keep long-term access.</li>
-            </ul>
-          </div>
-        </section>
-
-        <div class="guest-error" data-page-error hidden></div>
-        <div class="guest-loading" data-page-loading hidden></div>
-
-        <button class="guest-primary-button" type="submit">
-          <span class="guest-primary-icon" aria-hidden="true">
-            <img class="guest-primary-icon-image" src="/assets/login/ghost.png" alt="" />
-          </span>
-
-          <strong>Continue As Guest</strong>
-          <i>›</i>
-        </button>
-
-        <div class="guest-divider">
-          <span></span>
-          <small>OR</small>
-          <span></span>
         </div>
-
-        <button class="guest-secondary-button" type="button" data-guest-back-button>
-          <span>←</span>
-          <strong>Back</strong>
-        </button>
+        <div class="ap-perks">
+          <span class="ap-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Instant match</span>
+          <span class="ap-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Every mode</span>
+          <span class="ap-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Live stats</span>
+        </div>
+        <p class="ap-note">Guest stats end when you sign out. <b>Register</b> to keep them.</p>
+        <div class="ap-error" data-page-error hidden></div>
+        <div class="ap-loading" data-page-loading hidden></div>
+        <button class="ap-primary guest-primary-button" type="submit">Enter The City <b>›</b></button>
       </form>
-    </main>
-
-    <footer class="guest-footer">
-      <span>© 2026 Courier War. All rights reserved.</span>
-      <span>Version 1.0.0</span>
-    </footer>
-  </div>
+    </div>
+  </main>
+  <footer class="ap-foot"><span>© 2026 Courier War</span><span>Version 1.0.0</span></footer>
 </section>

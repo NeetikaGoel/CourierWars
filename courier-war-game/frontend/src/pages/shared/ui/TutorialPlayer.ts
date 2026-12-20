@@ -106,32 +106,32 @@ export function tutorialPlayerHtml(): string {
     <div class="tut-screen">
       <svg class="tut-svg" viewBox="-250 -60 500 330" role="img" aria-label="Animated tutorial">
         <defs>
-          <radialGradient id="tut-glow"><stop offset="0" stop-color="#fff3cf" stop-opacity="0.9"/><stop offset="1" stop-color="#f2c46d" stop-opacity="0"/></radialGradient>
+          <radialGradient id="tut-glow"><stop offset="0" stop-color="#fff3cf" stop-opacity="0.9"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
         </defs>
         <g class="tut-city">${cityHtml()}</g>
-        <polyline class="tut-route" data-tut-route points="${mainRoute}" fill="none" stroke="#f2c46d" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline class="tut-route" data-tut-route points="${mainRoute}" fill="none" stroke="#ffd36a" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>
         <polyline class="tut-safe" data-tut-safe points="${safeRoute}" fill="none" stroke="#46e0a4" stroke-width="3.4" stroke-dasharray="7 6" stroke-linecap="round"/>
-        <rect class="tut-night" data-tut-night x="-260" y="-70" width="520" height="350" fill="#07061a"/>
+        <rect class="tut-night" data-tut-night x="-260" y="-70" width="520" height="350" fill="#02080d"/>
         <g data-tut-pings></g>
         <g class="tut-flag" transform="translate(${ex} ${ey})">
-          <ellipse rx="10" ry="5" fill="#ff4f7b" opacity="0.35"/>
-          <path d="M0 0 V-26" stroke="#fff" stroke-width="2"/><path d="M0 -26 L16 -21 L0 -15 Z" fill="#ff4f7b"/>
+          <ellipse rx="10" ry="5" fill="#ff4545" opacity="0.35"/>
+          <path d="M0 0 V-26" stroke="#fff" stroke-width="2"/><path d="M0 -26 L16 -21 L0 -15 Z" fill="#ff4545"/>
         </g>
         <g class="tut-hurdle" data-tut-hurdle transform="translate(${hx} ${hy})">
           <g data-tut-hurdle-inner>
-            <rect x="-15" y="-12" width="30" height="9" rx="2" fill="#ff4f7b" stroke="#fff" stroke-width="1.4"/>
+            <rect x="-15" y="-12" width="30" height="9" rx="2" fill="#ff4545" stroke="#fff" stroke-width="1.4"/>
             <path d="M-10 -12 l-4 9 M-2 -12 l-4 9 M6 -12 l-4 9 M14 -12 l-4 9" stroke="#fff" stroke-width="2"/>
             <path d="M-12 -3 V5 M12 -3 V5" stroke="#fff" stroke-width="2"/>
           </g>
         </g>
         <g data-tut-courier>
-          <circle class="tut-shield" data-tut-shield r="15" fill="none" stroke="#5cc8ff" stroke-width="2.5"/>
+          <circle class="tut-shield" data-tut-shield r="15" fill="none" stroke="#18ddff" stroke-width="2.5"/>
           <circle r="12" fill="url(#tut-glow)" data-tut-boost/>
-          <circle r="6.5" fill="#5cc8ff" stroke="#fff" stroke-width="2"/>
+          <circle r="6.5" fill="#18ddff" stroke="#fff" stroke-width="2"/>
         </g>
         <g class="tut-banner" data-tut-banner transform="translate(0 40)">
-          <rect x="-120" y="-26" width="240" height="52" rx="14" fill="#120f2e" stroke="#f2c46d" stroke-width="2"/>
-          <text x="0" y="9" text-anchor="middle" fill="#ffe6ac" font-family="Cinzel, serif" font-size="24" font-weight="800">DELIVERED!</text>
+          <rect x="-120" y="-26" width="240" height="52" rx="14" fill="#06141d" stroke="#ffd36a" stroke-width="2"/>
+          <text x="0" y="9" text-anchor="middle" fill="#fff0b8" font-family="Cinzel, serif" font-size="24" font-weight="800">DELIVERED!</text>
         </g>
       </svg>
 
@@ -256,7 +256,7 @@ export function tutorialPlayerMount(container: HTMLElement): () => void {
           const age = t - at;
           if (age > 2.4) continue;
           const [rx, ry] = iso(...ridePosition(at));
-          rings.push(`<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="${(6 + age * 14).toFixed(1)}" fill="none" stroke="#ff4f7b" stroke-width="2" opacity="${(1 - age / 2.4).toFixed(2)}"/><circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4" fill="#ff4f7b" opacity="${(1 - age / 2.4).toFixed(2)}"/>`);
+          rings.push(`<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="${(6 + age * 14).toFixed(1)}" fill="none" stroke="#ff4545" stroke-width="2" opacity="${(1 - age / 2.4).toFixed(2)}"/><circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4" fill="#ff4545" opacity="${(1 - age / 2.4).toFixed(2)}"/>`);
         }
       }
       pings.innerHTML = rings.join("");

@@ -116,7 +116,22 @@ function sessionButtonWire(): () => void {
     button.addEventListener("click", onClick);
   });
 
+  // guests are invited to log in or register from the menus (the guest session stays until they do)
+  const isGuest = currentSessionTypeGet() === "guest";
+  appRoot.querySelectorAll<HTMLElement>("[data-guest-cta]").forEach((element) => {
+    element.hidden = !isGuest;
+  });
+  const onAccountClick = (event: Event): void => {
+    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-account-go]");
+
+    if (!target) return;
+    if (target.dataset.accountGo === "login") goToLogin();
+    else goToRegister();
+  };
+  appRoot.addEventListener("click", onAccountClick);
+
   return () => {
+    appRoot.removeEventListener("click", onAccountClick);
     buttonList.forEach((button) => {
       button.removeEventListener("click", onClick);
     });

@@ -12,10 +12,10 @@
   color: var(--cw-text);
   font-family: var(--cw-font-ui);
   background:
-    radial-gradient(1000px 640px at 50% 45%, rgba(12, 10, 38, 0.55), rgba(7, 6, 26, 0.72) 90%),
-    linear-gradient(90deg, rgba(37, 99, 201, 0.2), rgba(12, 10, 38, 0.4) 35% 65%, rgba(163, 18, 63, 0.22)),
+    radial-gradient(1000px 640px at 50% 45%, rgba(4, 14, 21, 0.55), rgba(2, 8, 13, 0.72) 90%),
+    linear-gradient(90deg, rgba(0, 140, 190, 0.2), rgba(4, 14, 21, 0.4) 35% 65%, rgba(168, 21, 27, 0.22)),
     url("/assets/landing/landing-characters-bg.png") center / cover no-repeat,
-    #07061a;
+    #02080d;
 }
 
 .match-game-page-saboteur {
@@ -57,7 +57,7 @@
   gap: 14px;
   padding: 0 16px;
   border-bottom: 1px solid var(--cw-line-strong);
-  background: linear-gradient(180deg, rgba(29, 24, 70, 0.96), rgba(16, 13, 43, 0.96));
+  background: linear-gradient(180deg, rgba(10, 32, 44, 0.96), rgba(5, 18, 27, 0.96));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
 }
 
@@ -73,7 +73,7 @@
   width: 9px;
   height: 9px;
   border: 1px solid var(--cw-gold);
-  background: #120f2e;
+  background: #06141d;
   transform: translateX(-50%) rotate(45deg);
 }
 
@@ -107,7 +107,7 @@
   font-weight: 900;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #fff, #ffe6ac 60%, #f2c46d);
+  background: linear-gradient(180deg, #fff, #fff0b8 60%, #ffd36a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -120,7 +120,7 @@
   padding: 6px 14px;
   border: 1px solid var(--cw-line);
   border-radius: 14px;
-  background: rgba(7, 6, 26, 0.5);
+  background: rgba(2, 8, 13, 0.5);
 }
 
 .mg-stat-label {
@@ -202,8 +202,8 @@
   padding: 6px 18px;
   border: 1.5px solid var(--cw-gold);
   border-radius: 99px;
-  background: radial-gradient(circle at 30% 30%, #3d3190, #17123e);
-  box-shadow: 0 0 22px rgba(242, 196, 109, 0.28);
+  background: radial-gradient(circle at 30% 30%, #145a72, #08202c);
+  box-shadow: 0 0 22px rgba(33, 220, 255, 0.28);
 }
 
 .mg-clock > svg {
@@ -232,7 +232,7 @@
 
 .mg-clock.match-game-timer-low {
   border-color: var(--cw-red);
-  box-shadow: 0 0 26px rgba(255, 79, 123, 0.55);
+  box-shadow: 0 0 26px rgba(255, 69, 69, 0.55);
   animation: cwPulse 1s ease-in-out infinite;
 }
 
@@ -253,7 +253,7 @@
   padding: 0 14px;
   border: 1px solid var(--cw-line-strong);
   border-radius: 12px;
-  background: rgba(38, 32, 86, 0.75);
+  background: rgba(12, 38, 52, 0.75);
   color: var(--cw-text);
   font-family: var(--cw-font-display);
   font-size: 12px;
@@ -284,9 +284,9 @@
 }
 
 .mg-action-danger {
-  border-color: rgba(255, 79, 123, 0.6);
-  background: linear-gradient(180deg, rgba(255, 79, 123, 0.22), rgba(163, 18, 63, 0.35));
-  color: #ffd9e2;
+  border-color: rgba(255, 69, 69, 0.6);
+  background: linear-gradient(180deg, rgba(255, 69, 69, 0.22), rgba(168, 21, 27, 0.35));
+  color: #ffd0ca;
 }
 
 .mg-action-danger svg {
@@ -326,7 +326,7 @@
   padding: 12px 14px;
   border: 1px solid var(--cw-line);
   border-radius: 16px;
-  background: rgba(18, 15, 46, 0.88);
+  background: rgba(6, 20, 29, 0.88);
 }
 
 .match-game-panel h2 {
@@ -351,13 +351,13 @@
 }
 
 .match-game-danger-panel {
-  border-color: rgba(255, 79, 123, 0.35);
+  border-color: rgba(255, 69, 69, 0.35);
 }
 
 /* the match facts: who, mode, city, difficulty with time, the role's help */
 .mg-facts {
   border-color: color-mix(in srgb, var(--mg-accent) 40%, transparent);
-  background: radial-gradient(260px 120px at 0% 0%, color-mix(in srgb, var(--mg-accent) 16%, transparent), transparent 70%), rgba(18, 15, 46, 0.92);
+  background: radial-gradient(260px 120px at 0% 0%, color-mix(in srgb, var(--mg-accent) 16%, transparent), transparent 70%), rgba(6, 20, 29, 0.92);
 }
 
 .mg-rival {
@@ -417,7 +417,7 @@
   gap: 0 10px;
   padding: 5px 10px;
   border-radius: 10px;
-  background: rgba(7, 6, 26, 0.55);
+  background: rgba(2, 8, 13, 0.55);
 }
 
 .mg-facts dl svg {
@@ -554,12 +554,12 @@
 
 .match-game-effect-bad > span,
 .match-game-effect-hazard > span {
-  border-color: rgba(255, 79, 123, 0.7);
+  border-color: rgba(255, 69, 69, 0.7);
   color: var(--cw-red-soft);
 }
 
 .match-game-effect-slow > span {
-  border-color: rgba(242, 196, 109, 0.7);
+  border-color: rgba(33, 220, 255, 0.7);
   color: var(--cw-gold);
 }
 
@@ -588,8 +588,8 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--mg-accent) 40%, transparent);
   border-radius: 18px;
-  background: #0f0c2c;
-  box-shadow: 0 0 0 4px rgba(7, 6, 26, 0.6), 0 18px 40px rgba(0, 0, 0, 0.45);
+  background: #051019;
+  box-shadow: 0 0 0 4px rgba(2, 8, 13, 0.6), 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
 #phaser-game-container {
@@ -616,7 +616,7 @@
   padding: 6px 16px;
   border: 1px solid color-mix(in srgb, var(--mg-accent) 55%, transparent);
   border-radius: 14px;
-  background: rgba(18, 15, 46, 0.86);
+  background: rgba(6, 20, 29, 0.86);
   pointer-events: none;
 }
 
@@ -641,7 +641,7 @@
   place-content: center;
   justify-items: center;
   gap: 4px;
-  background: radial-gradient(circle, rgba(7, 6, 26, 0.6), rgba(7, 6, 26, 0.25) 60%);
+  background: radial-gradient(circle, rgba(2, 8, 13, 0.6), rgba(2, 8, 13, 0.25) 60%);
   text-align: center;
   pointer-events: none;
 }
@@ -663,17 +663,17 @@
   font-size: 120px;
   font-weight: 900;
   line-height: 1;
-  background: linear-gradient(180deg, #fff, #ffe6ac 60%, #d9a54a);
+  background: linear-gradient(180deg, #fff, #fff0b8 60%, #d9a54a);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 6px 26px rgba(242, 196, 109, 0.5));
+  filter: drop-shadow(0 6px 26px rgba(33, 220, 255, 0.5));
 }
 
 .match-game-countdown span {
   padding: 6px 16px;
   border-radius: 99px;
-  background: rgba(18, 15, 46, 0.85);
+  background: rgba(6, 20, 29, 0.85);
   color: var(--cw-text);
   font-size: 15px;
 }
@@ -701,11 +701,11 @@
   min-width: 26px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid rgba(242, 196, 109, 0.6);
+  border: 1px solid rgba(33, 220, 255, 0.6);
   border-bottom-width: 3px;
   border-radius: 7px;
-  background: #0d0b24;
-  color: #ffe6ac;
+  background: #040f17;
+  color: #fff0b8;
   font-family: var(--cw-font-ui);
   font-size: 13px;
   font-weight: 700;
@@ -717,7 +717,7 @@
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--mg-accent) 35%, transparent);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(29, 24, 70, 0.95), rgba(16, 13, 43, 0.95));
+  background: linear-gradient(180deg, rgba(10, 32, 44, 0.95), rgba(5, 18, 27, 0.95));
   color: var(--cw-text);
   text-align: left;
   cursor: pointer;
@@ -757,7 +757,7 @@
   height: 46px;
   border: 1.5px solid color-mix(in srgb, var(--mg-accent) 70%, transparent);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mg-accent) 35%, #17123e), #120f2e);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mg-accent) 35%, #08202c), #06141d);
   color: #fff;
 }
 
@@ -806,7 +806,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: rgba(7, 6, 26, 0.72);
+  background: rgba(2, 8, 13, 0.72);
   transform: scaleX(var(--cooldown-ratio, 0));
   transform-origin: right center;
   pointer-events: none;
@@ -819,7 +819,7 @@
 
 .match-game-card-active-effect {
   border-color: var(--cw-gold);
-  box-shadow: 0 0 22px rgba(242, 196, 109, 0.35);
+  box-shadow: 0 0 22px rgba(33, 220, 255, 0.35);
 }
 
 /* saboteur deck */
@@ -834,9 +834,9 @@
   align-items: center;
   gap: 14px;
   padding: 8px 16px;
-  border: 1px solid rgba(255, 79, 123, 0.35);
+  border: 1px solid rgba(255, 69, 69, 0.35);
   border-radius: 16px;
-  background: rgba(18, 15, 46, 0.9);
+  background: rgba(6, 20, 29, 0.9);
 }
 
 .match-game-selected-hurdle-icon {
@@ -930,8 +930,8 @@
 
 .match-game-hurdle-card-active {
   border-color: var(--cw-gold);
-  background: linear-gradient(180deg, rgba(242, 196, 109, 0.2), rgba(16, 13, 43, 0.95));
-  box-shadow: 0 0 22px rgba(242, 196, 109, 0.3);
+  background: linear-gradient(180deg, rgba(33, 220, 255, 0.2), rgba(5, 18, 27, 0.95));
+  box-shadow: 0 0 22px rgba(33, 220, 255, 0.3);
 }
 
 /* ---------- draw offer and errors ---------- */
@@ -942,7 +942,7 @@
   z-index: 200;
   display: grid;
   place-items: center;
-  background: rgba(5, 4, 15, 0.72);
+  background: rgba(1, 5, 8, 0.72);
   backdrop-filter: blur(5px);
 }
 
@@ -955,9 +955,9 @@
   gap: 10px;
   width: min(460px, 92vw);
   padding: 24px 26px;
-  border: 1px solid rgba(242, 196, 109, 0.5);
+  border: 1px solid rgba(33, 220, 255, 0.5);
   border-radius: 22px;
-  background: linear-gradient(180deg, #1d1846, #100d2b);
+  background: linear-gradient(180deg, #0a2230, #05131c);
   box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
 }
 
@@ -997,7 +997,7 @@
   padding: 0 18px;
   border: 1px solid var(--cw-line-strong);
   border-radius: 12px;
-  background: rgba(38, 32, 86, 0.75);
+  background: rgba(12, 38, 52, 0.75);
   color: var(--cw-text);
   font-family: var(--cw-font-display);
   font-size: 13px;
@@ -1009,7 +1009,7 @@
 
 .match-game-draw-modal-accept {
   border-color: transparent !important;
-  background: linear-gradient(180deg, #ffe6ac, #d9a54a) !important;
+  background: linear-gradient(180deg, #fff0b8, #d9a54a) !important;
   color: #2b1500 !important;
 }
 
@@ -1025,10 +1025,10 @@
   width: min(560px, 72vw);
   padding: 10px 16px;
   transform: translateX(-50%);
-  border: 1px solid rgba(255, 79, 123, 0.6);
+  border: 1px solid rgba(255, 69, 69, 0.6);
   border-radius: 14px;
   background: rgba(60, 10, 30, 0.92);
-  color: #ffd9e2;
+  color: #ffd0ca;
   text-align: center;
 }
 

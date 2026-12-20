@@ -1,4 +1,4 @@
-import "./GuestEntryPage.css";
+import "../AuthPortal.css";
 import guestEntryPageHtml from "./GuestEntryPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";

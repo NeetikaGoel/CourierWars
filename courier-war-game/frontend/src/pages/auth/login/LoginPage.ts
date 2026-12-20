@@ -1,4 +1,4 @@
-import "./LoginPage.css";
+import "../AuthPortal.css";
 import loginPageHtml from "./LoginPage.html?raw";
 import { pageErrorClear, pageErrorShow } from "../../shared/PageErrorBox";
 import { pageFirstError, pageInputValue, pageLengthBetween } from "../../shared/PageFormValidator";
