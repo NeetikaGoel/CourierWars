@@ -78,7 +78,7 @@ Difficulty changes what each player knows and how strong the Saboteur is, not ju
 | --- | --- | --- | --- |
 | Timer | 70 s | 85 s | 115 s |
 | Courier route help | Safest route around hurdles | Shortest route (ignores hurdles) | None |
-| Radar ping | every 2.5 s | every 3 s | every 4 s |
+| Radar ping | every 2 s | every 2.5 s | every 3 s |
 | Hurdle duration | x 0.8 | x 1.0 | x 1.3 |
 | Energy refill | 6 / s | 7 / s | 8 / s |
 | Hurdles active at once | 4 | 5 | 6 |
@@ -112,9 +112,11 @@ The `measure` mode reports `fairTimerS`, the timer at which each side wins half 
 
 | Difficulty | Fair timer (24 matches, 6 maps, seed 777001) | Courier / Saboteur wins at 70/85/115 s (30 matches, 8 maps, seed 880001) | Avg match | Hurdles per match |
 | --- | --- | --- | --- | --- |
-| Easy | 69.0 s | 57% / 43% | 64.7 s | 20.8 |
-| Medium | 84.3 s | 60% / 40% | 75.1 s | 26.3 |
-| Hard | 122.4 s | 43% / 57% | 97.5 s | 36.8 |
+| Easy | 68.7 s (was 69.0) | 83% / 17% (was 57% / 43%) | 61.2 s | 19.6 |
+| Medium | 85.3 s (was 84.3) | 53% / 47% (was 60% / 40%) | 75.5 s | 26.8 |
+| Hard | 147.8 s (was 122.4) | 43% / 57% (was 43% / 57%) | 102.5 s | 37.5 |
+
+The "was" values are the same runs with the earlier radar (2.5 / 3 / 4 s); the new values use 2 / 2.5 / 3 s (`cw-match-feedback`). A second seed (24 matches, 6 maps, seed 424242) gave Courier wins of 75% → 58% (Easy), 46% → 46% (Medium) and 54% → 50% (Hard). At these sample sizes a swing of ±10 points is noise; the Hard fair timer rising to 148 s is the one signal that the faster radar may favour the Saboteur on Hard. The timers were not retuned.
 
 The simulated Courier models the client's auto-stop (a red light or barrier that reached the screen stops it on the next tile) and never spends its last life on a red light or barrier.
 
@@ -128,6 +130,6 @@ Current map generation settings in `backend/config/MapGenerationConfig.php` desc
 
 Every map follows one of five city plans (`constants/CityPlanValue.php`; the plan is the seed modulo 5): **Grid city** (avenues on a shifted grid), **Central park**, **Lake city** (a lake crossed by wide bridges), **Ring road** and **River city** (a river crossed by three bridges). `CityMapPlanRoadNetworkGenerator` draws the plan's avenues and landmark; `CityMapDrivableGraph` joins any road piece the plan cut off back to the network and then leaves only drivable tiles walkable; `CityMapPlanStartDeliveryPlanner` puts start and delivery near opposite corners, with the delivery the valid road tile farthest from the start by driving distance. The snapshot's `cityPlan` field carries the plan, its label, the downtown tile and that route length. `MapGenerationConfig::FEATURED_MAP_SEEDS` holds one checked seed per plan.
 
-The frontend receives `BackendCityMapPayload` and renders it with the isometric city from `courier-war-city-map/`: `game/city/CityMapDataConverter.ts` turns the payload into the renderer's map data (same tile codes as `tools/export-maps.php`), and `CityMatchGameController.ts` maps the live state onto the renderer: courier position, hurdles, red signals, radar ping and trail. The Courier gets a follow camera; each step's animation is stretched by the measured pause before the next step (a running average, capped at half a step), so the ride stays continuous instead of stop-start. The Saboteur's camera starts at a wider zoom (0.85, the Courier's is 1.25) on the Courier's last radar ping and eases after each new ping; dragging, the wheel, the arrow keys or the minimap take it over for 5 s, and C hands it back. Both have a minimap and day/night and traffic toggles (N / T, remembered in `localStorage`); city traffic is decoration and does not change the rules. Map payloads now carry map version `v2` / generation `city_map_generation_v8`, so caches from the older generator are not reused. The frontend V7 `cityMap/rules/` and `cityMap/generation/` modules are for prototype/debug and hover prediction only; the server decides.
+The frontend receives `BackendCityMapPayload` and renders it with the isometric city from `courier-war-city-map/`: `game/city/CityMapDataConverter.ts` turns the payload into the renderer's map data (same tile codes as `tools/export-maps.php`), and `CityMatchGameController.ts` maps the live state onto the renderer: courier position, hurdles, red signals (a Saboteur red light is drawn 1.7× larger with a pulsing red ring), radar ping and trail. The Courier gets a follow camera; each step's animation is stretched by the measured pause before the next step (a running average, capped at half a step), so the ride stays continuous instead of stop-start. The Saboteur's camera starts at a wider zoom (0.85, the Courier's is 1.25) on the Courier's last radar ping and eases after each new ping; dragging, the wheel, the arrow keys or the minimap take it over for 5 s, and C hands it back. Both have a minimap (in the right rail, below Active Effects) and day/night and traffic toggles (N / T, remembered in `localStorage`); city traffic is decoration and does not change the rules. Map payloads now carry map version `v2` / generation `city_map_generation_v8`, so caches from the older generator are not reused. The frontend V7 `cityMap/rules/` and `cityMap/generation/` modules are for prototype/debug and hover prediction only; the server decides.
 
 For older manual curated layouts and prototype controls, read [prototypes-and-history.md](prototypes-and-history.md).

@@ -13,6 +13,7 @@
 // the selected hurdle under the mouse; a click places it. Dragging, the wheel, the arrow keys or
 // the minimap take the camera for a few seconds; C hands it back to the follow.
 import "./CityMatchGame.css";
+import { iconSvg } from "../../pages/shared/ui/Icons";
 
 import type { BackendMatchStateResponse } from "../../common/apiType/MatchApiType";
 import type { GameConfigResponse, SaboteurHurdleConfig } from "../../common/apiType/GameInfoApiType";
@@ -93,6 +94,8 @@ export class CityMatchGameController implements MatchGamePageGameController {
   private root: HTMLElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private minimap: HTMLCanvasElement | null = null;
+  private stopBanner: HTMLElement | null = null;
+  private stopBannerKey = "";
   private status: HTMLElement | null = null;
   private hint: HTMLElement | null = null;
   private runtime: CityRuntime | null = null;
@@ -186,6 +189,7 @@ export class CityMatchGameController implements MatchGamePageGameController {
         <button type="button" class="city-match-toggle" data-city-traffic title="City traffic on / off (T)"></button>
       </div>
       <div class="city-match-hint" aria-live="polite"></div>
+      <div class="city-match-stop" role="status" aria-live="assertive" hidden><i></i><b></b><span></span><em></em></div>
       <div class="city-match-status">Loading the city…</div>`;
     payload.container.replaceChildren(root);
     this.root = root;
@@ -193,6 +197,9 @@ export class CityMatchGameController implements MatchGamePageGameController {
     this.minimap = root.querySelector<HTMLCanvasElement>(".city-match-minimap");
     this.status = root.querySelector<HTMLElement>(".city-match-status");
     this.hint = root.querySelector<HTMLElement>(".city-match-hint");
+    this.stopBanner = root.querySelector<HTMLElement>(".city-match-stop");
+    // the page may give the minimap a place of its own (the right rail) instead of a corner of the map
+    if (payload.minimapSlot && this.minimap) payload.minimapSlot.replaceChildren(this.minimap);
     this.displayButtonsUpdate();
 
     void this.boot(mapPayload).catch((errorObject: unknown) => {
@@ -359,6 +366,10 @@ export class CityMatchGameController implements MatchGamePageGameController {
     this.cleanup = [];
     this.root?.remove();
     this.root = null;
+    this.minimap?.remove(); // it may live in the page's slot
+    this.minimap = null;
+    this.stopBanner = null;
+    this.stopBannerKey = "";
     this.renderer = null;
     this.model = null;
     this.traffic = null;
@@ -676,6 +687,45 @@ export class CityMatchGameController implements MatchGamePageGameController {
       .map((name) => ({ name, glyph: DIRECTION_GLYPH[name], x: tile.x + 0.5, y: tile.y + 0.5, dx: DIRECTION_DELTA[name][0], dy: DIRECTION_DELTA[name][1] }));
   }
 
+  // a big card over the map when a hurdle stops the courier: what it is, what to do and when it clears
+  private stopBannerRender(): boolean {
+    const banner = this.stopBanner;
+    const reason = this.role === "courier" ? this.stopReason : null;
+    const kind = reason === "red" || reason === "closed" || reason === "barrier" ? reason : null;
+
+    if (!banner) return false;
+
+    let clearsText = "";
+    if (kind && this.view && this.model) {
+      const [dx, dy] = this.queued ?? this.dir;
+      const index = this.model.index(this.tile.x + dx, this.tile.y + dy);
+      const id = kind === "red" ? this.effects.red.get(index) : kind === "barrier" ? this.effects.hazard.get(index) : null;
+      const now = serverNowGet(this.view);
+      const hurdle = this.view.hurdles.find((item) => (id ? item.id === id : item.tilePoints.some((point) => this.model!.index(point.x, point.y) === index)));
+      const leftMs = hurdle ? hurdle.expiresAtMs - now : 0;
+      if (leftMs > 0) clearsText = `${kind === "red" ? "Green" : "Clears"} in ${(leftMs / 1000).toFixed(1)}s`;
+    }
+
+    const key = kind ? kind + "|" + clearsText : "";
+    if (key === this.stopBannerKey) return kind !== null;
+    this.stopBannerKey = key;
+    banner.hidden = kind === null;
+    if (!kind) return false;
+
+    const copy: Record<string, [string, string, string]> = {
+      red: ["light", "Red light!", "Wait for green, turn, or press on to run it (−1 life)"],
+      closed: ["block", "Road closed!", "Turn around, or break through with Shield (W)"],
+      barrier: ["barrier", "Barrier ahead!", "Turn, wait, or press on to crash through (−1 life)"],
+    };
+    const [icon, title, text] = copy[kind];
+    banner.dataset.kind = kind;
+    banner.querySelector("i")!.innerHTML = iconSvg(icon);
+    banner.querySelector("b")!.textContent = title;
+    banner.querySelector("span")!.textContent = text;
+    banner.querySelector("em")!.textContent = clearsText;
+    return true;
+  }
+
   // the line under the map: why the courier stopped, or what the saboteur can do
   hintGet(): string {
     if (this.role === "saboteur") {
@@ -938,7 +988,8 @@ export class CityMatchGameController implements MatchGamePageGameController {
     this.renderer.frame(nowMs / 1000);
     if (this.minimap) this.renderer.minimapDraw(this.minimap);
 
-    const hint = this.hintGet();
+    const banner = this.stopBannerRender();
+    const hint = banner ? "" : this.hintGet();
     if (this.hint && this.hint.textContent !== hint) {
       this.hint.textContent = hint;
       this.hint.hidden = hint === "";

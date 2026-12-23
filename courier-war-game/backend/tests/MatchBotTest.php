@@ -109,3 +109,30 @@ expectThrows(fn() => $botRequestValidator->matchCreateValidate($botRequestBase +
 expectThrows(fn() => $botRequestValidator->matchCreateValidate($botRequestBase + ['timerSeconds' => BotConfig::TIMER_SECONDS_MIN - 1]), 'a timer below the minimum is rejected');
 expectThrows(fn() => $botRequestValidator->matchCreateValidate($botRequestBase + ['timerSeconds' => BotConfig::TIMER_SECONDS_MAX + 1]), 'a timer above the maximum is rejected');
 expectThrows(fn() => $botRequestValidator->matchCreateValidate($botRequestBase + ['cityPlan' => 'moon']), 'unknown city plan is rejected');
+
+// ---------- draw offers against the bot ----------
+//the bot accepts unless it is clearly winning (delivery percent against the share of the 120 s timer used)
+$drawStateAt = function (string $botRole, int $progressPct, int $elapsedMs, int $lives = 3, bool $timed = true) use ($botStartMs): array {
+    $state = rulesTestStateCreate($botStartMs);
+    $state['bot'] = MatchBotService::botCreate($botRole, BotIntensityValue::STEADY, $botStartMs);
+    $state['deliveryProgressPct'] = $progressPct;
+    $state['timerEnabled'] = $timed;
+    $state[MatchStateFieldName::COURIER][MatchStateFieldName::LIVES] = $lives;
+
+    return [$state, $botStartMs + $elapsedMs];
+};
+
+[$drawState, $drawNow] = $drawStateAt(RoleValue::COURIER, 0, 0);
+expectTrue(MatchBotService::drawAccepts($drawState, $drawNow), 'courier bot accepts a draw at an even start');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::COURIER, 60, 12000);
+expectSame(false, MatchBotService::drawAccepts($drawState, $drawNow), 'courier bot declines when it is well ahead of the clock');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::SABOTEUR, 0, 72000);
+expectSame(false, MatchBotService::drawAccepts($drawState, $drawNow), 'saboteur bot declines when the courier is far behind');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::SABOTEUR, 50, 60000);
+expectTrue(MatchBotService::drawAccepts($drawState, $drawNow), 'saboteur bot accepts a close match');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::SABOTEUR, 45, 48000, 1);
+expectSame(false, MatchBotService::drawAccepts($drawState, $drawNow), 'a courier on its last life counts as behind');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::COURIER, 70, 600000, 3, false);
+expectSame(false, MatchBotService::drawAccepts($drawState, $drawNow), 'untimed practice: the courier bot past half the route declines');
+[$drawState, $drawNow] = $drawStateAt(RoleValue::COURIER, 30, 600000, 3, false);
+expectTrue(MatchBotService::drawAccepts($drawState, $drawNow), 'untimed practice: the courier bot short of half the route accepts');

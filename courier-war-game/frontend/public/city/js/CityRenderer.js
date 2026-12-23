@@ -15,6 +15,7 @@
   const OVERVIEW_ZOOM = 0.45;
   const OVERVIEW_SCALE = 0.5;
   const COURIER_SCALE = 1.6;
+  const RED_SIGNAL_SCALE = 1.7; // a Saboteur red light stands out from the green ones
 
   function world(x, y) {
     return [(x - y) * HALF_WIDTH, (x + y) * HALF_HEIGHT];
@@ -842,6 +843,30 @@
       return list;
     }
 
+    // a pulsing red ring on the road under a red light and a red glow round its lamp
+    redSignalMark(wx, wy, scale, time) {
+      const context = this.context;
+      const pulse = (Math.sin(time * 6) + 1) / 2;
+      context.save();
+      context.beginPath();
+      context.ellipse(wx, wy, 24 + pulse * 10, 12 + pulse * 5, 0, 0, Math.PI * 2);
+      context.globalAlpha = 0.16 + pulse * 0.14;
+      context.fillStyle = "#ff2a2a";
+      context.fill();
+      context.globalAlpha = 0.55 + pulse * 0.35;
+      context.lineWidth = 3;
+      context.strokeStyle = "#ff4545";
+      context.stroke();
+      const lampY = wy - 37 * scale;
+      const glow = context.createRadialGradient(wx, lampY, 0, wx, lampY, 20 + pulse * 6);
+      glow.addColorStop(0, "rgba(255, 70, 70, 0.85)");
+      glow.addColorStop(1, "rgba(255, 70, 70, 0)");
+      context.globalAlpha = 1;
+      context.fillStyle = glow;
+      context.fillRect(wx - 30, lampY - 30, 60, 60);
+      context.restore();
+    }
+
     spriteDraw(sprite, wx, wy, scale) {
       const image = this.camera.zoom * this.pixelRatio * scale <= 1 ? sprite.small : sprite.canvas;
       this.context.drawImage(image, wx - sprite.anchorX * scale, wy - sprite.anchorY * scale, sprite.width * scale, sprite.height * scale);
@@ -862,9 +887,18 @@
         if (!this.explored(object.tileX, object.tileY)) continue;
         let name = object.sprite;
         let wy = object.wy;
-        if (object.kind === "signal") name = `traffic-light-${this.traffic.signalLight(object.signalId)}`;
+        let scale = object.scale;
+        if (object.kind === "signal") {
+          const light = this.traffic.signalLight(object.signalId);
+          name = `traffic-light-${light}`;
+          // a red light is the Saboteur's hurdle: drawn bigger, with a pulsing ring, so the Courier sees why it stopped
+          if (light === "red") {
+            scale *= RED_SIGNAL_SCALE;
+            this.redSignalMark(object.wx, wy, scale, time);
+          }
+        }
         if (object.kind === "marker") wy -= 2 + Math.sin(time * 2.4) * 3;
-        this.spriteDraw(this.sprites.get(name, night), object.wx, wy, object.scale);
+        this.spriteDraw(this.sprites.get(name, night), object.wx, wy, scale);
       }
       while (carIndex < cars.length) carDraw(cars[carIndex++]);
     }

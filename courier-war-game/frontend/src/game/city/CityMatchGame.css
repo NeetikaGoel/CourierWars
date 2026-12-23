@@ -101,3 +101,89 @@
   border-color: #ff4545;
   box-shadow: 0 0 12px rgba(255, 69, 69, 0.35);
 }
+
+/* ---------- the stop banner: why the Courier stopped and when the way clears ---------- */
+.city-match-stop {
+  --stop: #ff4545;
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 14px;
+  align-items: center;
+  max-width: min(460px, 86%);
+  padding: 12px 20px 12px 12px;
+  border: 2px solid var(--stop);
+  border-radius: 16px;
+  background: rgba(8, 10, 16, 0.92);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--stop) 55%, transparent), 0 14px 30px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: cityStopIn 0.28s ease-out both;
+}
+
+.city-match-stop[hidden] {
+  display: none;
+}
+
+.city-match-stop[data-kind="closed"] { --stop: #ffd36a; }
+.city-match-stop[data-kind="barrier"] { --stop: #ff8a3d; }
+
+.city-match-stop i {
+  grid-row: 1 / 4;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--stop) 50%, transparent), transparent 72%);
+  color: var(--stop);
+  animation: cityStopPulse 0.9s ease-in-out infinite;
+}
+
+.city-match-stop i svg {
+  width: 34px;
+  height: 34px;
+}
+
+.city-match-stop b {
+  font: 900 26px/1.05 "Cinzel", serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--stop);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--stop) 60%, transparent);
+}
+
+.city-match-stop span {
+  font: 600 13px/1.25 "Outfit", sans-serif;
+  color: #f4ecdf;
+}
+
+.city-match-stop em {
+  font: 800 12px/1.2 "Outfit", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stop);
+}
+
+.city-match-stop em:empty {
+  display: none;
+}
+
+@keyframes cityStopIn {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes cityStopPulse {
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--stop) 25%, transparent); transform: scale(1.06); }
+}
+
+.cw-reduced-motion .city-match-stop,
+.cw-reduced-motion .city-match-stop i {
+  animation: none;
+}

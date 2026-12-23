@@ -81,6 +81,14 @@ Changed on `cw-ui-feedback` (verified by `npm run build`, `npm test` (18 pass), 
 - Waiting and loading show the hooded Courier and Saboteur figures from the landing art instead of shields; the loading screen stays at least 3.6 s and the city preview builds more slowly.
 - Result: one central scoreboard with big delivery and hurdle numbers around the VS badge, flanked by the two crests.
 
+Changed on `cw-match-feedback` (verified by `php -l`, `php backend/tests/run.php` (137 assertions, 7 new for bot draws), `npm run build`, `npm test` (18 pass, renderer copy in sync), `GET /game/config` serving 2000/2500/3000 ms radar, the balance simulator before and after, and headless vs-bot matches in Edge: hurdle alert, barrier stop card, red-light alert, rail minimap for both roles, draw offered to an Intense bot at 33% delivered and accepted, errors none; the fit check of the match screen in Edge and Chrome at five sizes; `npm run screenshots`: two full matches, 10 hurdles accepted, errors none):
+
+- Radar pings are faster: every 2 s (Easy), 2.5 s (Medium) and 3 s (Hard), was 2.5 / 3 / 4 s. Balance simulator, same seeds before and after: Easy and Medium fair timers unchanged (68.7 vs 69.0 s, 85.3 vs 84.3 s); Hard's fair timer rose from 122 to 148 s, so the Saboteur may now be favoured on Hard (win-rate runs at the 115 s timer: 43% → 43% and 54% → 50% Courier). Timers were not retuned; see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning).
+- Draws work against bots: the bot answers at once and accepts unless it is clearly winning (delivery percent at least 10 points ahead of the share of the timer used, or behind by 10 for the bot Saboteur; a Courier on its last life counts 20 points behind; untimed practice compares with half the route). A refusal arrives as a `drawDeclined` match event (a new event type; no existing field changed).
+- The Courier sees a big alert naming each hurdle the Saboteur places, and a stop card over the map when a red light, closed road or barrier stops it (what to do and when it clears). A Saboteur red light is drawn 1.7× larger with a pulsing red ring (renderer source in `courier-war-city-map/`, synced).
+- The minimap moved from the map corner to the right rail, below Active Effects.
+- Not covered: a bot declining a draw in a live match (covered by the unit tests only); the red-light stop card was not caught in a headless run (the barrier card was; both use the same code path).
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

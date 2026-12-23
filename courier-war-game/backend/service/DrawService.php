@@ -8,9 +8,11 @@ require_once __DIR__ . '/../constants/MatchRequestFieldName.php';
 require_once __DIR__ . '/../constants/MatchStateFieldName.php';
 require_once __DIR__ . '/../constants/MatchStatusValue.php';
 require_once __DIR__ . '/MatchActionRunner.php';
+require_once __DIR__ . '/MatchBotService.php';
 require_once __DIR__ . '/MatchRulesEngine.php';
 
-//draw offers: either player offers, the other accepts or declines before the offer expires
+//draw offers: either player offers, the other accepts or declines before the offer expires;
+//against a bot the bot answers at once (MatchBotService::drawAccepts)
 class DrawService
 {
     private MatchActionRunner $_matchActionRunner;
@@ -27,7 +29,14 @@ class DrawService
                 $this->activeRequire($matchState);
 
                 if (isset($matchState['bot'])) {
-                    throw new LogicException('the bot plays on: leave or forfeit to stop'); // nobody would answer the offer
+                    //the bot answers at once: a draw, or a declined notice for the player
+                    if (MatchBotService::drawAccepts($matchState, $nowMs)) {
+                        return MatchRulesEngine::matchEnd($matchState, null, MatchEndReasonValue::DRAW, $nowMs);
+                    }
+
+                    $matchState[MatchStateFieldName::DRAW_OFFER] = null;
+
+                    return MatchRulesEngine::eventAdd($matchState, $nowMs, 'drawDeclined', ['byRole' => (string)$matchState['bot']['role']], [$role]);
                 }
 
                 $activeOffer = $this->activeDrawOfferGet($matchState, $nowMs);

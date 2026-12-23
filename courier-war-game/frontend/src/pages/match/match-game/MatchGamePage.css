@@ -1071,3 +1071,109 @@
     max-width: 160px;
   }
 }
+
+/* ---------- minimap in the right rail (below Active Effects; the Saboteur's rail is mostly map) ---------- */
+.mg-minimap-panel {
+  flex: 1 1 130px;
+  min-height: 118px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.mg-minimap-slot {
+  position: relative;
+  min-height: 0;
+}
+
+.mg-minimap-slot .city-match-minimap {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  cursor: pointer;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+}
+
+/* ---------- the Courier's hurdle alert: which hurdle the Saboteur just placed ---------- */
+.mg-hurdle-alert {
+  --alert: var(--cw-red);
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto auto;
+  column-gap: 14px;
+  align-items: center;
+  min-width: 300px;
+  padding: 12px 22px 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--alert) 70%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(40, 6, 10, 0.95), rgba(6, 20, 29, 0.95));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 28px color-mix(in srgb, var(--alert) 45%, transparent), 0 14px 30px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mg-hurdle-alert[hidden] {
+  display: none;
+}
+
+.mg-hurdle-alert[data-effect="slow"] { --alert: #ff9b3d; }
+.mg-hurdle-alert[data-effect="block"],
+.mg-hurdle-alert[data-effect="misdirect"] { --alert: var(--cw-gold); }
+
+.mg-hurdle-alert i {
+  grid-row: 1 / 4;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--alert) 40%, transparent), transparent 70%);
+  border: 2px solid var(--alert);
+  color: var(--alert);
+}
+
+.mg-hurdle-alert i svg {
+  width: 28px;
+  height: 28px;
+}
+
+.mg-hurdle-alert small {
+  font: 700 10px/1 "Outfit", sans-serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.mg-hurdle-alert b {
+  font: 900 24px/1.1 "Cinzel", serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--alert);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--alert) 55%, transparent);
+}
+
+.mg-hurdle-alert span {
+  font: 600 12px/1.2 "Outfit", sans-serif;
+  color: #f2e6d6;
+}
+
+.mg-hurdle-alert.is-shown {
+  animation: mgAlertIn 2.6s ease both;
+}
+
+@keyframes mgAlertIn {
+  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+  8% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+  14% { transform: translate(-50%, 0) scale(1); }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -6px); }
+}
+
+.cw-reduced-motion .mg-hurdle-alert.is-shown {
+  animation: none;
+}

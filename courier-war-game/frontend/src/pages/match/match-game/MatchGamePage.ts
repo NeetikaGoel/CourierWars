@@ -61,6 +61,7 @@ export interface MatchGamePageGameController {
     onCourierDelivered?: (matchId?: string | number) => void;
     gameConfig?: GameConfigResponse | null;
     onHurdlePlaced?: (hurdleType: string) => void;
+    minimapSlot?: HTMLElement | null;
   }) => void;
 
   applyState: (matchState: unknown) => void;
@@ -444,7 +445,6 @@ export async function mountMatchGamePage(
       }
 
       button.disabled = disabled;
-      button.hidden = latestState.opponentIsBot === true; // the bot plays on; forfeit ends the match
     });
 
     forfeitButtonList.forEach((button) => {
@@ -494,6 +494,24 @@ export async function mountMatchGamePage(
 
   // ---------- events from the server become short notices ----------
 
+  // the Courier gets a big alert over the map: which hurdle the Saboteur just placed
+  const hurdleAlert = root.querySelector<HTMLElement>("[data-match-hurdle-alert]");
+  let hurdleAlertTimer = 0;
+  const hurdleAlertShow = (hurdleType: string): void => {
+    if (!hurdleAlert) return;
+    const hurdle = hurdleConfigByType.get(hurdleType);
+    hurdleAlert.dataset.effect = hurdle?.effect ?? "";
+    hurdleAlert.innerHTML = `<i>${hurdleIconGet(hurdle)}</i><small>Saboteur placed</small><b>${htmlEscape(hurdle?.label ?? "A hurdle")}</b><span>${htmlEscape(hurdleEffectText(hurdle, hurdle?.effect ?? ""))}</span>`;
+    hurdleAlert.hidden = false;
+    hurdleAlert.classList.remove("is-shown");
+    void hurdleAlert.offsetWidth; // restart the entrance animation
+    hurdleAlert.classList.add("is-shown");
+    window.clearTimeout(hurdleAlertTimer);
+    hurdleAlertTimer = window.setTimeout(() => {
+      hurdleAlert.hidden = true;
+    }, 2600);
+  };
+
   const eventNoticeShow = (event: BackendMatchEvent): void => {
     const hurdleLabel = (type: unknown): string => hurdleConfigByType.get(String(type))?.label ?? "A hurdle";
     const abilityLabel = (type: unknown): string => abilityConfigByType.get(String(type))?.label ?? "An ability";
@@ -516,11 +534,11 @@ export async function mountMatchGamePage(
         );
         break;
       case "hurdlePlaced":
-        infoNoticeShow(
-          role === "courier" ? `Saboteur placed ${hurdleLabel(event.hurdleType)}.` : `${hurdleLabel(event.hurdleType)} placed.`,
-          role === "courier" ? "warning" : "info",
-          role === "courier" ? 2200 : 1400
-        );
+        if (role === "courier") {
+          hurdleAlertShow(String(event.hurdleType ?? ""));
+          break;
+        }
+        infoNoticeShow(`${hurdleLabel(event.hurdleType)} placed.`, "info", 1400);
         break;
       case "abilityUsed":
         infoNoticeShow(
@@ -531,6 +549,9 @@ export async function mountMatchGamePage(
         break;
       case "delivered":
         infoNoticeShow("Package delivered!", role === "courier" ? "info" : "warning", 2600);
+        break;
+      case "drawDeclined":
+        infoNoticeShow(`${opponentName} declined the draw: it thinks it is winning. Play on!`, "warning", 3200);
         break;
       default:
         break;
@@ -682,7 +703,8 @@ export async function mountMatchGamePage(
 
       if (!disposed) {
         stateAccept(state);
-        infoNoticeShow("Draw offer sent.", "info", 1800);
+        // a bot answers at once: the match ends as a draw, or a "drawDeclined" event explains the refusal
+        if (latestState.opponentIsBot !== true) infoNoticeShow("Draw offer sent.", "info", 1800);
       }
     } catch (errorObject) {
       if (!disposed) {
@@ -1127,6 +1149,14 @@ export async function mountMatchGamePage(
       drawConfirmSendButton.disabled = false;
     }
 
+    setText(
+      root,
+      "[data-draw-confirm-copy]",
+      latestState.opponentIsBot === true
+        ? "The bot answers at once. It accepts unless it is clearly winning; a draw ends the match for both sides."
+        : "The other player will receive a draw request. If they accept, the match ends immediately and both players go to the result screen as a draw."
+    );
+
     if (drawConfirmModal) {
       drawConfirmModal.hidden = false;
       drawConfirmSendButton?.focus();
@@ -1151,6 +1181,7 @@ export async function mountMatchGamePage(
 
   deps.gameController.start({
     container,
+    minimapSlot: root.querySelector<HTMLElement>("[data-match-minimap-slot]"),
     hud,
     matchId: deps.matchId,
     mapPayload: deps.mapPayload,
@@ -1211,6 +1242,7 @@ export async function mountMatchGamePage(
 
   return () => {
     disposed = true;
+    window.clearTimeout(hurdleAlertTimer);
     window.clearInterval(pollIntervalId);
     window.clearInterval(hudIntervalId);
     statePoller.stop();

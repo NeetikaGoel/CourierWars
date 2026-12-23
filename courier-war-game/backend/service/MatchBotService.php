@@ -40,6 +40,40 @@ final class MatchBotService
         ];
     }
 
+    //how far the Courier is ahead, in points: delivery percent minus the share of the timer used
+    //(untimed practice compares with half the route); a Courier on its last life loses DRAW_LAST_LIFE_PENALTY_PCT
+    public static function courierLeadPct(array $state, int $nowMs): float
+    {
+        $progressPct = (float)($state['deliveryProgressPct'] ?? 0);
+        $timerTotalMs = (int)($state[MatchStateFieldName::TIMER_TOTAL_MS] ?? 0);
+        $timed = ($state['timerEnabled'] ?? true) !== false && $timerTotalMs > 0;
+        $evenPct = 50.0;
+
+        if ($timed) {
+            $usedMs = $timerTotalMs - MatchRulesEngine::timerRemainingMs($state, $nowMs);
+            $evenPct = 100.0 * $usedMs / $timerTotalMs;
+        }
+
+        $lead = $progressPct - $evenPct;
+
+        if ((int)($state[MatchStateFieldName::COURIER][MatchStateFieldName::LIVES] ?? 2) <= 1) {
+            $lead -= BotConfig::DRAW_LAST_LIFE_PENALTY_PCT;
+        }
+
+        return $lead;
+    }
+
+    //the bot answers a draw offer at once: it accepts unless it is clearly winning
+    public static function drawAccepts(array $state, int $nowMs): bool
+    {
+        $botRole = (string)($state['bot']['role'] ?? '');
+        $lead = self::courierLeadPct($state, $nowMs);
+
+        return $botRole === RoleValue::COURIER
+            ? $lead < BotConfig::DRAW_DECLINE_LEAD_PCT
+            : $lead > -BotConfig::DRAW_DECLINE_LEAD_PCT;
+    }
+
     //returns [state, changed]: changed is true when the bot moved, used an ability or placed a hurdle
     //(the bot's clock moves on either way; the caller stores the state)
     public function advance(array $state, int $nowMs): array

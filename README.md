@@ -39,7 +39,7 @@ Difficulty changes more than the timer:
 | --- | --- | --- | --- |
 | Timer | 70 s | 85 s | 115 s |
 | Courier route help | Safest route | Shortest route | None |
-| Radar ping | every 2.5 s | every 3 s | every 4 s |
+| Radar ping | every 2 s | every 2.5 s | every 3 s |
 | Hurdle duration | ×0.8 | ×1.0 | ×1.3 |
 | Saboteur energy refill | 6 / s | 7 / s | 8 / s |
 | Hurdles active at once | 4 | 5 | 6 |

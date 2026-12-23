@@ -102,6 +102,8 @@
       <section class="match-game-map-panel">
         <div id="phaser-game-container" data-phaser-container></div>
 
+        <div class="mg-hurdle-alert" data-match-hurdle-alert role="alert" hidden></div>
+
         <div class="match-game-countdown" data-match-countdown hidden>
           <small>Match starts in</small>
           <strong data-match-countdown-value>5</strong>
@@ -142,6 +144,11 @@
           <div class="match-game-live-list" data-match-effect-list>
             <p class="match-game-muted">No active effects.</p>
           </div>
+        </section>
+
+        <section class="match-game-panel mg-minimap-panel">
+          <h2>City Map</h2>
+          <div class="mg-minimap-slot" data-match-minimap-slot></div>
         </section>
 
         <section class="match-game-panel match-game-courier-only">
@@ -208,7 +215,7 @@
       <div class="match-game-draw-modal-card">
         <small>Confirm Draw Offer</small>
         <h2>Send draw offer?</h2>
-        <p>The other player will receive a draw request. If they accept, the match ends immediately and both players go to the result screen as a draw.</p>
+        <p data-draw-confirm-copy>The other player will receive a draw request. If they accept, the match ends immediately and both players go to the result screen as a draw.</p>
 
         <div class="match-game-draw-modal-actions">
           <button class="match-game-draw-modal-reject" type="button" data-draw-confirm-cancel>Cancel</button>

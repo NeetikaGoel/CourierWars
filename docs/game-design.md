@@ -43,7 +43,7 @@ The Courier starts at the start marker and must reach the delivery point before 
 
 The Saboteur sees the whole map but not the Courier. Instead:
 
-- **Radar:** the Courier's position is pinged every 2.5 s (Easy), 3 s (Medium) or 4 s (Hard). The last five pings form a fading trail that shows direction.
+- **Radar:** the Courier's position is pinged every 2 s (Easy), 2.5 s (Medium) or 3 s (Hard). The last five pings form a fading trail that shows direction.
 - **Energy:** a maximum of 100. The Saboteur starts with 80, and energy refills every second (6, 7 or 8 per second by difficulty).
 - **Hurdle deck** (keys 1–5, then click a road; Esc clears the selection):
 
@@ -67,7 +67,7 @@ The Saboteur sees the whole map but not the Courier. Instead:
 | Timer reaches zero | Saboteur |
 | Courier loses the last life | Saboteur |
 | A player forfeits | The other player |
-| A draw offer is accepted (offers expire after 30 s) | Nobody |
+| A draw offer is accepted (offers expire after 30 s; a bot answers at once and accepts unless it is clearly winning) | Nobody |
 
 Finished matches are saved to the player's history and career stats (wins, losses, win rate, per-role results, fastest delivery).
 
@@ -79,7 +79,7 @@ Harder settings change what each player knows and how strong the Saboteur is, no
 | --- | --- | --- | --- |
 | Timer | 60 s | 70 s | 80 s |
 | Courier route help | Safest route | Shortest route | None |
-| Radar ping | Every 2.5 s | Every 3 s | Every 4 s |
+| Radar ping | Every 2 s | Every 2.5 s | Every 3 s |
 | Hurdle strength | ×0.8 | ×1.0 | ×1.3 |
 | Energy refill | 6/s | 7/s | 8/s |
 | Active hurdle limit | 4 | 5 | 6 |
@@ -111,8 +111,8 @@ The generator validates every map (for example, the delivery point must be reach
 3. **Matchmaking (online only):** a radar lobby over the chosen city: your card against the opponent's, the search time, the queue size, the difficulty and the connection. The opponent stays a silhouette until someone joins. After 8 seconds the screen offers the same match against a bot.
 4. **Loading:** you against the opponent (the bot's name and strength in bot matches), your role briefing, and the match city assembling as the real loading steps finish: match, city map (roads appear), city engine, buildings (a sprite counter; buildings rise) and ready. Then a 5-second countdown; the timer starts only after it ends.
 5. **Match:** each role gets its own HUD.
-   - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, next radar ping, abilities.
-   - **Saboteur:** energy, active hurdles, radar status, overview minimap, hurdle deck with costs and cooldowns.
+   - **Courier:** lives, walk-time estimate, nearby hurdles, active effects, the city minimap, next radar ping, abilities. A big alert names each hurdle the Saboteur places, and a stop card over the map says why the Courier stopped (red light, road closed, barrier) and when the way clears.
+   - **Saboteur:** energy, active hurdles, radar status, the city minimap, hurdle deck with costs and cooldowns.
 6. **Result:** winner, reason, mode, city and per-role summaries (time left, progress, lives, abilities used, hurdles placed by type, energy spent). **Play Again** repeats the same request (mode, role, difficulty, city, bot strength and time limit); against a bot it reads **Rematch The Bot**.
 
 The **Settings** panel switches night city, traffic and reduced motion (all remembered in the browser), lists the controls and can forget the saved home choices. The **Features** panel lists the modes, the Saboteur's five hurdles (with their map sprites), the five cities and how fairness is kept; Settings draws the controls as keycaps. The **Profile** page replaces the old stats panel. It shows a level and rank earned from matches (experience: online match 40, online win 60 more, bot match 25, bot win 35 more, practice 10; ranks Rookie, Runner, Veteran, Elite, Legend), win rate, matches, wins, current and best win streak, average match length, a band per role (win rate, record, online wins by difficulty, ability or hurdle usage), the bot record by strength, and the recent matches. The same dashboard opens over the matchmaking screen without leaving the queue.
