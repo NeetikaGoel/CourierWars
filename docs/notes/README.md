@@ -20,6 +20,7 @@ Status:
 | [database-types.md](game-backend/database-types.md) | MySQL integer sizes, InnoDB and which stats are derived instead of stored | background | `courier-war-game/backend/schema/extra.md` |
 | [map-generation.md](game-backend/map-generation.md) | The first plan for server-generated city maps and the preview endpoint | historical | `courier-war-game/backend/mapgeneration.md` |
 | [startup-flow.md](game-backend/startup-flow.md) | Flowchart of what `start-all.sh` does, step by step | current | `courier-war-game/scripts/flow.md` |
+| [load-testing-plan.md](load-testing-plan.md) | Plan for the Docker stack, k6 load tests, bottleneck fixes, CI and a WebSocket phase (awaiting approval; nothing measured yet) | plan | new |
 
 ## Courier War frontend
 
