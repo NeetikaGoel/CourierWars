@@ -63,7 +63,7 @@ The full design is in [docs/game-design.md](docs/game-design.md); the exact rule
 - **Loading:** the chosen city assembles step by step as the real map, renderer and sprites load.
 - **Match:** role-specific HUDs, hotkeys, cooldown bars, event notices, a minimap, night mode and traffic, draw offers and forfeit.
 - **Result:** victory or defeat, delivery progress, lives, abilities, hurdles by type, Saboteur energy, and one-click rematch.
-- **Profile:** player level and rank from experience points, win rate, streaks, average match time, per-role records, bot record by strength, ability and hurdle usage, and recent form.
+- **Profile:** player level and rank from experience points, win rate, streaks, average match time, per-role records, bot record by strength, ability and hurdle usage, and recent matches.
 
 ## Run it locally
 

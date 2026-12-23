@@ -72,6 +72,15 @@ Changed on `cw-ui-neon-polish` (verified by `npm run build`, `npm test` (18 pass
 - Profile and result were redrawn to be read at a glance (fewer words, bigger numbers, icons).
 - Not covered: windows narrower than a 1280-design-px stage are only scaled.
 
+Changed on `cw-ui-feedback` (verified by `npm run build`, `npm test` (18 pass), the fit check of home, profile, Features, Settings, waiting, loading, match and result in Edge and Chrome at the five sizes above with no overflow, scrolling box or page error, screenshots reviewed by eye, a headless logo-click check (home, profile, waiting, loading and the live match all reach the start screen; waiting cancels the queue, loading and match ask before forfeiting), and `npm run screenshots`: two full matches, Courier delivered and Saboteur by timer, 10 hurdles accepted, errors none):
+
+- The Courier War logo always opens the start screen (login, register, guest). From the queue it cancels the search first; from loading or a live match it asks, forfeits, then opens the start screen instead of the result.
+- Selected choices on the home page (mode, difficulty, bot strength, city, toggles, segmented buttons) use one pink accent (`--cw-pick`); the versus card no longer wraps "Practice bot".
+- Profile: one slim band per role and one for bots (record, win ring, wins by difficulty, tool counts) beside the recent matches; the "Form" hexagons are gone and "Avg match" joined the top numbers.
+- Features lists the Saboteur's five hurdles with their map sprites; Settings shows the controls as keycaps (arrow cluster, Q/W/E, 1-5, mouse).
+- Waiting and loading show the hooded Courier and Saboteur figures from the landing art instead of shields; the loading screen stays at least 3.6 s and the city preview builds more slowly.
+- Result: one central scoreboard with big delivery and hurdle numbers around the VS badge, flanked by the two crests.
+
 Still open:
 
 - Balance values come from the bot simulator (about 50/50 on every difficulty). The scripted browser bot is a weaker player than the simulator's bot: it follows the route help blindly, so in browser runs it won some Easy matches and lost others. Retune from play feedback with the simulator (see [gameplay-and-map.md](gameplay-and-map.md#balance-tuning)).

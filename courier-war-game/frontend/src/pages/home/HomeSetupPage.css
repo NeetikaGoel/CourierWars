@@ -902,3 +902,34 @@
     font-size: 17px;
   }
 }
+
+/* names in the versus card stay on one line, so both sides line up */
+.home-vs-side b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 13px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* picked options glow pink (the shared selection accent) */
+.home-mode[aria-pressed="true"],
+.home-diff[aria-pressed="true"],
+.home-city[aria-pressed="true"],
+.home-toggle[aria-pressed="true"] {
+  border-color: var(--cw-pick);
+  color: var(--cw-pick-soft);
+  background: linear-gradient(180deg, rgba(var(--cw-pick-rgb), 0.26), rgba(var(--cw-pick-rgb), 0.05));
+  box-shadow: 0 0 20px rgba(var(--cw-pick-rgb), 0.3), inset 0 0 16px rgba(var(--cw-pick-rgb), 0.12);
+}
+
+.home-diff[aria-pressed="true"] strong,
+.home-mode[aria-pressed="true"] svg {
+  color: var(--cw-pick-soft);
+}
+
+.home-role[aria-pressed="true"]::after {
+  background: var(--cw-pick);
+  box-shadow: 0 0 12px var(--cw-pick);
+}

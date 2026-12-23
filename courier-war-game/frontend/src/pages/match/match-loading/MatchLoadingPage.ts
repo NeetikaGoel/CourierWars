@@ -9,7 +9,7 @@ import { cityRuntimeLoad, citySpritesLoad } from "../../../game/city/CityScriptL
 import { cityDisplaySettingsGet } from "../../../game/city/CityMatchGameController";
 import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
-import { emblemSvg } from "../../shared/ui/Emblems";
+import { rolePortraitHtml } from "../../shared/ui/Emblems";
 import { roleBriefGet, roleBriefItemsHtml } from "../../shared/ui/RoleBrief";
 
 export interface MatchLoadingPageMatchState {
@@ -46,6 +46,7 @@ export interface MatchLoadingPageDependencies {
   };
   actions: {
     cancelSearch?: () => void;
+    goToLanding?: () => void;
     goToMatchWaiting: (matchId: string | number) => void;
     goToMatchGame: (matchId: string | number, mapPayload: unknown, matchState: unknown) => void;
     goToDisconnected: (matchId: string | number) => void;
@@ -54,8 +55,8 @@ export interface MatchLoadingPageDependencies {
 
 // the server starts the round after a short countdown, so loading covers the real downloads:
 // match state, the city map, the city renderer and its sprites (shared with the match screen)
-const MATCH_LOADING_MIN_VISIBLE_MS = 2200; // long enough for the city to finish assembling
-const MATCH_LOADING_FINAL_PAUSE_MS = 320;
+const MATCH_LOADING_MIN_VISIBLE_MS = 3600; // an unhurried build; still inside the 5 s server start countdown (MatchConfig)
+const MATCH_LOADING_FINAL_PAUSE_MS = 600;
 
 const BOT_LABEL: Record<string, string> = { casual: "Casual Bot", steady: "Steady Bot", intense: "Intense Bot" };
 
@@ -139,7 +140,7 @@ function roleCardSet(root: HTMLElement, role: MatchLoadingRole, isSelf: boolean)
   }
 
   if (art) {
-    art.innerHTML = emblemSvg(role, 64);
+    art.innerHTML = rolePortraitHtml(role);
   }
 
   setText(root, titleSelector, roleTitleGet(role));
@@ -158,7 +159,7 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   const cancelButton = root.querySelector<HTMLButtonElement>("[data-loading-cancel-button]");
 
   // the opponent is already in this match, so leaving it counts as a forfeit
-  const goHome = (): void => {
+  const goHome = (toLanding: unknown = false): void => {
     void (async () => {
       const confirmed = await confirmPanelOpen(
         "Leave match?",
@@ -176,7 +177,8 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
         // the match may already be over; go home anyway
       }
 
-      deps.actions.cancelSearch?.();
+      if (toLanding === true && deps.actions.goToLanding) deps.actions.goToLanding();
+      else deps.actions.cancelSearch?.();
     })();
   };
 
@@ -213,8 +215,9 @@ export async function mountMatchLoadingPage(root: HTMLElement, deps: MatchLoadin
   cancelButton?.addEventListener("click", goHome);
   // leaving now is a forfeit, so Home and Play ask first; the panels open over the loading screen
   const headerCleanup = appHeaderBind(root, {
-    home: goHome,
-    play: goHome,
+    home: () => goHome(),
+    play: () => goHome(),
+    brand: () => goHome(true),
     profile: () => infoNoticeShow("The match is about to start. Your profile is one click away afterwards.", "info"),
   });
 

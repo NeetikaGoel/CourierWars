@@ -32,7 +32,7 @@ export function appHeaderHtml(active: AppNavId | null, options: { sessionButton?
 
   return `
     <header class="cw-header">
-      <button class="cw-brand" type="button" data-nav="home" aria-label="Courier War home">
+      <button class="cw-brand" type="button" data-nav="brand" aria-label="Courier War: back to the start screen">
         <img src="/assets/brand/courier-war-logo.png" alt="" />
         <span class="cw-brand-text"><b>Courier</b><i>War</i></span>
       </button>
@@ -61,7 +61,15 @@ export function guestCtaHtml(variant: "header" | "panel", message = "Save your r
     : `<div class="cw-guest-cta cw-guest-cta-panel" data-guest-cta hidden><p>${iconSvg("shield")}<span>${message}</span></p><div>${buttons}</div></div>`;
 }
 
-export type AppNavHandlers = Partial<Record<AppNavId | "home", () => void>>;
+export type AppNavHandlers = Partial<Record<AppNavId | "home" | "brand", () => void>>;
+
+// the Courier War logo always leads to the start screen (login, register, guest); main.ts sets it.
+// Pages that must clean up first (leave the queue, confirm a forfeit) pass their own brand handler.
+let brandHandler: () => void = () => undefined;
+
+export function appBrandHandlerSet(handler: () => void): void {
+  brandHandler = handler;
+}
 
 let gameConfigPromise: Promise<GameConfigResponse> | null = null;
 
@@ -85,6 +93,7 @@ export async function howToPlayPanelOpen(): Promise<void> {
 }
 
 const APP_NAV_DEFAULTS: AppNavHandlers = {
+  brand: () => brandHandler(),
   "how-to-play": () => void howToPlayPanelOpen(),
   features: featuresPanelOpen,
   settings: settingsPanelOpen,
@@ -94,7 +103,7 @@ const APP_NAV_DEFAULTS: AppNavHandlers = {
 export function appHeaderBind(root: HTMLElement, handlers: AppNavHandlers): () => void {
   const onClick = (event: Event): void => {
     const target = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-nav]");
-    const id = target?.dataset.nav as AppNavId | "home" | undefined;
+    const id = target?.dataset.nav as AppNavId | "home" | "brand" | undefined;
 
     if (!target || !id || !root.contains(target)) {
       return;

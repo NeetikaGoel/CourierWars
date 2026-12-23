@@ -382,3 +382,12 @@
     display: none;
   }
 }
+
+.loading-player-art {
+  display: block;
+  height: 84px;
+}
+
+.loading-player-art .cw-portrait {
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--side) 60%, transparent));
+}

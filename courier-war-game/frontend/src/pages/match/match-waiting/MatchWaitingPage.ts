@@ -8,7 +8,7 @@ import type { ProfileResponse } from "../../../common/apiType/ProfileApiType";
 import { clockTextFromMs, difficultyLabel, routeHelpShortLabel, secondsTextFromMs } from "../../../common/format/GameTextFormatter";
 import { infoNoticeShow, infoPanelOpen } from "../../shared/InfoPanel";
 import { appHeaderBind, appHeaderHtml } from "../../shared/ui/AppHeader";
-import { emblemSvg } from "../../shared/ui/Emblems";
+import { rolePortraitHtml } from "../../shared/ui/Emblems";
 import { iconSvg } from "../../shared/ui/Icons";
 import { cityPlanInfoGet, cityPreviewSvg } from "../../shared/ui/CityPreview";
 import { profileDashboardHtml } from "../../shared/ui/ProfileDashboard";
@@ -57,6 +57,7 @@ export interface MatchWaitingPageToLoadingData {
 export interface MatchWaitingPageActions {
   goToHome: () => void;
   goToMatchLoading: (launchData: MatchWaitingPageToLoadingData) => void;
+  goToLanding?: () => void;
 }
 
 export interface MatchWaitingPageLaunchData {
@@ -165,7 +166,7 @@ function setRoleCard(root: HTMLElement, role: MatchWaitingRole, isSelf: boolean)
   }
 
   if (art) {
-    art.innerHTML = emblemSvg(role, 150);
+    art.innerHTML = rolePortraitHtml(role);
   }
 
   setText(root, titleSelector, roleTitle(role));
@@ -390,7 +391,8 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
     }
   };
 
-  const onCancel = async (): Promise<void> => {
+  // the Courier War logo passes true: leave the queue, then go to the start screen
+  const onCancel = async (toLanding: unknown = false): Promise<void> => {
     pageErrorClear(root);
 
     try {
@@ -401,7 +403,8 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
       }
 
       disposed = true;
-      deps.actions.goToHome();
+      if (toLanding === true && deps.actions.goToLanding) deps.actions.goToLanding();
+      else deps.actions.goToHome();
     } catch (errorObject) {
       // the opponent may have joined a moment ago; if so, go into the match instead
       await pollMatchState();
@@ -481,6 +484,7 @@ export async function mountMatchWaitingPage(root: HTMLElement, deps: MatchWaitin
   // Home and Play leave the queue; Profile opens over the search so the player keeps their place
   const headerCleanup = appHeaderBind(root, {
     home: onLeave,
+    brand: () => void onCancel(true),
     play: () => undefined,
     profile: () => void onStats(),
   });

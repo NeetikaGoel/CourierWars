@@ -81,6 +81,7 @@ export interface MatchGamePageDependencies {
   actions: {
     goToResult: (matchId: string | number) => void;
     goToDisconnected: (matchId: string | number) => void;
+    goToLanding?: () => void;
   };
 }
 
@@ -572,7 +573,7 @@ export async function mountMatchGamePage(
     if (matchStateIsEnded(state)) {
       drawOfferModalHide();
       drawConfirmModalHide();
-      resultNavigationGuard.startOnce(() => deps.actions.goToResult(deps.matchId));
+      resultNavigationGuard.startOnce(resultOrLandingGo);
       return true;
     }
 
@@ -584,7 +585,14 @@ export async function mountMatchGamePage(
     infoNoticeShow(message, "warning", 2200);
   };
 
-  const forfeitConfirmAndSend = async (title: string): Promise<void> => {
+  // leaving by the Courier War logo forfeits, then opens the start screen instead of the result
+  let leaveToLanding = false;
+  const resultOrLandingGo = (): void => {
+    if (leaveToLanding && deps.actions.goToLanding) deps.actions.goToLanding();
+    else deps.actions.goToResult(deps.matchId);
+  };
+
+  const forfeitConfirmAndSend = async (title: string, toLanding = false): Promise<void> => {
     if (forfeitRequestActive || matchStateIsEnded(latestState)) {
       return;
     }
@@ -600,6 +608,7 @@ export async function mountMatchGamePage(
       return;
     }
 
+    leaveToLanding = toLanding;
     forfeitRequestActive = true;
     drawButtonStateRender();
 
@@ -611,7 +620,7 @@ export async function mountMatchGamePage(
       }
 
       if (!stateAccept(state) || !matchStateIsEnded(state)) {
-        resultNavigationGuard.startOnce(() => deps.actions.goToResult(deps.matchId));
+        resultNavigationGuard.startOnce(resultOrLandingGo);
       }
     } catch (errorObject) {
       if (!disposed) {
@@ -1096,7 +1105,7 @@ export async function mountMatchGamePage(
   };
 
   const onHome = (): void => {
-    void forfeitConfirmAndSend("Leave the match?");
+    void forfeitConfirmAndSend("Leave the match?", true);
   };
 
   const onForfeitClick = (): void => {
@@ -1154,7 +1163,7 @@ export async function mountMatchGamePage(
     },
     onActionRejected: actionReject,
     onCourierDelivered: () => {
-      resultNavigationGuard.startOnce(() => deps.actions.goToResult(deps.matchId));
+      resultNavigationGuard.startOnce(resultOrLandingGo);
     },
   });
 

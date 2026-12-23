@@ -1019,3 +1019,254 @@
     opacity: 0;
   }
 }
+
+/* ---------- Settings: controls drawn as key pads ---------- */
+.set-pad {
+  --pad-rgb: 33, 220, 255;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid rgba(var(--pad-rgb), 0.35);
+  border-radius: 14px;
+  background: radial-gradient(120% 100% at 0% 0%, rgba(var(--pad-rgb), 0.14), transparent 60%), rgba(2, 10, 16, 0.7);
+}
+
+.set-pad-saboteur {
+  --pad-rgb: 255, 69, 69;
+}
+
+.set-pad header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgb(var(--pad-rgb));
+  font-family: var(--cw-font-display);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.set-pad-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.set-pad-col {
+  display: grid;
+  gap: 10px;
+}
+
+.set-keyrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.set-keycap {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 46px;
+}
+
+.set-keycap kbd,
+.set-arrows .set-key {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid rgba(var(--pad-rgb), 0.6);
+  border-bottom-width: 4px;
+  border-radius: 9px;
+  color: #fff;
+  font-family: var(--cw-font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  background: linear-gradient(180deg, rgba(var(--pad-rgb), 0.22), rgba(2, 10, 16, 0.9));
+  box-shadow: 0 0 12px rgba(var(--pad-rgb), 0.2);
+}
+
+.set-keycap.is-wide kbd {
+  min-width: 96px;
+}
+
+.set-keycap > svg {
+  width: 16px;
+  height: 16px;
+  color: rgb(var(--pad-rgb));
+}
+
+.set-keycap small {
+  color: var(--cw-text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.set-arrows {
+  display: grid;
+  grid-template-columns: repeat(3, 42px);
+  gap: 5px;
+  justify-items: center;
+  margin: 0;
+}
+
+.set-arrows .set-key-up {
+  grid-column: 2;
+}
+
+.set-arrows figcaption {
+  grid-column: 1 / -1;
+  color: var(--cw-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.set-mouse {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 0;
+  color: rgb(var(--pad-rgb));
+}
+
+.set-mouse svg {
+  width: 44px;
+  height: 66px;
+}
+
+.set-mouse figcaption {
+  max-width: 120px;
+  color: var(--cw-text-2);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.set-mouse b {
+  color: #fff;
+}
+
+.set-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  color: var(--cw-text-2);
+  font-size: 12px;
+}
+
+.set-hint svg {
+  width: 16px;
+  height: 16px;
+  color: rgb(var(--pad-rgb));
+}
+
+/* ---------- Features: hurdle cards pictured with the match sprites ---------- */
+.feat-hurdles {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+}
+
+.feat-hurdle {
+  display: grid;
+  grid-template-rows: 92px auto auto;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 8px 10px;
+  border: 1px solid rgba(255, 69, 69, 0.3);
+  border-radius: 12px;
+  background: radial-gradient(90% 80% at 50% 30%, rgba(255, 69, 69, 0.14), transparent 70%), rgba(2, 10, 16, 0.7);
+  text-align: center;
+}
+
+.feat-hurdle b {
+  color: #ffd0ca;
+  font-family: var(--cw-font-display);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.feat-hurdle small {
+  color: var(--cw-text-3);
+  font-size: 12px;
+}
+
+.feat-hurdle-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 92px;
+}
+
+/* an isometric road tile under the sprite */
+.feat-road {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 104px;
+  height: 52px;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #3a4350, #262d37);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+
+.feat-road::after {
+  content: "";
+  position: absolute;
+  inset: 46% 10%;
+  background: repeating-linear-gradient(90deg, rgba(255, 214, 120, 0.7) 0 8px, transparent 8px 16px);
+  transform: rotate(-27deg);
+}
+
+.feat-hurdle-art img {
+  position: relative;
+  max-width: 70px;
+  max-height: 70px;
+  margin-top: -10px;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.6));
+}
+
+/* the jam: vehicles queued along the road */
+.feat-hurdle[data-feat-hurdle="trafficJam"] .feat-hurdle-art img {
+  position: absolute;
+  max-width: 46px;
+  left: calc(22% + var(--i) * 17%);
+  top: calc(34% - var(--i) * 9%);
+  margin: 0;
+}
+
+.set-arrows .set-key-up { grid-row: 1; grid-column: 2; }
+.set-arrows .set-key:not(.set-key-up) { grid-row: 2; }
+.set-pad-body { justify-content: space-around; }
+
+.feat-hurdle-art img {
+  width: 84px;
+  height: 66px;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+}
+
+.feat-hurdle[data-feat-hurdle="redTrafficLight"] .feat-hurdle-art img {
+  height: 82px;
+  margin-top: -26px;
+}
+
+.feat-hurdle[data-feat-hurdle="closedGate"] .feat-hurdle-art img {
+  width: 92px;
+  height: 60px;
+}
+
+.feat-hurdle[data-feat-hurdle="trafficJam"] .feat-hurdle-art img {
+  width: 50px;
+  height: 40px;
+}

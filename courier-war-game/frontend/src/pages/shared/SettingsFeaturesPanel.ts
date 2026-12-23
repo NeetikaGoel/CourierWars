@@ -30,7 +30,9 @@ function toggleRowHtml(key: string, icon: string, label: string, help: string, o
     </button>`;
 }
 
-const keys = (...names: string[]): string => names.map((name) => `<kbd>${name}</kbd>`).join("");
+// one key cap with the action's icon and a one-word label under it
+const keyIcon = (key: string, icon: string, label: string, wide = false): string =>
+  `<span class="set-keycap${wide ? " is-wide" : ""}"><kbd>${key}</kbd>${iconSvg(icon)}<small>${label}</small></span>`;
 
 export function settingsPanelOpen(): void {
   const display = cityDisplaySettingsGet();
@@ -47,23 +49,32 @@ export function settingsPanelOpen(): void {
 
     <h3>Controls</h3>
     <div class="set-controls">
-      <section class="set-control-card">
+      <section class="set-pad set-pad-courier">
         <header>${emblemSvg("courier", 30)}Courier</header>
-        <ul>
-          <li>${keys("↑", "→", "↓", "←")} Steer</li>
-          <li>${keys("Space")} Hold still</li>
-          <li>${keys("Q", "W", "E")} Abilities</li>
-          <li>${keys("C")} Recentre</li>
-        </ul>
+        <div class="set-pad-body">
+          <figure class="set-arrows">
+            <span class="set-key set-key-up">↑</span>
+            <span class="set-key">←</span><span class="set-key">↓</span><span class="set-key">→</span>
+            <figcaption>Steer</figcaption>
+          </figure>
+          <div class="set-pad-col">
+            <div class="set-keyrow">${keyIcon("Q", "bolt", "Boost")}${keyIcon("W", "shield", "Shield")}${keyIcon("E", "eye", "Route")}</div>
+            <div class="set-keyrow">${keyIcon("Space", "pause", "Hold", true)}${keyIcon("C", "target", "Centre")}</div>
+          </div>
+        </div>
       </section>
-      <section class="set-control-card">
+      <section class="set-pad set-pad-saboteur">
         <header>${emblemSvg("saboteur", 30)}Saboteur</header>
-        <ul>
-          <li>${keys("1", "–", "5")} Pick a hurdle, click a road</li>
-          <li>${keys("Esc")} Cancel · right-click too</li>
-          <li>${iconSvg("mouse")} Drag to pan · wheel to zoom</li>
-          <li>${iconSvg("map")} Click the minimap to look there</li>
-        </ul>
+        <div class="set-pad-body">
+          <div class="set-pad-col">
+            <div class="set-keyrow">${keyIcon("1", "block", "Block")}${keyIcon("2", "jam", "Jam")}${keyIcon("3", "light", "Light")}${keyIcon("4", "barrier", "Barrier")}${keyIcon("5", "gate", "Gate")}</div>
+            <div class="set-keyrow">${keyIcon("Esc", "x", "Cancel")}${keyIcon("C", "target", "Follow")}<span class="set-hint">${iconSvg("map")}Minimap: look there</span></div>
+          </div>
+          <figure class="set-mouse">
+            <svg viewBox="0 0 60 90" aria-hidden="true"><rect x="6" y="4" width="48" height="82" rx="24" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 4v32M6 36h48" stroke="currentColor" stroke-width="3"/><rect x="26" y="14" width="8" height="14" rx="4" fill="currentColor"/><path d="M6 30a24 24 0 0 1 24-26v32H6z" fill="currentColor" opacity=".35"/></svg>
+            <figcaption><b>Click</b> place · <b>Drag</b> pan · <b>Wheel</b> zoom</figcaption>
+          </figure>
+        </div>
       </section>
     </div>
 
@@ -115,13 +126,19 @@ export function settingsPanelOpen(): void {
   });
 }
 
-const medal = (icon: string, value: string, label: string): string =>
-  `<div class="feat-medal"><span class="feat-medal-icon">${iconSvg(icon)}</span><div><strong>${value}</strong><span>${label}</span></div></div>`;
-
 const mode = (icon: string, title: string, line: string): string =>
   `<div class="feat-mode">${iconSvg(icon)}<b>${title}</b><small>${line}</small></div>`;
 
 const badge = (icon: string, line: string): string => `<div class="feat-badge">${iconSvg(icon)}<span>${line}</span></div>`;
+
+// the hurdle cards, pictured with the sprites the match itself draws
+const HURDLE_CARDS: { type: string; label: string; effect: string; sprites: string[] }[] = [
+  { type: "roadBlock", label: "Road Block", effect: "Closes the road", sprites: ["hurdles/roadblock-x.svg"] },
+  { type: "trafficJam", label: "Traffic Jam", effect: "Slows the Courier", sprites: ["vehicles/car-blue-px.svg", "vehicles/bus-px.svg", "vehicles/car-green-px.svg"] },
+  { type: "redTrafficLight", label: "Red Light", effect: "Run it, lose a life", sprites: ["props/traffic-light-red.svg"] },
+  { type: "movingBarrier", label: "Moving Barrier", effect: "Hit it, lose a life", sprites: ["hurdles/roadblock-y.svg"] },
+  { type: "closedGate", label: "Closed Gate", effect: "Shuts the street", sprites: ["props/bollards.svg"] },
+];
 
 export function featuresPanelOpen(): void {
   const cities = CITY_PLANS.map(
@@ -136,18 +153,20 @@ export function featuresPanelOpen(): void {
   infoPanelOpen(
     "Features",
     `
-    <div class="feat-hero">
-      ${medal("users", "3", "Ways to play")}
-      ${medal("map", "5", "City plans")}
-      ${medal("barrier", "5", "Hurdle cards")}
-      ${medal("bolt", "3", "Courier powers")}
-    </div>
-
     <h3>Ways to play</h3>
     <div class="feat-modes">
       ${mode("users", "Online", "A real rival · a bot steps in if the queue is quiet")}
       ${mode("bot", "Vs Bot", "Casual, Steady or Intense · your own timer")}
       ${mode("infinity", "Practice", "Untimed · learn the roads and the deck")}
+    </div>
+
+    <h3>The Saboteur's hurdles</h3>
+    <div class="feat-hurdles">${HURDLE_CARDS.map((card) => `
+      <div class="feat-hurdle" data-feat-hurdle="${card.type}">
+        <div class="feat-hurdle-art"><span class="feat-road"></span>${card.sprites.map((sprite, index) => `<img src="/city/assets/${sprite}" alt="" style="--i:${index}" />`).join("")}</div>
+        <b>${card.label}</b>
+        <small>${card.effect}</small>
+      </div>`).join("")}
     </div>
 
     <h3>Five cities, new every match</h3>

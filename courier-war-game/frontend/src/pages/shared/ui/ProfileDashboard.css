@@ -667,3 +667,144 @@
   line-height: 1.1;
   text-align: center;
 }
+
+/* ---------- body: three bands beside the recent list ---------- */
+.pd-hero {
+  grid-template-columns: auto minmax(230px, 1fr) auto auto;
+}
+
+.pd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 14px;
+  min-height: 0;
+}
+
+.pd-compact .pd-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pd-bands {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+
+.pd-band {
+  --pd-accent-rgb: 33, 220, 255;
+  position: relative;
+  display: grid;
+  grid-template-columns: 250px auto 230px minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  min-height: 0;
+  padding: 12px 22px;
+  border: 1px solid rgba(var(--pd-accent-rgb), 0.28);
+  background:
+    radial-gradient(60% 140% at 0% 50%, rgba(var(--pd-accent-rgb), 0.14), transparent 60%),
+    linear-gradient(180deg, rgba(8, 26, 37, 0.92), rgba(2, 9, 14, 0.94));
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+
+.pd-band::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  background: rgb(var(--pd-accent-rgb));
+  box-shadow: 0 0 12px rgb(var(--pd-accent-rgb));
+}
+
+.pd-band.pd-role-saboteur { --pd-accent-rgb: 255, 69, 69; }
+.pd-band.pd-bot { --pd-accent-rgb: 255, 211, 106; grid-template-columns: 250px minmax(0, 1fr) 330px; }
+
+.pd-band-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.pd-band-id > div {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pd-band h2 {
+  margin: 0;
+  color: rgb(var(--pd-accent-rgb));
+  font-family: var(--cw-font-display);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pd-band-id small {
+  color: var(--cw-text-3);
+  font-size: 13px;
+}
+
+.pd-band-id small b {
+  color: var(--cw-text);
+  font-size: 15px;
+}
+
+.pd-band-id .pd-chip {
+  margin-top: 2px;
+}
+
+.pd-band .pd-ring {
+  filter: drop-shadow(0 0 12px rgba(var(--pd-accent-rgb), 0.3));
+}
+
+.pd-band-block {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pd-band-label {
+  margin: 0;
+  color: var(--cw-text-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.pd-band .pd-pillars {
+  justify-content: space-between;
+  height: 84px;
+  gap: 8px;
+}
+
+.pd-band .pd-pillar span {
+  width: 24px;
+}
+
+.pd-band .pd-pillar small {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.pd-band .pd-tools {
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+}
+
+.pd-band .pd-bot-medals {
+  justify-items: center;
+}
+
+.pd-band .pd-bot-foot {
+  align-self: center;
+}
+
+.pd-recent {
+  min-height: 0;
+}

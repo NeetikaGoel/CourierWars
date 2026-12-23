@@ -49,3 +49,12 @@ export function emblemSvg(role: string, size = 64, extraClass = ""): string {
     ${EMBLEM_GLYPH[key](id)}
   </svg>`;
 }
+
+// the two players as people: crops of the player's own landing artwork (the hooded Courier with
+// the glowing parcel, the hooded Saboteur at the laptop), used where the match introduces them
+export function rolePortraitHtml(role: string): string {
+  const side = role === "saboteur" ? "saboteur" : "courier";
+  const label = side === "saboteur" ? "The Saboteur" : "The Courier";
+
+  return `<span class="cw-portrait cw-portrait-${side}" role="img" aria-label="${label}"><i></i></span>`;
+}

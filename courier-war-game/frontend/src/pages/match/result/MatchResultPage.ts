@@ -95,9 +95,11 @@ function themeApply(root: HTMLElement, winnerRole: string, viewerRole = ""): voi
   page?.classList.toggle("is-win", winnerRole !== "draw" && (!isPlayer || winnerRole === viewerRole));
 
   (["courier", "saboteur"] as const).forEach((role) => {
-    const side = root.querySelector<HTMLElement>(`.result-side-${role}`);
-    side?.classList.toggle("is-winner", winnerRole === role);
-    side?.classList.toggle("is-loser", winnerRole !== "draw" && winnerRole !== role && (winnerRole === "courier" || winnerRole === "saboteur"));
+    // the player plate and that player's half of the scoreboard
+    root.querySelectorAll<HTMLElement>(`.result-side-${role}, .result-board-${role}`).forEach((side) => {
+      side.classList.toggle("is-winner", winnerRole === role);
+      side.classList.toggle("is-loser", winnerRole !== "draw" && winnerRole !== role && (winnerRole === "courier" || winnerRole === "saboteur"));
+    });
   });
 }
 

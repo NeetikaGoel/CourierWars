@@ -343,7 +343,7 @@ export function cityPreviewSvg(plan: string, options: CityPreviewOptions = {}): 
       const y0 = y + inset;
       const x1 = x + 1 - inset;
       const y1 = y + 1 - inset;
-      const delay = Math.round(distance * 55 + random() * 120);
+      const delay = Math.round(distance * 90 + random() * 200);
       const lit = night && random() < (isTower ? 0.85 : 0.55);
       const pattern = random() < 0.5 ? "w1" : "w2";
 

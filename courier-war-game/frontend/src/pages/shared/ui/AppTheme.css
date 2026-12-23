@@ -791,7 +791,7 @@ body {
 }
 
 .cp-stage-buildings .cp-b {
-  animation: cpRise 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--d, 0ms) forwards;
+  animation: cpRise 900ms cubic-bezier(0.25, 0.8, 0.3, 1.1) var(--d, 0ms) forwards;
 }
 
 .cp-stage-buildings .cp-trees {
@@ -948,4 +948,72 @@ body {
 
 .cw-header:has(.cw-guest-cta:not([hidden])) .cw-player-chip {
   max-width: 190px;
+}
+
+/* ---------- the selection accent: whatever the player has picked glows pink ---------- */
+:root {
+  --cw-pick: #ff5fae;
+  --cw-pick-soft: #ffc2e1;
+  --cw-pick-rgb: 255, 95, 174;
+}
+
+.cw-seg button[aria-pressed="true"] {
+  border-color: var(--cw-pick);
+  color: var(--cw-pick-soft);
+  background: linear-gradient(180deg, rgba(var(--cw-pick-rgb), 0.28), rgba(var(--cw-pick-rgb), 0.06));
+  box-shadow: 0 0 16px rgba(var(--cw-pick-rgb), 0.3);
+}
+
+/* ---------- role portraits (crops of the landing artwork, 1536 x 1024) ---------- */
+.cw-portrait {
+  --p-rgb: 33, 220, 255;
+  position: relative;
+  display: block;
+  height: 100%;
+  aspect-ratio: 440 / 600;
+  overflow: hidden;
+  border: 1.5px solid rgba(var(--p-rgb), 0.6);
+  background-color: #02060b;
+  background-image: url("/assets/landing/landing-characters-bg.png");
+  background-repeat: no-repeat;
+  background-size: 349% auto;
+  background-position: 0% 47%;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  box-shadow: inset 0 0 30px rgba(var(--p-rgb), 0.25);
+}
+
+.cw-portrait-saboteur {
+  --p-rgb: 255, 69, 69;
+  aspect-ratio: 496 / 600;
+  background-size: 310% auto;
+  background-position: 100% 57%;
+}
+
+/* a rim light and a slow scan line over the art */
+.cw-portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 55%, rgba(2, 6, 11, 0.85)),
+    radial-gradient(80% 60% at 50% 30%, rgba(var(--p-rgb), 0.18), transparent 70%);
+}
+
+.cw-portrait i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20%;
+  z-index: 1;
+  height: 18%;
+  background: linear-gradient(180deg, transparent, rgba(var(--p-rgb), 0.22), transparent);
+  animation: cwPortraitScan 4.5s linear infinite;
+}
+
+@keyframes cwPortraitScan {
+  to { top: 110%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cw-portrait i { animation: none; display: none; }
 }

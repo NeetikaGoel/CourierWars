@@ -18,6 +18,7 @@ import { mapApi } from "./common/api/MapApi";
 import { CityMatchGameController } from "./game/city/CityMatchGameController";
 import { reducedMotionApply } from "./pages/shared/SettingsFeaturesPanel";
 import { stageFitInstall } from "./pages/shared/ui/StageFit";
+import { appBrandHandlerSet } from "./pages/shared/ui/AppHeader";
 import type { ApiClientRequestOptions } from "./common/api/ApiClient";
 import type { MatchCreateRequest } from "./common/apiType/MatchApiType";
 import { FrontendMatchStatusValue } from "./constants/FrontendMatchStatusValue";
@@ -30,6 +31,7 @@ if (appRootElement === null) {
 
 const appRoot: HTMLDivElement = appRootElement;
 stageFitInstall();
+appBrandHandlerSet(() => goToLanding());
 reducedMotionApply(); // Settings > Reduce motion, remembered per browser
 
 type PlayableRole = "courier" | "saboteur";
@@ -317,6 +319,7 @@ function goToMatchWaiting(matchId: string, setupData: MatchSetupRouteData): void
       actions: {
         goToHome,
         goToMatchLoading,
+        goToLanding,
       },
     });
 
@@ -356,6 +359,7 @@ function goToMatchLoading(loadingData: MatchWaitingPageToLoadingData | string | 
       gameInfoApi,
       actions: {
         cancelSearch: goToHome,
+        goToLanding,
         goToMatchWaiting: (waitingMatchId) => {
           const waitingData = matchWaitingFallbackDataGet(waitingMatchId, assignedRole, opponentRole);
 
@@ -390,6 +394,7 @@ function goToMatchGame(matchId: string | number, mapPayload: unknown, matchState
       actions: {
         goToResult: goToMatchResult,
         goToDisconnected: goToMatchDisconnected,
+        goToLanding,
       },
     });
 

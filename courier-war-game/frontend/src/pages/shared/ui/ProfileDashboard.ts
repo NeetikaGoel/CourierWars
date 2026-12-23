@@ -9,11 +9,10 @@ import { iconSvg } from "./Icons";
 import { playerSummaryGet, type PlayerProfileInput } from "./PlayerProgress";
 
 // The player's record on one fitted screen, read at a glance: a hero card (crest in an XP ring,
-// name, rank, four medallion numbers and the last five results) over four cards: Courier and
-// Saboteur (a big win-rate ring, wins per difficulty as three pillars, the arsenal as icon tiles),
-// the bot record (one ring per bot strength) and recent matches. Used by the Profile page and,
-// compact (no recent column), by the stats overlay on the waiting screen. Marks use the validated
-// role pair; every number is also written out and named in a tooltip.
+// name, rank, five medallion numbers) over three bands (Courier, Saboteur: a win-rate ring, wins
+// per difficulty as pillars, the arsenal as icon tiles; Vs Bot: one ring per bot strength) beside
+// the recent matches. Used by the Profile page and, compact (no recent list), by the stats overlay
+// on the waiting screen. Marks use the validated role pair; every number is written out and named.
 
 const esc = htmlEscape;
 
@@ -58,14 +57,6 @@ function nameSizeClass(name: string): string {
   return name.length > 18 ? " pd-name-long" : name.length > 12 ? " pd-name-mid" : "";
 }
 
-function formPips(results: string[]): string {
-  const pips = results.map((result) => `<i class="pd-pip pd-pip-${esc(result)}" title="${esc(result === "win" ? "Won" : result === "loss" ? "Lost" : "Draw")}">${esc(result.charAt(0).toUpperCase())}</i>`);
-
-  while (pips.length < 5) pips.push('<i class="pd-pip pd-pip-empty" aria-hidden="true"></i>');
-
-  return pips.join("");
-}
-
 export function profileHeroHtml(profile: PlayerProfileInput, action = ""): string {
   const summary = playerSummaryGet(profile);
   const levelPct = Math.round((summary.levelXp * 100) / summary.levelSpan);
@@ -90,11 +81,8 @@ export function profileHeroHtml(profile: PlayerProfileInput, action = ""): strin
       ${medal("play", String(summary.totalMatches), "Matches")}
       ${medal("trophy", String(summary.totalWins), "Wins")}
       <div class="pd-kpi pd-kpi-ring" title="Win rate: ${summary.winRatePct}%">${ringGauge(summary.winRatePct, "Win rate", "var(--cw-gold)", 78)}<span>Win rate</span></div>
-      ${medal("bolt", String(summary.currentStreak), "Streak", `<em>best ${summary.bestStreak}</em>`)}
-    </div>
-    <div class="pd-form" title="Last five matches, newest first">
-      <span>Form</span>
-      <div>${formPips(summary.recent.slice(0, 5).map((match) => match.result))}</div>
+      ${medal("bolt", String(summary.currentStreak), "Win streak", `<em>best ${summary.bestStreak}</em>`)}
+      ${medal("clock", clockTextFromMs(summary.averageMatchMs), "Avg match")}
     </div>
     ${action}
   </section>`;
@@ -136,7 +124,7 @@ function roleCardHtml(profile: PlayerProfileInput, role: "courier" | "saboteur",
   const pillars = difficultyIds
     .map((id, index) => {
       const height = Math.round((counts[index] * 100) / countMax);
-      return `<div class="pd-pillar" title="${esc(difficultyLabel(id))}: ${counts[index]} online wins"><b>${counts[index]}</b><span><i style="height:${counts[index] ? Math.max(8, height) : 0}%;background:${colour}"></i></span><small>${esc(difficultyLabel(id).charAt(0))}</small></div>`;
+      return `<div class="pd-pillar" title="${esc(difficultyLabel(id))}: ${counts[index]} online wins"><b>${counts[index]}</b><span><i style="height:${counts[index] ? Math.max(8, height) : 0}%;background:${colour}"></i></span><small>${esc(difficultyLabel(id))}</small></div>`;
     })
     .join("");
   const tiles = arsenal
@@ -147,17 +135,15 @@ function roleCardHtml(profile: PlayerProfileInput, role: "courier" | "saboteur",
     })
     .join("");
 
-  return `<article class="pd-card pd-role pd-role-${role}">
-    <header>
-      ${emblemSvg(role, 46)}
-      <div><h2>${name}</h2><small><b>${wins}</b> W · <b>${matches - wins}</b> L</small></div>
-      <span class="pd-chip" title="${esc(record.label)}">${iconSvg(isCourier ? "timer" : "hourglass")}${esc(record.value)}</span>
-    </header>
-    <div class="pd-role-body">
-      ${ringGauge(rate, `${name} win rate`, colour, 150, "WIN RATE")}
-      <div class="pd-pillars" aria-label="Online wins by difficulty">${pillars}</div>
+  return `<article class="pd-band pd-role pd-role-${role}">
+    <div class="pd-band-id">
+      ${emblemSvg(role, 52)}
+      <div><h2>${name}</h2><small><b>${wins}</b> won · <b>${matches - wins}</b> lost</small>
+      <span class="pd-chip" title="${esc(record.label)}">${iconSvg(isCourier ? "timer" : "hourglass")}${esc(record.value)}</span></div>
     </div>
-    <div class="pd-tools pd-tools-${arsenal.length > 3 ? "many" : "few"}" aria-label="${isCourier ? "Abilities used" : "Hurdles placed"}">${tiles || '<p class="pd-empty">None yet</p>'}</div>
+    ${ringGauge(rate, `${name} win rate`, colour, 92, "WIN")}
+    <div class="pd-band-block"><p class="pd-band-label">Wins by difficulty</p><div class="pd-pillars" aria-label="Online wins by difficulty">${pillars}</div></div>
+    <div class="pd-band-block pd-band-grow"><p class="pd-band-label">${isCourier ? "Abilities used" : "Hurdles placed"}</p><div class="pd-tools" style="--n:${Math.max(3, arsenal.length)}">${tiles || '<p class="pd-empty">None yet</p>'}</div></div>
   </article>`;
 }
 
@@ -165,7 +151,7 @@ function botCardHtml(profile: PlayerProfileInput): string {
   const bot = profile.botStats;
 
   if (!bot) {
-    return `<article class="pd-card pd-bot"><header><span class="pd-bot-icon">${iconSvg("bot")}</span><div><h2>Vs Bot</h2><small>Unavailable</small></div></header></article>`;
+    return `<article class="pd-band pd-bot"><div class="pd-band-id"><span class="pd-bot-icon">${iconSvg("bot")}</span><div><h2>Vs Bot</h2><small>Unavailable</small></div></div></article>`;
   }
 
   const medals = ["casual", "steady", "intense"]
@@ -173,18 +159,18 @@ function botCardHtml(profile: PlayerProfileInput): string {
       const entry = bot.winsByIntensity[id] ?? { matches: 0, wins: 0 };
       const pct = entry.matches ? Math.round((entry.wins * 100) / entry.matches) : 0;
       return `<div class="pd-bot-medal" title="${esc(difficultyLabel(id))} bot: ${entry.wins} wins from ${entry.matches} matches">
-        ${ringGauge(pct, `${difficultyLabel(id)} bot win rate`, "var(--cw-chart-single)", 64)}
+        ${ringGauge(pct, `${difficultyLabel(id)} bot win rate`, "var(--cw-chart-single)", 58)}
         <strong>${esc(difficultyLabel(id))}</strong><small>${"◆".repeat(index + 1)} · ${entry.wins}/${entry.matches}</small>
       </div>`;
     })
     .join("");
 
-  return `<article class="pd-card pd-bot">
-    <header>
+  return `<article class="pd-band pd-bot">
+    <div class="pd-band-id">
       <span class="pd-bot-icon">${iconSvg("bot")}</span>
-      <div><h2>Vs Bot</h2><small><b>${bot.bot.wins}</b> W · <b>${bot.bot.matches - bot.bot.wins}</b> L</small></div>
-      <span class="pd-chip" title="Time played against bots">${iconSvg("clock")}${clockTextFromMs(bot.playTimeMs, "00:00")}</span>
-    </header>
+      <div><h2>Vs Bot</h2><small><b>${bot.bot.wins}</b> won · <b>${bot.bot.matches - bot.bot.wins}</b> lost</small>
+      <span class="pd-chip" title="Time played against bots">${iconSvg("clock")}${clockTextFromMs(bot.playTimeMs, "00:00")}</span></div>
+    </div>
     <div class="pd-bot-medals">${medals}</div>
     <div class="pd-bot-foot">
       <div title="Practice matches">${iconSvg("target")}<b>${bot.practice.matches}</b><small>Practice</small></div>
@@ -218,11 +204,13 @@ function recentHtml(profile: PlayerProfileInput, limit: number): string {
 export function profileDashboardHtml(profile: PlayerProfileInput, config: GameConfigResponse | null, options: { compact?: boolean; action?: string } = {}): string {
   return `<div class="pd${options.compact ? " pd-compact" : ""}">
     ${profileHeroHtml(profile, options.action)}
-    <div class="pd-grid">
-      ${roleCardHtml(profile, "courier", config)}
-      ${roleCardHtml(profile, "saboteur", config)}
-      ${botCardHtml(profile)}
-      ${options.compact ? "" : recentHtml(profile, 7)}
+    <div class="pd-body">
+      <div class="pd-bands">
+        ${roleCardHtml(profile, "courier", config)}
+        ${roleCardHtml(profile, "saboteur", config)}
+        ${botCardHtml(profile)}
+      </div>
+      ${options.compact ? "" : recentHtml(profile, 8)}
     </div>
   </div>`;
 }

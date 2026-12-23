@@ -468,3 +468,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* the role art is a portrait of the player (crop of the landing artwork) */
+.waiting-card-art {
+  width: auto;
+  height: 200px;
+  max-height: none;
+}
+
+.waiting-card-art .cw-portrait {
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--side) 60%, transparent));
+}
+
+.match-waiting-role-card-searching .waiting-card-art .cw-portrait {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.7;
+  animation: cwPulse 2s ease-in-out infinite;
+}
